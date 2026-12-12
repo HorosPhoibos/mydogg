@@ -11,11 +11,11 @@ export function solveTwoBone(leg, tx, ty, tz) {
   const dy = ty - leg.hip.position.y;
   const dz = tz - leg.hip.position.z;
 
-  const down = Math.max(Math.hypot(dx, dy), 1e-4);
-  const abduct = Math.atan2(dx, Math.max(-dy, 1e-4));
+  const abduct = clamp(Math.atan2(dx, Math.max(-dy, 1e-4)), -0.6, 0.6);
+  // Jarak turun diukur pada bidang tungkai. Nilainya berganti tanda dengan mulus saat sasaran melewati tinggi pangkal.
+  const signedDown = -dy / Math.cos(abduct);
   const { a, b } = leg;
-  const c = clamp(Math.hypot(down, dz), Math.abs(a - b) + 1e-3, a + b - 1e-3);
-  const signedDown = dy < 0 ? down : -down;
+  const c = clamp(Math.hypot(signedDown, dz), Math.abs(a - b) + 1e-3, a + b - 1e-3);
   const phi = Math.atan2(dz, signedDown);
 
   const angleA = Math.acos(clamp((a * a + c * c - b * b) / (2 * a * c), -1, 1));
@@ -23,7 +23,7 @@ export function solveTwoBone(leg, tx, ty, tz) {
   const phi1 = phi + angleA * leg.bend;
   const phi2 = phi - angleB * leg.bend;
 
-  leg.hip.rotation.set(-phi1, 0, clamp(abduct, -0.6, 0.6));
+  leg.hip.rotation.set(-phi1, 0, abduct);
   leg.knee.rotation.x = phi1 - phi2;
   return phi2;
 }

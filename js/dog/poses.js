@@ -12,6 +12,11 @@ export function createPoseState() {
   return o;
 }
 
+export function copyPose(out, from) {
+  for (const key of NUMERIC) out[key] = from[key];
+  for (const key of PAWS) for (let i = 0; i < 3; i++) out[key][i] = from[key][i];
+}
+
 export function blendPose(out, a, b, k) {
   for (const key of NUMERIC) out[key] = a[key] + (b[key] - a[key]) * k;
   for (const key of PAWS) {

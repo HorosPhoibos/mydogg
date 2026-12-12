@@ -5,7 +5,7 @@ import { buildRig } from './rig.js';
 import { solveTwoBone, Spring } from './ik.js';
 import { Wardrobe } from './wardrobe.js';
 import { buildHelmet } from './accessories.js';
-import { POSES, EXPRESSIONS, createPoseState, blendPose } from './poses.js';
+import { POSES, EXPRESSIONS, createPoseState, copyPose, blendPose } from './poses.js';
 import { Steps, STYLES, dogGait } from './steps.js';
 
 const BLEND_TIME = 0.5;
@@ -52,6 +52,9 @@ export class Dog {
     this.a = createPoseState();
     this.b = createPoseState();
     this.o = createPoseState();
+    /** Pose yang terakhir terlihat, sebelum ekspresi dan kedipan. */
+    this.shown = createPoseState();
+    this.held = false;
     // Cara melangkah: 0 jalan, 1 derap, 2 kebut. Berganti sendiri menurut kecepatan sebenarnya (steps.js).
     this.style = STYLES[breed.id] ?? STYLES.kitty;
     const { L, shoulderX, hipX } = this.m;
@@ -105,6 +108,9 @@ export class Dog {
       return;
     }
     // Pose yang sedang ditinggal tetap dievaluasi selama blend, jadi tak ada lompatan.
+    // Kalau peralihan sebelumnya belum selesai, mulai dari bentuk badan yang terakhir terlihat.
+    this.held = this.blend < 1;
+    if (this.held) copyPose(this.a, this.shown);
     this.prevName = this.poseName;
     this.prevTime = this.poseTime;
     this.poseName = name;
@@ -182,11 +188,12 @@ export class Dog {
     POSES[this.poseName].fn(this.b, this.m, this.poseTime, this.ctx);
     let o = this.b;
     if (this.blend < 1) {
-      POSES[this.prevName].fn(this.a, this.m, this.prevTime, this.ctx);
+      if (!this.held) POSES[this.prevName].fn(this.a, this.m, this.prevTime, this.ctx);
       blendPose(this.o, this.a, this.b, easeInOut(this.blend));
       o = this.o;
     }
 
+    copyPose(this.shown, o);
     this.#applyExpression(o, dt, time);
     this.#blink(o, dt);
     this.#apply(o, dt, time);

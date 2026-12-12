@@ -423,6 +423,9 @@ export class Person {
       if (POSES[name].duration) this.poseTime = 0;
       return;
     }
+    // Peralihan yang dipotong peralihan lain dimulai dari bentuk badan yang terakhir terlihat.
+    this.held = this.blend < 1;
+    if (this.held) NUMERIC.forEach((k) => (this.a[k] = this.o[k]));
     this.prevName = this.poseName;
     this.prevTime = this.poseTime;
     this.poseName = name;
@@ -774,7 +777,7 @@ export class Person {
     POSES[this.poseName].fn(this.b, this.m, this.poseTime, this.ctx);
     let o = this.b;
     if (this.blend < 1) {
-      POSES[this.prevName].fn(this.a, this.m, this.prevTime, this.ctx);
+      if (!this.held) POSES[this.prevName].fn(this.a, this.m, this.prevTime, this.ctx);
       const u = this.blend * this.blend * (3 - 2 * this.blend);
       NUMERIC.forEach((k) => {
         this.o[k] = this.a[k] + (this.b[k] - this.a[k]) * u;

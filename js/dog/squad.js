@@ -33,6 +33,8 @@ export const MODE = Object.freeze({
 });
 
 const TURN_RATE = 3.4;
+/** Secepat apa tokoh digeser keluar dari benda atau teman yang menghalangi. Harus lebih kencang dari lari tercepat. */
+const PUSH_RATE = 2.6;
 /** Putaran di tempat: kecepatan terbesar dan seberapa cepat mencapainya. */
 const SPIN_RATE = 2.5;
 const SPIN_EASE = 9;
@@ -1564,13 +1566,15 @@ export class Squad {
 
     actor.position.x += Math.sin(actor.yaw) * actor.speed * dt;
     actor.position.z += Math.cos(actor.yaw) * actor.speed * dt;
-    this.#keepApart(actor);
+    this.#keepApart(actor, PUSH_RATE * dt);
     actor.position.x = clamp(actor.position.x, -this.world.walkX, this.world.walkX);
     actor.position.z = clamp(actor.position.z, -this.world.walkZ, this.world.walkZ);
   }
 
   // Batas keras: badan tidak boleh saling menembus, sekencang apa pun larinya.
-  #keepApart(actor) {
+  #keepApart(actor, most) {
+    const fromX = actor.position.x;
+    const fromZ = actor.position.z;
     const solve = (x, z, minimum) => {
       const ox = actor.position.x - x;
       const oz = actor.position.z - z;
@@ -1589,8 +1593,9 @@ export class Squad {
         const oz = other.position.z - actor.position.z;
         const d = Math.hypot(ox, oz) || 1e-3;
         if (d < minimum) {
-          other.position.x += (ox / d) * (minimum - d);
-          other.position.z += (oz / d) * (minimum - d);
+          const step = Math.min(minimum - d, most);
+          other.position.x += (ox / d) * step;
+          other.position.z += (oz / d) * step;
         }
       } else {
         solve(other.position.x, other.position.z, minimum);
@@ -1601,6 +1606,14 @@ export class Squad {
       for (const o of this.obstacles) {
         if (!(o.sofa && actor.brain.toSofa)) solve(o.x, o.z, o.r + actor.radius * 0.7);
       }
+    }
+    // Yang terlanjur di dalam, misalnya baru turun dari sofa, digeser keluar pelan-pelan, bukan meloncat seketika.
+    const x = actor.position.x - fromX;
+    const z = actor.position.z - fromZ;
+    const moved = Math.hypot(x, z);
+    if (moved > most) {
+      actor.position.x = fromX + (x / moved) * most;
+      actor.position.z = fromZ + (z / moved) * most;
     }
   }
 }
