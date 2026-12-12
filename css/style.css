@@ -44,6 +44,46 @@
   --on-bg: #f8f0dd;
 }
 
+[data-theme='lebaran'] {
+  --bg-a: #23796a;
+  --bg-b: #17544f;
+  --bg-c: #0d3238;
+  --knit-line: rgba(255, 233, 160, 0.06);
+  --on-bg: #f7f0d4;
+}
+
+[data-theme='valentine'] {
+  --bg-a: #e58ba2;
+  --bg-b: #c9607f;
+  --bg-c: #8a345a;
+  --knit-line: rgba(255, 255, 255, 0.09);
+  --on-bg: #fff3ec;
+}
+
+[data-theme='paskah'] {
+  --bg-a: #8fcde4;
+  --bg-b: #62acd0;
+  --bg-c: #356f9e;
+  --knit-line: rgba(255, 255, 255, 0.12);
+  --on-bg: #ffffff;
+}
+
+[data-theme='merdeka'] {
+  --bg-a: #7ccbc4;
+  --bg-b: #4aa5a4;
+  --bg-c: #22656b;
+  --knit-line: rgba(255, 255, 255, 0.12);
+  --on-bg: #ffffff;
+}
+
+[data-theme='imlek'] {
+  --bg-a: #a3303a;
+  --bg-b: #7a1c2b;
+  --bg-c: #4d0f1f;
+  --knit-line: rgba(255, 214, 120, 0.07);
+  --on-bg: #fbeed2;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -1208,4 +1248,46 @@ p {
 
 .event-looks {
   margin-bottom: 12px;
+}
+
+[data-theme='imlek'] .segments,
+[data-theme='imlek'] .seg-solo:not(.seg-hot) {
+  background: rgba(84, 16, 32, 0.78);
+}
+
+[data-theme='lebaran'] .segments,
+[data-theme='lebaran'] .seg-solo:not(.seg-hot) {
+  background: rgba(12, 48, 50, 0.78);
+}
+
+[data-theme='valentine'] .segments,
+[data-theme='valentine'] .seg-solo:not(.seg-hot) {
+  background: rgba(112, 36, 70, 0.76);
+}
+
+/* Tombol dunia acara namanya lebih panjang; di HP kecil jaraknya dirapatkan supaya tidak keluar layar. */
+@media (max-width: 420px) {
+  .seg {
+    padding: 0 7px;
+    font-size: 12.5px;
+  }
+
+  .wordmark {
+    font-size: 16px;
+    padding: 5px 11px 6px;
+  }
+
+  .top-right {
+    max-width: 76%;
+  }
+}
+
+[data-theme='paskah'] .segments,
+[data-theme='paskah'] .seg-solo:not(.seg-hot) {
+  background: rgba(26, 74, 108, 0.8);
+}
+
+[data-theme='merdeka'] .segments,
+[data-theme='merdeka'] .seg-solo:not(.seg-hot) {
+  background: rgba(18, 66, 72, 0.8);
 }

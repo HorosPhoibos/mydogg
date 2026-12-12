@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { Loft, coreMesh, knit, knitBall } from '../yarn/loft.js';
+import { EVENT_HEADWEAR, EVENT_HATS } from './event-wear.js';
 
 export const HEADWEAR = [
   { id: 'none', label: 'Tanpa topi' },
@@ -16,6 +17,7 @@ export const HEADWEAR = [
   { id: 'crown', label: 'Mahkota' },
   { id: 'flower', label: 'Bunga' },
   { id: 'bow', label: 'Pita' },
+  ...EVENT_HEADWEAR,
 ];
 
 export const EYEWEAR = [
@@ -59,13 +61,18 @@ const brim = (rx, depth, front = 0) =>
  * Topi di atas kepala berukuran hx, hy, hz.
  * `fit` memperbesar topi untuk kepala berambut.
  */
-export function buildHat(id, parent, { hx, hy, hz, quality, fit = 1 }) {
+export function buildHat(id, parent, { hx, hy, hz, quality, fit = 1, color }) {
   const group = new THREE.Group();
   parent.add(group);
   const r = hx * 0.82 * fit;
   const q = quality;
 
-  if (id === 'beanie') {
+  if (EVENT_HATS[id]) {
+    EVENT_HATS[id]({
+      group, hx, hy, hz, r, fit, quality, color,
+      piece: (loft, paint, extra, target = group) => piece(target, loft, typeof paint === 'function' ? paint : () => paint, q, extra),
+    });
+  } else if (id === 'beanie') {
     group.position.set(0, hy * 0.5 * fit, -hz * 0.1);
     group.rotation.x = -0.12;
     const paint = ({ row }) => (row < 5 ? 0xf5c518 : Math.floor(row / 4) % 2 ? 0x1d8a7e : 0xf6efe0);

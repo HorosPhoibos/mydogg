@@ -148,6 +148,48 @@ const CHRISTMAS_LOOK = {
 };
 
 /** Baju bersama untuk tiap acara, kuncinya id acara di events.js. Dipakai saat masuk dunia acara. */
-export const EVENT_LOOKS = { natal: CHRISTMAS_LOOK };
+export const EVENT_LOOKS = {
+  merdeka: {
+    kitty: { outfit: 'none', neck: 'bandanaMerdeka', head: 'topiKertas' },
+    jenges: { outfit: 'kausLomba', neck: 'none', head: 'ikatMerdeka' },
+    gemoy: { outfit: 'karung', neck: 'medali', head: 'none' },
+    pompom: { outfit: 'none', neck: 'bandanaMerdeka', head: 'none', back: 'benderaKecil' },
+    mama: { outfit: 'kebayaMerdeka', neck: 'none', head: 'none' },
+    bapak: { outfit: 'pejuang', neck: 'none', head: 'ikatMerdeka' },
+  },
+  paskah: {
+    kitty: { outfit: 'kelinci', neck: 'none', head: 'telingaKelinci' },
+    jenges: { outfit: 'telur', neck: 'none', head: 'topiAnakAyam' },
+    gemoy: { outfit: 'musimSemi', neck: 'telurHias', head: 'none' },
+    pompom: { outfit: 'none', neck: 'daisy', head: 'none', back: 'keranjangTelur' },
+    mama: { outfit: 'musimSemi', neck: 'none', head: 'mahkotaDaisy' },
+    bapak: { outfit: 'rompi', neck: 'none', head: 'none' },
+  },
+  valentine: {
+    kitty: { outfit: 'gaunHati', neck: 'none', head: 'mahkotaMawar' },
+    jenges: { outfit: 'sweterHati', neck: 'none', head: 'bandoHati' },
+    gemoy: { outfit: 'cupid', neck: 'hati', head: 'none', back: 'wings' },
+    pompom: { outfit: 'none', neck: 'mawar', head: 'bandoHati', back: 'balonHati' },
+    mama: { outfit: 'gaunHati', neck: 'pearl', head: 'mahkotaMawar' },
+    bapak: { outfit: 'kemejaPink', neck: 'bow', head: 'none' },
+  },
+  lebaran: {
+    kitty: { outfit: 'rompiLebaran', neck: 'none', head: 'bando' },
+    jenges: { outfit: 'ketupatan', neck: 'none', head: 'topiKetupat' },
+    gemoy: { outfit: 'sarungan', neck: 'ketupat', head: 'none' },
+    pompom: { outfit: 'none', neck: 'bandanaSarung', head: 'none', back: 'mudik' },
+    mama: { outfit: 'gamis', neck: 'pearl', head: 'none' },
+    bapak: { outfit: 'koko', neck: 'none', head: 'peci' },
+  },
+  natal: CHRISTMAS_LOOK,
+  imlek: {
+    kitty: { outfit: 'cheongsam', neck: 'none', head: 'flower' },
+    jenges: { outfit: 'barongsai', neck: 'none', head: 'barong' },
+    gemoy: { outfit: 'naga', neck: 'koin', head: 'imlekCap' },
+    pompom: { outfit: 'none', neck: 'angpao', head: 'imlekCap' },
+    mama: { outfit: 'cheongsam', neck: 'gold', head: 'flower' },
+    bapak: { outfit: 'changshan', neck: 'none', head: 'imlekCap' },
+  },
+};
 
 export const breedById = (id) => BREEDS.find((b) => b.id === id);
