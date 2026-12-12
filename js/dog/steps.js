@@ -17,6 +17,9 @@ export class Steps {
   constructor(rest, phase = 0) {
     this.phase = phase;
     this.rate = 0;
+    this.effort = 0;
+    // Kecepatan yang dihaluskan, untuk menentukan titik pijak berikutnya. Berhenti mendadak tidak membuat kaki menyentak.
+    this.soft = { x: 0, z: 0, w: 0 };
     this.feet = rest.map(({ x, z }) => ({ restX: x, restZ: z, x: 0, y: 0, z: 0, fromX: 0, fromZ: 0, down: true, flex: 0 }));
   }
 
@@ -31,8 +34,13 @@ export class Steps {
    * reach: setengah panjang langkah. lift: tinggi angkatan kaki.
    */
   update(dt, vx, vz, w, { touch, duty, reach, lift }) {
+    const { soft } = this;
+    const ease = 1 - Math.exp(-14 * dt);
+    soft.x += (vx - soft.x) * ease;
+    soft.z += (vz - soft.z) * ease;
+    soft.w += (w - soft.w) * ease;
     let fastest = 0;
-    for (const foot of this.feet) fastest = Math.max(fastest, Math.hypot(vx + w * foot.restZ, vz - w * foot.restX));
+    for (const foot of this.feet) fastest = Math.max(fastest, Math.hypot(soft.x + soft.w * foot.restZ, soft.z - soft.w * foot.restX));
     const moving = fastest > STILL;
     const busy = this.feet.some((foot) => !foot.down);
     this.rate = moving ? Math.min(4.2, Math.max(0.8, (fastest * duty) / (2 * reach))) : busy ? 1.6 : 0;
@@ -44,14 +52,13 @@ export class Steps {
     const swing = (1 - duty) / this.rate;
     this.feet.forEach((foot, i) => {
       const p = frac(this.phase - touch[i]);
-      const gx = vx + w * foot.restZ;
-      const gz = vz - w * foot.restX;
       if (p < duty) {
+        // Yang menapak mengikuti gerak badan yang sebenarnya, jadi tidak bergeser sedikit pun di lantai.
         foot.down = true;
         foot.y = 0;
         foot.flex = 0;
-        foot.x -= gx * dt;
-        foot.z -= gz * dt;
+        foot.x -= (vx + w * foot.restZ) * dt;
+        foot.z -= (vz - w * foot.restX) * dt;
         // Kalau badan terdorong jauh sekaligus, kaki ikut terseret daripada terentang aneh.
         const far = Math.hypot(foot.x, foot.z) / (reach * 1.7);
         if (far > 1) {
@@ -67,6 +74,8 @@ export class Steps {
         foot.fromZ = foot.z;
       }
       const u = (p - duty) / (1 - duty);
+      const gx = soft.x + soft.w * foot.restZ;
+      const gz = soft.z - soft.w * foot.restX;
       foot.x = glide(foot.fromX, (gx * stance) / 2, -gx * swing, u);
       foot.z = glide(foot.fromZ, (gz * stance) / 2, -gz * swing, u);
       foot.y = Math.sin(Math.pow(u, 0.85) * Math.PI) * lift * Math.max(0.35, this.effort);

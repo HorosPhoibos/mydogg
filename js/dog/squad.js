@@ -119,7 +119,7 @@ export class Squad {
   #place(layout) {
     this.actors.forEach((actor) => {
       const spot = layout[actor.id];
-      Object.assign(actor.brain, { seat: null, reserved: null, queued: null, then: null, chasing: false, arrive: 0, toSofa: false, barks: 0, loop: false, patDog: null, follow: null, followSpeed: 0, leaving: false, gaze: null, foodTimer: 0 });
+      Object.assign(actor.brain, { seat: null, reserved: null, queued: null, then: null, chasing: false, arrive: 0, toSofa: false, barks: 0, loop: false, patDog: null, follow: null, followSpeed: 0, leaving: false, flow: false, gaze: null, foodTimer: 0 });
       actor.lookOverride = null;
       actor.reach = null;
       if (spot.seat !== undefined && this.seats[spot.seat]) {
@@ -290,7 +290,7 @@ export class Squad {
   /** Membersihkan semua penanda sementara sebelum aksi baru. */
   #interrupt(actor) {
     const b = actor.brain;
-    Object.assign(b, { then: null, chasing: false, arrive: 0, toSofa: false, barks: 0, loop: false, patDog: null, follow: null, followSpeed: 0, leaving: false });
+    Object.assign(b, { then: null, chasing: false, arrive: 0, toSofa: false, barks: 0, loop: false, patDog: null, follow: null, followSpeed: 0, leaving: false, flow: false });
     // Sudah mendarat di sofa tetapi belum resmi duduk: jadikan duduk di kursi yang dipesan.
     if (actor.isDog && !b.seat && actor.position.y > 0.01) {
       if (b.reserved) {
@@ -651,6 +651,8 @@ export class Squad {
     const step = (i) => {
       if (i >= points.length) {
         b.arrive = 0;
+        b.flow = false;
+        dog.speed = 0;
         this.#rest(dog, 'bow', 6);
         dog.express('happy');
         onDone?.();
@@ -659,6 +661,8 @@ export class Squad {
       this.#goTo(dog, points[i].x, points[i].z, dog.runSpeed * speed, () => step(i + 1));
     };
     b.arrive = 0.35;
+    // Titik-titiknya dilewati sambil terus lari, tidak berhenti di setiap titik.
+    b.flow = true;
     step(0);
     if (shout) this.say?.(dog, shout, 2);
   }
@@ -1182,7 +1186,7 @@ export class Squad {
         else if ((brain.stalled += 0.5) > 3.5) blocked = true;
       }
       if (arrived || blocked || brain.timer <= 0) {
-        actor.speed = 0;
+        if (!brain.flow) actor.speed = 0;
         const then = brain.then;
         brain.then = null;
         if (then) then();
@@ -1508,8 +1512,14 @@ export class Squad {
     const dx = x - actor.position.x;
     const dz = z - actor.position.z;
     const distance = Math.hypot(dx, dz);
+    if (distance < arrive && actor.brain.flow) return true;
     if (distance < arrive) {
-      actor.speed = Math.max(0, actor.speed - dt * 2.6);
+      // Mengerem sambil tetap melangkah sedikit, bukan berhenti seketika.
+      actor.speed = Math.max(0, actor.speed - dt * (2 + actor.speed * 4));
+      const coast = Math.min(actor.speed * dt, Math.max(0, distance - arrive * 0.4));
+      actor.position.x += (dx / (distance || 1)) * coast;
+      actor.position.z += (dz / (distance || 1)) * coast;
+      this.#keepApart(actor, PUSH_RATE * dt);
       return actor.speed < 0.05;
     }
     this.#stepToward(actor, dx / distance, dz / distance, topSpeed, dt, distance, arrive);
@@ -1558,7 +1568,7 @@ export class Squad {
 
     // Melambat saat harus berbelok tajam dan saat mendekati tujuan, supaya tidak kaku.
     const facing = Math.max(0.28, Math.cos(delta));
-    const slowDown = Number.isFinite(distance) ? smoothstep(distance, arrive, arrive + 0.42) : 1;
+    const slowDown = Number.isFinite(distance) && !actor.brain.flow ? smoothstep(distance, arrive, arrive + 0.42) : 1;
     const want = topSpeed * facing * (0.3 + 0.7 * slowDown);
     // Berdiri dulu, baru maju: di awal langkah badannya belum ikut melaju penuh.
     const ready = 0.25 + 0.75 * actor.blend;
