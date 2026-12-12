@@ -939,7 +939,7 @@ class PersonWardrobe {
       let built;
       if (slot === 'outfit') built = this.#outfit(this.outfits.find((o) => o.id === id));
       else if (slot === 'neck') built = [this.#neck(id)];
-      else if (slot === 'head') built = [buildHat(id, person.head, { hx: 0.175, hy: 0.178, hz: 0.165, quality: person.quality, fit: 1.2 })];
+      else if (slot === 'head') built = [buildHat(id, person.head, { hx: 0.175, hy: 0.178, hz: 0.165, quality: person.quality, fit: 1.2, color: this.data.veil })];
       else built = [buildGlasses(id, person.head, person.eyes, 0.027)];
       this.items.set(key, built);
     }

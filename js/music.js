@@ -67,6 +67,13 @@ const SONGS = {
     notes: `G4*3 A4 G4*2 E4*6 G4*3 A4 G4*2 E4*6 D5*4 D5*2 B4*6 C5*4 C5*2 G4*6 A4*4 A4*2 C5*3 B4 A4*2 G4*3 A4 G4*2 E4*6 A4*4 A4*2 C5*3 B4 A4*2 G4*3 A4 G4*2 E4*6
       D5*4 D5*2 F5*3 D5 B4*2 C5*6 E5*6 C5*3 G4 E4*2 G4*3 F4 D4*2 C4*12`,
   },
+  // Melodi sederhana buatan sendiri untuk Lebaran: riang, seperti berjalan dari rumah ke rumah.
+  silaturahmi: {
+    beats: 4, bpm: 112,
+    chords: 'C F C G C F G C F C G C F C G C',
+    notes: `G4*1.5 E4*.5 G4 C5 A4*1.5 G4*.5 F4*2 E4*1.5 F4*.5 G4 E4 D4*4 G4*1.5 E4*.5 G4 C5 A4*1.5 B4*.5 C5 A4 G4 F4 E4 D4 C4*4
+      A4*1.5 A4*.5 C5 A4 G4*1.5 E4*.5 G4*2 F4 E4 D4 F4 E4*3 . A4*1.5 A4*.5 C5 A4 G4*1.5 E4*.5 C4 E4 D4 E4 F4 B3 C4*4`,
+  },
   // Melodi sederhana buatan sendiri untuk Imlek, lima nada.
   lampion: {
     beats: 4, bpm: 126,
@@ -82,6 +89,7 @@ const WORLDS = {
   garden: { file: 'taman', songs: ['morning', 'saints'], lead: 'whistle', style: 'strum', pitch: 2 },
   night: { file: 'bulan', songs: ['twinkle', 'lullaby'], lead: 'celesta', style: 'pad', pitch: 5 },
   natal: { file: 'natal', songs: ['jingle', 'halls', 'silent', 'wish'], lead: 'celesta', style: 'strum', pitch: 0, bells: true },
+  lebaran: { file: 'lebaran', songs: ['silaturahmi'], lead: 'musicbox', style: 'strum', pitch: 0 },
   imlek: { file: 'imlek', songs: ['lampion'], lead: 'musicbox', style: 'strum', pitch: 2, bells: true },
 };
 

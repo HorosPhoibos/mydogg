@@ -33,3 +33,13 @@ Object.assign(LINES, {
 });
 
 export const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+Object.assign(LINES, {
+  nenek: ['Sini, duduk dekat Nenek', 'Ramai begini Nenek senang', 'Cucu Nenek sudah besar'],
+  pakRt: ['Mohon maaf lahir dan batin', 'Kampung kita rapi ya', 'Silakan, silakan'],
+  buTini: ['Cicip nastarnya dulu', 'Mohon maaf lahir dan batin', 'Resepnya rahasia, hihi'],
+  udin: ['Dug dug dug!', 'Aku puasanya penuh lho', 'Kembang apinya di sebelah sana'],
+  siti: ['Bajunya bagus tidak?', 'Ketupatnya mirip bintang', 'Boleh elus anjingnya?'],
+  oyen: ['Meong', 'Atapnya hangat'],
+  ayam: ['Petok!', 'Petok petok'],
+});

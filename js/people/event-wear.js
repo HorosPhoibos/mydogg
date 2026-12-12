@@ -51,11 +51,11 @@ export const EVENT_FOLK = {
   popo: { name: 'Popo', height: 1.4, skin: 0xe0b08c, shoes: 0x7a1c26, hair: 'long', hairColor: 0xc9c4bc, look: { outfit: 'kerja', neck: 'pearl' } },
   meimei: { name: 'Mei Mei', height: 1.0, skin: 0xe6b795, shoes: RED, hair: 'long', look: { outfit: 'kerja', head: 'flower' } },
   abeng: { name: 'A Beng', height: 1.02, skin: 0xd9a680, shoes: BLACK, hair: 'short', look: { outfit: 'kerja', head: 'imlekCap' } },
-  nenek: { name: 'Nenek', height: 1.38, skin: 0xd2a27d, shoes: 0x5a3a2a, hair: 'long', look: { outfit: 'kerja', head: 'kerudung' } },
+  nenek: { name: 'Nenek', height: 1.38, skin: 0xd2a27d, shoes: 0x5a3a2a, hair: 'long', veil: 0x7d4f6b, look: { outfit: 'kerja', head: 'kerudung' } },
   pakRt: { name: 'Pak RT', height: 1.58, skin: 0xb98660, shoes: 0x3a2a20, hair: 'short', moustache: true, look: { outfit: 'kerja', head: 'peci' } },
-  buTini: { name: 'Bu Tini', height: 1.5, skin: 0xc99a74, shoes: 0x3a2a20, hair: 'long', look: { outfit: 'kerja', head: 'kerudung' } },
+  buTini: { name: 'Bu Tini', height: 1.5, skin: 0xc99a74, veil: 0xf0c27a, shoes: 0x3a2a20, hair: 'long', look: { outfit: 'kerja', head: 'kerudung' } },
   udin: { name: 'Udin', height: 1.04, skin: 0xb98660, shoes: 0x3a2a20, hair: 'short', look: { outfit: 'kerja', head: 'peci' } },
-  siti: { name: 'Siti', height: 0.98, skin: 0xc4926a, shoes: 0xd9657f, hair: 'long', look: { outfit: 'kerja', head: 'kerudung' } },
+  siti: { name: 'Siti', height: 0.98, skin: 0xc4926a, shoes: 0xd9657f, hair: 'long', veil: 0xfbd3dd, look: { outfit: 'kerja', head: 'kerudung' } },
 };
 export const FOLK_SUITS = {
   engkong: changshan('kerja', '', 0x8c1f2b, GOLD),

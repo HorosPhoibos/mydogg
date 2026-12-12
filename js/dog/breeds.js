@@ -149,6 +149,14 @@ const CHRISTMAS_LOOK = {
 
 /** Baju bersama untuk tiap acara, kuncinya id acara di events.js. Dipakai saat masuk dunia acara. */
 export const EVENT_LOOKS = {
+  lebaran: {
+    kitty: { outfit: 'rompiLebaran', neck: 'none', head: 'bando' },
+    jenges: { outfit: 'ketupatan', neck: 'none', head: 'topiKetupat' },
+    gemoy: { outfit: 'sarungan', neck: 'ketupat', head: 'none' },
+    pompom: { outfit: 'none', neck: 'bandanaSarung', head: 'none', back: 'mudik' },
+    mama: { outfit: 'gamis', neck: 'pearl', head: 'none' },
+    bapak: { outfit: 'koko', neck: 'none', head: 'peci' },
+  },
   natal: CHRISTMAS_LOOK,
   imlek: {
     kitty: { outfit: 'cheongsam', neck: 'none', head: 'flower' },

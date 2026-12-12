@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { GOLD, CREAM, FAMILY_LAYOUT, add, ball, clamp01, createFestival, noise, oneOf, smooth, solid, squish, swell, wobble } from './festival.js';
+import { buildFireworkBox } from './festival-props.js';
 import * as P from './imlek-props.js';
 import { buildZodiac, shioOf } from './zodiac.js';
 
@@ -272,7 +273,7 @@ export function buildImlek() {
   // ---------- Kembang api dan lampion terbang ----------
   const SHOW = [['ball', [0xff5148, 0xffd23f, 0xfff3c4]], ['ring', [0x52e07c, 0xfff3c4]], ['star', [0xffd23f, 0xff9a3d]], ['heart', [0xff6f9c, 0xffc0d4]]];
   let shells = 0;
-  const box = put(P.buildFireworkBox(), [-2.75, -2.75, 0.3], { r: 0.45 });
+  const box = put(buildFireworkBox(), [-2.75, -2.75, 0.3], { r: 0.45 });
   tap('imlekFirework', box, (api) => {
     squish(W.tasks, box, { amount: 0.3 });
     for (let i = 0; i < 3; i++) {

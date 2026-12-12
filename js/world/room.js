@@ -6,6 +6,7 @@ import { buildPark, PARK } from './park.js';
 import { buildMoon, MOON } from './moon.js';
 import { buildChristmas, CHRISTMAS } from './christmas.js';
 import { buildImlek, IMLEK } from './imlek.js';
+import { buildLebaran, LEBARAN } from './lebaran.js';
 
 const worldSize = (size, margin = 0.5) => ({
   halfX: size.width / 2,
@@ -44,6 +45,13 @@ export const THEMES = {
     world: worldSize(CHRISTMAS, 0.7),
     build: buildChristmas,
     light: { hemiSky: 0xc3d0ff, hemiGround: 0x6a5a78, hemi: 1.05, key: 0xffe6c4, keyI: 2.3, rim: 0x9cc4ff, rimI: 1.3, env: 0.34, fuzz: 0.4 },
+  },
+  lebaran: {
+    label: 'Lebaran',
+    event: true,
+    world: festivalSize(LEBARAN),
+    build: buildLebaran,
+    light: { hemiSky: 0xd6f0e4, hemiGround: 0x4a5a3c, hemi: 1.15, key: 0xffe6bc, keyI: 2.35, rim: 0x8fe0c8, rimI: 1.2, env: 0.36, fuzz: 0.4 },
   },
   imlek: {
     label: 'Imlek',

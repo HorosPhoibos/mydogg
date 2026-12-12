@@ -420,19 +420,6 @@ export function buildKoiPond(radius) {
   return group;
 }
 
-/** Peti kembang api dengan enam tabung. */
-export function buildFireworkBox() {
-  const group = new THREE.Group();
-  box(group, [0.78, 0.3, 0.54], ({ row }) => (row === 2 ? GOLD : 0x2f5fa8), { gauge: 0.07 });
-  [0xe0303a, GOLD, 0x3fa35c, 0x9a5cc4, 0xf08ab0, 0xe0303a].forEach((color, i) => {
-    const x = -0.24 + (i % 3) * 0.24;
-    const z = i < 3 ? -0.12 : 0.12;
-    rod(group, [[x, 0.28, z], [x, 0.42, z], [x, 0.56, z]], 0.075, ({ row }) => (row % 3 ? color : CREAM), { side: [1, 0, 0], gauge: 0.05, capEnd: 0.1, rows: 6 });
-    solid(group, new THREE.ConeGeometry(0.085, 0.12, 12), color, [x, 0.63, z]);
-  });
-  return bake(group);
-}
-
 /** Keranjang lampion terbang. */
 export function buildSkyBasket() {
   const group = new THREE.Group();

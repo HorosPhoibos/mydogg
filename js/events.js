@@ -19,6 +19,22 @@
 /** Urutannya penting: kalau hari utama dua acara jatuh bersamaan, yang lebih atas yang dipakai. */
 export const EVENTS = [
   {
+    id: 'lebaran',
+    label: 'Lebaran',
+    theme: 'lebaran',
+    // Perkiraan 1 Syawal di Indonesia. Tanggal pastinya ditetapkan lewat sidang isbat dan bisa bergeser
+    // satu hari, jadi hari utamanya dibuat longgar dan daftar ini sebaiknya dicek lagi tiap tahun.
+    dates: { 2027: [3, 10], 2028: [2, 27], 2029: [2, 15], 2030: [2, 5], 2031: [1, 25], 2032: [1, 14] },
+    before: 7,
+    after: 14,
+    peak: [-1, 2],
+    sign: '#1f6a52',
+    door: { leafColor: 0x1f7a5c, wreath: false },
+    lookLabel: 'Semua pakai baju Lebaran',
+    invite: 'Di luar sedang Lebaran! Ketuk pintu hijau di dekat sofa untuk keluar.',
+    welcome: 'Selamat Idul Fitri, mohon maaf lahir dan batin! Semua benda bisa diketuk, coba meja opor dan mobil mudiknya.',
+  },
+  {
     id: 'imlek',
     label: 'Imlek',
     theme: 'imlek',

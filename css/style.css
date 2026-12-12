@@ -44,6 +44,14 @@
   --on-bg: #f8f0dd;
 }
 
+[data-theme='lebaran'] {
+  --bg-a: #23796a;
+  --bg-b: #17544f;
+  --bg-c: #0d3238;
+  --knit-line: rgba(255, 233, 160, 0.06);
+  --on-bg: #f7f0d4;
+}
+
 [data-theme='imlek'] {
   --bg-a: #a3303a;
   --bg-b: #7a1c2b;
@@ -1182,4 +1190,13 @@ p {
 [data-theme='imlek'] .segments,
 [data-theme='imlek'] .seg-solo:not(.seg-hot) {
   background: rgba(84, 16, 32, 0.78);
+}
+
+[data-theme='lebaran'] .dog-tab span {
+  text-shadow: 0 0 4px #0d3238, 0 1px 3px #0d3238, 0 0 9px #0d3238;
+}
+
+[data-theme='lebaran'] .segments,
+[data-theme='lebaran'] .seg-solo:not(.seg-hot) {
+  background: rgba(12, 48, 50, 0.78);
 }

@@ -61,7 +61,7 @@ const brim = (rx, depth, front = 0) =>
  * Topi di atas kepala berukuran hx, hy, hz.
  * `fit` memperbesar topi untuk kepala berambut.
  */
-export function buildHat(id, parent, { hx, hy, hz, quality, fit = 1 }) {
+export function buildHat(id, parent, { hx, hy, hz, quality, fit = 1, color }) {
   const group = new THREE.Group();
   parent.add(group);
   const r = hx * 0.82 * fit;
@@ -69,7 +69,7 @@ export function buildHat(id, parent, { hx, hy, hz, quality, fit = 1 }) {
 
   if (EVENT_HATS[id]) {
     EVENT_HATS[id]({
-      group, hx, hy, hz, r, fit, quality,
+      group, hx, hy, hz, r, fit, quality, color,
       piece: (loft, paint, extra, target = group) => piece(target, loft, typeof paint === 'function' ? paint : () => paint, q, extra),
     });
   } else if (id === 'beanie') {

@@ -630,6 +630,9 @@ export function createFestival({ size, floor, base, fringe, seed = 7 }) {
       group.add(mesh);
     },
     finish({ stage = { x: 0, z: 1 }, layout, hideSpots }) {
+      // Benda di dalam benda lain (kucing di atap rumah) diuji lebih dulu daripada wadahnya.
+      const depth = (object) => (object.parent ? 1 + depth(object.parent) : 0);
+      interactives.sort((a, b) => depth(b.object) - depth(a.object));
       return {
         group, interactives, npcs, obstacles, blockers, hideSpots, stage, layout,
         update(time, target) {
