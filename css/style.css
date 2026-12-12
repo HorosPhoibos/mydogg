@@ -52,6 +52,14 @@
   --on-bg: #f7f0d4;
 }
 
+[data-theme='valentine'] {
+  --bg-a: #e58ba2;
+  --bg-b: #c9607f;
+  --bg-c: #8a345a;
+  --knit-line: rgba(255, 255, 255, 0.09);
+  --on-bg: #fff3ec;
+}
+
 [data-theme='imlek'] {
   --bg-a: #a3303a;
   --bg-b: #7a1c2b;
@@ -1199,4 +1207,13 @@ p {
 [data-theme='lebaran'] .segments,
 [data-theme='lebaran'] .seg-solo:not(.seg-hot) {
   background: rgba(12, 48, 50, 0.78);
+}
+
+[data-theme='valentine'] .dog-tab span {
+  text-shadow: 0 0 4px #7a2a4c, 0 1px 3px #7a2a4c, 0 0 9px #7a2a4c;
+}
+
+[data-theme='valentine'] .segments,
+[data-theme='valentine'] .seg-solo:not(.seg-hot) {
+  background: rgba(112, 36, 70, 0.76);
 }

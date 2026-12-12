@@ -74,6 +74,13 @@ const SONGS = {
     notes: `G4*1.5 E4*.5 G4 C5 A4*1.5 G4*.5 F4*2 E4*1.5 F4*.5 G4 E4 D4*4 G4*1.5 E4*.5 G4 C5 A4*1.5 B4*.5 C5 A4 G4 F4 E4 D4 C4*4
       A4*1.5 A4*.5 C5 A4 G4*1.5 E4*.5 G4*2 F4 E4 D4 F4 E4*3 . A4*1.5 A4*.5 C5 A4 G4*1.5 E4*.5 C4 E4 D4 E4 F4 B3 C4*4`,
   },
+  // Waltz kecil buatan sendiri untuk Valentine.
+  peluk: {
+    beats: 3, bpm: 104,
+    chords: 'C Am F G C Am F>G C F C G C F C G C',
+    notes: `E4*2 G4 C5*2 A4 A4 G4 F4 D4*3 E4*2 G4 C5*2 E5 D5 C5 B4 C5*3
+      A4*2 C5 G4*2 E4 F4 E4 D4 E4*3 A4*2 C5 G4*2 C5 B4 A4 B4 C5*3`,
+  },
   // Melodi sederhana buatan sendiri untuk Imlek, lima nada.
   lampion: {
     beats: 4, bpm: 126,
@@ -90,6 +97,7 @@ const WORLDS = {
   night: { file: 'bulan', songs: ['twinkle', 'lullaby'], lead: 'celesta', style: 'pad', pitch: 5 },
   natal: { file: 'natal', songs: ['jingle', 'halls', 'silent', 'wish'], lead: 'celesta', style: 'strum', pitch: 0, bells: true },
   lebaran: { file: 'lebaran', songs: ['silaturahmi'], lead: 'musicbox', style: 'strum', pitch: 0 },
+  valentine: { file: 'valentine', songs: ['peluk'], lead: 'musicbox', style: 'strum', pitch: 0 },
   imlek: { file: 'imlek', songs: ['lampion'], lead: 'musicbox', style: 'strum', pitch: 2, bells: true },
 };
 

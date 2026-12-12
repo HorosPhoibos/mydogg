@@ -43,3 +43,15 @@ Object.assign(LINES, {
   oyen: ['Meong', 'Atapnya hangat'],
   ayam: ['Petok!', 'Petok petok'],
 });
+
+Object.assign(LINES, {
+  oma: ['Duduk sini, temani Oma', 'Hangat ya sore ini', 'Jangan lupa peluk Mama'],
+  opa: ['Bunga ini untuk Oma', 'Dansa sekali lagi?', 'Keluarga itu harta'],
+  rara: ['Mawarnya wangi!', 'Siapa mau bunga?', 'Aku sayang semua anjing'],
+  doni: ['Kartunya kugambar sendiri', 'Bianglalanya tinggi sekali', 'Gemoy lucu banget'],
+  cupid: ['Siapa mau dipeluk?', 'Panahku empuk kok'],
+  angsa: ['Airnya segar', 'Kami berenang berdua'],
+  lebah: ['Bzzz', 'Sibuk mengumpulkan madu'],
+  lovebird: ['Cit cit', 'Cuit, sayang'],
+  balonUdara: ['Halo di bawah sana!', 'Anginnya pelan'],
+});

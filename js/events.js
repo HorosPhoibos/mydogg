@@ -62,6 +62,19 @@ export const EVENTS = [
     invite: 'Di luar sedang Natal! Ketuk pintu merah di dekat sofa untuk keluar.',
     welcome: 'Selamat datang di Desa Natal! Semua benda bisa diketuk, coba Santa dan kereta saljunya.',
   },
+  {
+    id: 'valentine',
+    label: 'Valentine',
+    theme: 'valentine',
+    from: [2, 7],
+    to: [2, 15],
+    peak: [[2, 14], [2, 14]],
+    sign: '#b12c48',
+    door: { leafColor: 0xd94a66, wreath: false },
+    lookLabel: 'Semua pakai baju Valentine',
+    invite: 'Di luar sedang Hari Kasih Sayang! Ketuk pintu merah muda di dekat sofa untuk keluar.',
+    welcome: 'Selamat datang di Taman Kasih Sayang! Semua benda bisa diketuk, coba kotak surat dari anjing-anjing.',
+  },
 ];
 
 const dayNumber = (year, [month, day]) => Math.round(Date.UTC(year, month - 1, day) / 864e5);

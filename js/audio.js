@@ -322,6 +322,17 @@ export const sounds = {
       noiseBurst({ start: i * 0.32, duration: 0.05, gain: 0.08, frequency: 420 });
     }
   },
+  /** Detak jantung dua kali. */
+  heartbeat() {
+    [0, 0.18, 0.75, 0.93].forEach((start, i) => tone({ type: 'sine', from: i % 2 ? 78 : 96, to: 44, start, duration: 0.2, gain: 0.3 }));
+  },
+  /** Beberapa birama waltz kotak musik. */
+  waltz() {
+    [[0, 4], [1, 7], [2, 12], [3, 11], [4, 7], [5, 4], [6, 5], [7, 9], [8, 14], [9, 12], [10, 11], [11, 12]].forEach(([beat, pitch]) => {
+      tone({ type: 'sine', from: note(pitch + 12), to: note(pitch + 12), start: beat * 0.34, duration: 0.5, gain: 0.07 });
+      if (beat % 3 === 0) tone({ type: 'triangle', from: note([0, 0, -7, 0][beat / 3]), to: note([0, 0, -7, 0][beat / 3]), start: beat * 0.34, duration: 0.6, gain: 0.06 });
+    });
+  },
   meow() {
     tone({ type: 'triangle', from: 520, to: 780, duration: 0.18, gain: 0.07 });
     tone({ type: 'triangle', from: 780, to: 430, start: 0.17, duration: 0.4, gain: 0.07 });
