@@ -75,7 +75,7 @@ export const EVENTS = [
     door: { leafColor: 0x6fb056, wreath: false },
     lookLabel: 'Semua pakai baju Paskah',
     invite: 'Di luar sedang Paskah! Ketuk pintu hijau di dekat sofa untuk keluar.',
-    welcome: 'Selamat Paskah! Ada sepuluh telur hias yang disembunyikan. Ketuk untuk mengambilnya.',
+    welcome: 'Selamat Paskah! Ada sepuluh telur tersembunyi. Cari, yuk!',
   },
   {
     id: 'valentine',

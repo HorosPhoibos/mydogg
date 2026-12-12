@@ -71,9 +71,9 @@ export function buildChurch() {
   bead(bell, 0.045, 0x8a6a2a, [0, -0.36, 0], 'metal');
   // Pintu lengkung dan jendela warna-warni
   const arch = (w, h) => new THREE.ShapeGeometry(new THREE.Shape().moveTo(-w / 2, 0).lineTo(w / 2, 0).lineTo(w / 2, h * 0.62).absarc(0, h * 0.62, w / 2, 0, Math.PI).lineTo(-w / 2, 0), 8);
-  solid(group, arch(0.56, 0.9), WOOD, [0, 0.02, 1.49]);
-  solid(group, arch(0.44, 0.8), 0xa8683c, [0, 0.02, 1.5]);
-  bead(group, 0.025, GOLD, [0.13, 0.36, 1.51], 'metal');
+  solid(group, arch(0.56, 0.9), WOOD, [0, 0.02, 1.53]);
+  solid(group, arch(0.44, 0.8), 0xa8683c, [0, 0.02, 1.545]);
+  bead(group, 0.025, GOLD, [0.13, 0.36, 1.56], 'metal');
   const windows = [];
   const pane = (w, h, x, y, z, yaw, color) => {
     const glass = new THREE.Mesh(arch(w, h), new THREE.MeshBasicMaterial({ color, toneMapped: false }));
@@ -81,7 +81,7 @@ export function buildChurch() {
     add(group, glass, x, y, z, yaw);
     windows.push(glass);
   };
-  pane(0.26, 0.42, 0, 1.12, 1.5, 0, 0xf7d36a);
+  pane(0.26, 0.42, 0, 1.12, 1.53, 0, 0xf7d36a);
   [-0.55, 0.05].forEach((z, i) => [-1, 1].forEach((k) => pane(0.3, 0.56, k * 1.01, 0.4, z, (k * Math.PI) / 2, PASTEL[(i * 2 + (k > 0)) % 6])));
   bake(group, [bell]);
   group.userData = { bell, windows };
@@ -93,8 +93,8 @@ export function buildWindmill() {
   const group = new THREE.Group();
   plush(group, [{ p: [0, 0, 0], rx: 0.85 }, { p: [0, 1.2, 0], rx: 0.66 }, { p: [0, 2.2, 0], rx: 0.52 }], ({ row }) => (row % 9 === 0 ? PINK : WHITE), { side: [1, 0, 0], gauge: 0.17, capStart: 0.02, capEnd: 0.05, rows: 12, sides: 14 });
   plush(group, [{ p: [0, 2.2, 0], rx: 0.66 }, { p: [0, 2.5, 0], rx: 0.42 }, { p: [0, 2.9, 0], rx: 0.05 }], ({ row, col }) => ((row + col) % 2 ? 0xd9644a : 0xc4553a), { side: [1, 0, 0], gauge: 0.13, capStart: 0.05, capEnd: 0.6 });
-  solid(group, new THREE.BoxGeometry(0.44, 0.8, 0.06), WOOD, [0, 0.4, 0.8]).rotation.x = -0.16;
-  bead(group, 0.03, GOLD, [0.14, 0.42, 0.84], 'metal');
+  solid(group, new THREE.BoxGeometry(0.44, 0.8, 0.06), WOOD, [0, 0.4, 0.87]).rotation.x = -0.16;
+  bead(group, 0.03, GOLD, [0.14, 0.42, 0.92], 'metal');
   [[0, 1.35, 0.66]].forEach((p) => solid(group, new THREE.CylinderGeometry(0.17, 0.17, 0.04, 16).rotateX(Math.PI / 2), 0x8fd0e0, p, 'gloss'));
   const blades = part(group, 0, 2.1, 0.72);
   bead(blades, 0.11, GOLD, [0, 0, 0.06], 'metal');
@@ -281,14 +281,14 @@ export function buildMushroom() {
   plush(group, [{ p: [0, 0, 0], rx: 0.44 }, { p: [0, 0.4, 0], rx: 0.36 }, { p: [0, 0.8, 0], rx: 0.42 }], 0xf8ecd2, { side: [1, 0, 0], gauge: 0.12, capStart: 0.02, capEnd: 0.1 });
   plush(group, [{ p: [0, 0.72, 0], rx: 0.82 }, { p: [0, 0.95, 0], rx: 0.78 }, { p: [0, 1.25, 0], rx: 0.46 }], ({ rand }) => (rand() > 0.97 ? WHITE : 0xe0525f), { side: [1, 0, 0], gauge: 0.13, capStart: 0.15, capEnd: 0.5 });
   [[0.5, 1.06, 0.48], [-0.46, 1.1, 0.5], [0.02, 1.3, 0.42], [0.72, 0.95, 0], [-0.7, 1.0, 0.05]].forEach(([x, y, z], i) => bead(group, 0.12 - (i % 2) * 0.03, WHITE, [x, y, z], 'matte').scale.setScalar(0.9));
-  solid(group, new THREE.CylinderGeometry(0.17, 0.17, 0.02, 18).rotateX(Math.PI / 2), 0x3a2418, [0, 0.3, 0.385]);
-  solid(group, new THREE.BoxGeometry(0.34, 0.3, 0.02), 0x3a2418, [0, 0.15, 0.4]);
-  const mouse = part(group, 0, 0.16, 0.3);
+  solid(group, new THREE.CylinderGeometry(0.17, 0.17, 0.02, 18).rotateX(Math.PI / 2), 0x3a2418, [0, 0.3, 0.45]);
+  solid(group, new THREE.BoxGeometry(0.34, 0.3, 0.02), 0x3a2418, [0, 0.15, 0.45]);
+  const mouse = part(group, 0, 0.16, 0.36);
   add(mouse, ball(0.11, 0xb0a8a4, { ry: 0.12, gauge: 0.05 }));
   [-1, 1].forEach((k) => bead(mouse, 0.055, PINK, [k * 0.085, 0.12, 0], 'matte').scale.z = 0.4);
   eyes(mouse, 0.04, 0.04, 0.095, 0.014);
   bead(mouse, 0.018, 0xe0708c, [0, 0.005, 0.12]);
-  const leaf = part(group, -0.17, 0, 0.42);
+  const leaf = part(group, -0.17, 0, 0.48);
   solid(leaf, new THREE.BoxGeometry(0.34, 0.32, 0.03), 0x5fa24f, [0.17, 0.16, 0]);
   solid(leaf, new THREE.CylinderGeometry(0.17, 0.17, 0.03, 18, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2), 0x5fa24f, [0.17, 0.31, 0]);
   bead(leaf, 0.022, GOLD, [0.28, 0.2, 0.025], 'metal');

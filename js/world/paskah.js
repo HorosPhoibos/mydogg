@@ -2,7 +2,7 @@
 // domba melompat, pelangi, dan gereja kecil berlonceng di bukit.
 
 import * as THREE from 'three';
-import { GOLD, FAMILY_LAYOUT, add, clamp01, copyOf, createFestival, noise, oneOf, pad, smooth, squish, swell, wobble } from './festival.js';
+import { GOLD, FAMILY_LAYOUT, add, bake, clamp01, copyOf, createFestival, noise, oneOf, pad, smooth, squish, swell, wobble } from './festival.js';
 import { buildBlooms, buildBush, buildChicken, buildCloud, buildFence } from './festival-props.js';
 import * as P from './paskah-props.js';
 
@@ -88,8 +88,8 @@ export function buildPaskah() {
         api.discover('paskahHunt');
         api.sounds.applause(3);
         api.celebrate(5);
-        api.giveHat(['telingaKelinci']);
-        api.say('Semua telur ketemu! Hadiahnya telur emas dan bando kelinci', 4200);
+        api.giveHat(['telingaKelinci', 'topiAnakAyam', 'mahkotaDaisy']);
+        after(2.9, () => api.say('Semua telur ketemu! Lihat, ada telur emas di keranjang', 4200));
         sign.userData.write('Hebat!');
         for (let k = 0; k < 5; k++) after(k * 0.4, () => sprinkle(3.75, 1.6, 1.3, CONFETTI, 22));
         resting = true;
@@ -378,7 +378,7 @@ export function buildPaskah() {
     const started = play(mushroom, 3, (t) => {
       const u = swell(t, 3, 0.5);
       leaf.rotation.y = -u * 1.9;
-      mouse.position.z = 0.3 + u * 0.34;
+      mouse.position.z = 0.36 + u * 0.34;
       mouse.rotation.y = Math.sin(t * 5) * 0.35 * u;
     });
     if (!started) return;
@@ -394,16 +394,18 @@ export function buildPaskah() {
   const tulips = [];
   const tulipStock = [0xf6a9bd, 0xf7d36a, 0xe8596a, 0xb9a2e0].map((color) => P.buildTulip(color));
   const bed = new THREE.Group();
-  for (let i = 0; i < 18; i++) {
-    const tulip = add(bed, copyOf(tulipStock[(i + Math.floor(i / 6)) % 4]), -1.1 + (i % 6) * 0.44 + (Math.floor(i / 6) % 2) * 0.2, 0, Math.floor(i / 6) * 0.42 - 0.42, i);
-    tulips.push(tulip);
+  // Tiga tulip dalam satu baris digabung, jadi yang bergerak cukup enam benda.
+  for (let i = 0; i < 6; i++) {
+    const row = add(bed, new THREE.Group(), -1.1 + i * 0.44, 0, 0);
+    for (let k = 0; k < 3; k++) add(row, copyOf(tulipStock[(i + k * 3) % 4]), (k % 2) * 0.2, 0, k * 0.42 - 0.42, i + k);
+    tulips.push(bake(row, [], { shadow: false }));
   }
   put(bed, [-7.1, 5.9, 0.2]);
   pad(bed, [2.9, 0.6, 1.4]);
   const SCALE = [0, 2, 4, 5, 7, 9, 11, 12];
   tap('paskahTulip', bed, (api) => {
     const started = play(bed, 2.4, (t) => tulips.forEach((tulip, i) => {
-      const u = clamp01((t - (i % 6) * 0.2) / 0.6);
+      const u = clamp01((t - i * 0.2) / 0.6);
       tulip.scale.setScalar(1 + Math.sin(u * Math.PI) * 0.45);
     }));
     if (!started) return;
@@ -437,7 +439,7 @@ export function buildPaskah() {
     api.say(oneOf(['Silau! Pakai kacamata dulu', 'Mataharinya gaya sekali', 'Cerah secerah senyum Mama']), 2200);
   });
   every((dt) => (sun.userData.rays.rotation.z += dt * 0.25));
-  [[-1.4, 5.5, 1.2], [5.2, 5.7, 1.4], [9.8, 4.4, 1.2], [-10.4, 3.9, 1.1]].forEach(([x, y, size], i) => {
+  [[-1.4, 5.5, 1.2], [5.2, 5.7, 1.4], [-10.4, 3.9, 1.1]].forEach(([x, y, size], i) => {
     const cloud = put(buildCloud(size, 0xffffff, 0xdfeaf2), [x, -12.2, 0, y]);
     every((dt, now) => (cloud.position.x = x + Math.sin(now * 0.12 + i * 2) * 0.6));
     tap('paskahCloud', cloud, (api) => {
@@ -483,7 +485,7 @@ export function buildPaskah() {
     position.needsUpdate = true;
   });
 
-  [[-9.1, -3.2, 0.36], [9.3, -4.1, 0.32], [-8.9, 6.9, 0.34], [8.9, 6.6, 0.36], [-1.9, -7.1, 0.34], [3.6, -7.0, 0.36]].forEach(([x, z, r], i) => put(buildBush(r, 0x77b85c, PASTEL[i]), [x, z, i], { r: r + 0.1 }));
+  [[-9.1, -3.2, 0.36], [9.3, -4.1, 0.32], [-8.9, 6.9, 0.34], [8.9, 6.6, 0.36], [3.6, -7.0, 0.36]].forEach(([x, z, r], i) => put(buildBush(r, 0x77b85c, PASTEL[i]), [x, z, i], { r: r + 0.1 }));
   put(buildBlooms(Array.from({ length: 64 }, (_, i) => {
     const a = rand() * Math.PI * 2;
     const far = i % 3 ? 1 : 0.62;
