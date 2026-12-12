@@ -3,11 +3,11 @@
 Kitty, Jenges, Gemoy, Pompom, Mama, dan Bapak dalam wujud boneka rajut 3D yang bisa diajak main langsung di browser.
 Situs ini statis: tidak perlu Node, tidak perlu proses build, dan tidak perlu server khusus.
 
-Alamat situs: <https://jovidog.my.id>
+Alamat situs: <https://horosphoibos.github.io/mydogg/> (akan pindah ke jovidog.my.id setelah DNS aktif)
 
 ## Domain jovidog.my.id
 
-Nama domain disimpan di berkas `CNAME` (jangan dihapus). Record DNS di IDCloudHost, semuanya dengan **Proxy mati**:
+Setelah DNS aktif: buat berkas `CNAME` berisi `jovidog.my.id`, lalu ganti alamat `horosphoibos.github.io/mydogg` di `<head>` `index.html`. Record DNS di IDCloudHost, semuanya dengan **Proxy mati** dan TTL minimal 15 menit:
 
 | Tipe | Nama | Nilai |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ Setelah itu buka <http://localhost:4173>.
 
 ## Biar cantik saat dibagikan di WhatsApp
 
-Setelah situsnya online, buka `index.html`, cari baris `og:image`, lalu ganti isinya dengan alamat lengkap, misalnya `https://NAMA-AKUN-KAMU.github.io/mydogg/photos/foto-2.jpg`. WhatsApp hanya bisa menampilkan gambar pratinjau dari alamat lengkap seperti itu.
+Judul, deskripsi, dan gambar pratinjau diatur di bagian `<head>` pada `index.html`. Gambarnya `photos/bagikan.jpg` (1200 x 630) dan harus ditulis dengan alamat lengkap, karena WhatsApp hanya bisa menampilkan gambar dari alamat seperti itu.
 
 ## Yang bisa dilakukan
 
