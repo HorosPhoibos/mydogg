@@ -162,6 +162,7 @@ function start() {
 
   /** Mode Elus boleh ditinggal kapan saja; foto dan pesta harus selesai dulu, dan pengguna diberi tahu. */
   function canStart() {
+    if (trip) arrive();
     if (screen === SCREEN.PET) leavePet();
     if (screen === SCREEN.FREE) return true;
     ui.say(`Tunggu ${SCREEN_NAME[screen]} selesai dulu.`, 2400);
@@ -186,6 +187,8 @@ function start() {
   function resize() {
     const w = stage.clientWidth;
     const h = stage.clientHeight;
+    // Tab di latar belakang bisa berukuran nol. Pembagian dengan nol merusak posisi kamera untuk seterusnya.
+    if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // Geser pusat gambar agar tokoh berada di tengah area yang tidak tertutup panel.
@@ -200,8 +203,57 @@ function start() {
     zooming = false;
   });
 
+  // Perjalanan antar dunia. Hanya satu yang menunggu: tujuan baru menggantikan yang lama, dan mode layar
+  // yang dimulai di tengah jalan membuat perjalanan langsung selesai, supaya tidak terpotong belakangan.
+  let trip = null;
+
+  function travel(id, wait = 0) {
+    clearTimeout(trip?.timer);
+    trip = null;
+    ui.syncTheme(id);
+    if (id === themeId) {
+      ui.curtain(false);
+      return;
+    }
+    trip = { id, timer: 0 };
+    const mine = trip;
+    mine.timer = setTimeout(() => {
+      // Layar menutup sebentar, supaya perpindahan tempat tidak terlihat meloncat.
+      ui.curtain(true);
+      mine.timer = setTimeout(arrive, 280);
+    }, wait);
+  }
+
+  function arrive() {
+    const { id, timer } = trip;
+    clearTimeout(timer);
+    visit(id);
+    setTimeout(() => !trip && ui.curtain(false), 80);
+  }
+
+  /** Pindah dunia sekarang juga, lengkap dengan baju acara dan petunjuknya. */
+  function visit(id) {
+    setTheme(id);
+    if (event && id === event.theme && !dressedForEvent) {
+      dressedForEvent = true;
+      squad.applyLook(event.id);
+      ui.showActor(active);
+    }
+    const tips = {
+      ...(event ? { [event.theme]: event.welcome } : {}),
+      room: 'Ketuk TV untuk ganti saluran, ketuk mainan supaya anjing datang bermain.',
+      garden: 'Taman ini luas. Ketuk rumput untuk mengajak jalan, atau pakai tombol panah.',
+      night: 'Selamat datang di bulan! Di sini gravitasinya rendah, coba Lompat putar.',
+    };
+    if (tips[id]) ui.say(tips[id], 5500);
+  }
+
   function setTheme(id) {
+    clearTimeout(trip?.timer);
+    trip = null;
     exitScreen();
+    clearTreat();
+    ui.syncTheme(id);
     themeId = id;
     world = THEMES[id].world;
     const { light } = THEMES[id];
@@ -413,6 +465,7 @@ function start() {
 
   const canvas = renderer.domElement;
   canvas.addEventListener('pointermove', (event) => {
+    if (!event.isPrimary) return;
     aim(event);
     if (pet) {
       // Bidang tegak di depan wajah anjing: mata dan kepala mengikuti kursor di bidang ini.
@@ -430,7 +483,10 @@ function start() {
       lookGoal.set(0, 1.2, 6);
     }
     if (press) {
-      press.moved += Math.abs(event.movementX) + Math.abs(event.movementY);
+      // Dihitung sendiri, karena movementX tidak selalu ada di Safari iPhone.
+      press.moved += Math.abs(event.clientX - press.lastX) + Math.abs(event.clientY - press.lastY);
+      press.lastX = event.clientX;
+      press.lastY = event.clientY;
       if (press.actor?.isDog && press.moved > 22) {
         press.moved = 0;
         press.strokes++;
@@ -439,7 +495,17 @@ function start() {
     }
   });
 
+  const dropPress = () => {
+    controls.enableRotate = true;
+    press = null;
+  };
+
   canvas.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary) {
+      // Jari kedua berarti mencubit untuk memperbesar, bukan mengetuk atau mengelus.
+      dropPress();
+      return;
+    }
     aim(event);
     // Saat petak umpet, ketukan hanya mencari anjing, jadi Mama dan Bapak tidak menghalangi.
     const actor = actorUnderPointer(screen === SCREEN.GAME && games.id === 'hide' ? (a) => a.isDog : null);
@@ -452,10 +518,13 @@ function start() {
     if (actor && screen === SCREEN.FREE) squad.hold(actor);
     // Saat mengelus, kamera tidak ikut berputar.
     if (actor?.isDog || pet) controls.enableRotate = false;
-    press = { actor, moved: 0, strokes: 0, x: event.clientX, y: event.clientY, time: performance.now() };
+    press = { actor, moved: 0, strokes: 0, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, time: performance.now() };
   });
+  // Sentuhan bisa diambil alih HP (geser notifikasi, telepon masuk), jadi tidak selalu diakhiri pointerup.
+  window.addEventListener('pointercancel', dropPress);
 
   window.addEventListener('pointerup', (event) => {
+    if (!event.isPrimary) return;
     controls.enableRotate = true;
     if (!press) return;
     const { actor, strokes, x, y, time } = press;
@@ -509,7 +578,9 @@ function start() {
   const KEYS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', w: 'u', s: 'd', a: 'l', d: 'r', W: 'u', S: 'd', A: 'l', D: 'r' };
   window.addEventListener('keydown', (event) => {
     const dir = KEYS[event.key];
-    if (!dir || event.target.closest?.('input, textarea, dialog')) return;
+    // Pintasan browser (Cmd+A, Ctrl+S) dan isian teks tidak diganggu. Kotak centang tidak memakai huruf atau panah.
+    if (!dir || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target.closest?.('input:not([type="checkbox"]), textarea, dialog')) return;
     event.preventDefault();
     held.add(dir);
   });
@@ -588,7 +659,9 @@ function start() {
     ui.setFound(found.size, EGG_COUNT);
     if (found.size === EGG_COUNT) {
       fx.celebrate(8);
-      sounds.birthday();
+      // Musik latar berhenti dulu, supaya dua lagu tidak bertabrakan.
+      music.pause(true);
+      setTimeout(() => screen !== SCREEN.PARTY && screen !== SCREEN.GAME && music.pause(false), (sounds.birthday() + 0.6) * 1000);
       ui.say('Hebat! Semua kejutan sudah ketemu!', 6000);
     } else {
       ui.say(`Kejutan baru: ${EGGS[id]} (${found.size} dari ${EGG_COUNT})`, 3200);
@@ -605,10 +678,8 @@ function start() {
       }
       squad.playWith(active, toy);
     },
-    travel: (id) => {
-      // Pintunya sempat terbuka dulu sebelum layar berganti.
-      setTimeout(() => ui.travel(id), 450);
-    },
+    // Pintunya sempat terbuka dulu sebelum layar berganti.
+    travel: (id) => travel(id, 450),
     talk: (actor, text, hold) => bubbles.say(actor, text, hold),
     celebrate: (seconds) => fx.celebrate(seconds),
     carol: () => sounds.sleighBells(8),
@@ -631,6 +702,11 @@ function start() {
   const treatMesh = knitBall(0.042, { color: 0xc98a4b, w: 0.024, h: 0.02, depth: 0.012, quality: 'low', ry: 0.022 });
   treatMesh.visible = false;
   scene.add(treatMesh);
+  function clearTreat() {
+    treat = null;
+    treatMesh.visible = false;
+    treatMesh.scale.setScalar(1);
+  }
 
   let activeTalker = active;
   const repeater = createVoiceRepeater({
@@ -742,10 +818,13 @@ function start() {
 
   function capture() {
     captureNow = false;
+    const mine = shot;
     const picture = composePhoto(renderer.domElement, 'Keluarga Jovi Dog');
     sounds.shutter();
     ui.flash();
-    setTimeout(() => ui.showPhoto(picture), 420);
+    // Fotonya baru siap sesudah kilat; kalau mode Foto keburu ditinggal, dialognya tidak dibuka lagi.
+    const stillHere = () => shot === mine;
+    setTimeout(() => stillHere() && ui.showPhoto(picture, stillHere), 420);
   }
 
   function endPhoto() {
@@ -801,7 +880,8 @@ function start() {
   /** Mengakhiri pesta: topi dikembalikan, musik latar lanjut, semua bebas lagi. */
   function endParty() {
     if (screen !== SCREEN.PARTY) return;
-    party.hats.forEach((hat, actor) => actor.wardrobe.wear('head', hat));
+    // Kalau selama pesta bajunya sudah diganti (misalnya dari Foto asli), topi barunya yang dipakai.
+    party.hats.forEach((hat, actor) => actor.wardrobe.state.head === 'party' && actor.wardrobe.wear('head', hat));
     party = null;
     fx.stopCelebrate();
     sounds.stopSong();
@@ -839,19 +919,21 @@ function start() {
     // Hujan hanya di taman.
     if (id === 'rain' && themeId !== 'garden') {
       setTheme('garden');
-      ui.syncTheme('garden');
     }
     document.documentElement.dataset.game = id;
     setScreen(SCREEN.GAME, GAMES.find((g) => g.id === id));
     games.start(id);
   }
 
+  let chorusUntil = 0;
   const app = {
     squad,
     games: GAMES,
     play,
     stopGame: () => games.stop(),
     chorus: () => {
+      if (screen !== SCREEN.FREE || performance.now() < chorusUntil) return;
+      chorusUntil = performance.now() + 2400;
       squad.dogs.forEach((dog, i) => {
         setTimeout(() => {
           sounds.howl(dog.breed.voice);
@@ -908,21 +990,8 @@ function start() {
     express: (name) => active.express(name),
     wear: (slot, id) => active.wardrobe.wear(slot, id),
     applyLook: (key) => squad.applyLook(key),
-    setTheme: (id) => {
-      setTheme(id);
-      if (event && id === event.theme && !dressedForEvent) {
-        dressedForEvent = true;
-        squad.applyLook(event.id);
-        ui.showActor(active);
-      }
-      const tips = {
-        ...(event ? { [event.theme]: event.welcome } : {}),
-        room: 'Ketuk TV untuk ganti saluran, ketuk mainan supaya anjing datang bermain.',
-        garden: 'Taman ini luas. Ketuk rumput untuk mengajak jalan, atau pakai tombol panah.',
-        night: 'Selamat datang di bulan! Di sini gravitasinya rendah, coba Lompat putar.',
-      };
-      ui.say(tips[id], 5500);
-    },
+    setTheme: visit,
+    travel: (id) => travel(id),
     setRoaming: (value) => {
       squad.autoRoam = value;
     },
@@ -947,7 +1016,7 @@ function start() {
       treat = dog;
       treatTimer = 1.4;
       treatMesh.position.copy(spot);
-      treatMesh.position.y = 0.03;
+      treatMesh.position.y += 0.03;
       treatMesh.visible = true;
       sounds.crunch();
     },
@@ -1018,7 +1087,9 @@ function start() {
     const away = 1.5 * (person.data.height / 1.25);
     portrait.position.set(tmp.x + Math.sin(person.yaw) * away, tmp.y + 0.05, tmp.z + Math.cos(person.yaw) * away);
     portrait.lookAt(tmp);
-    const others = squad.actors.filter((a) => a !== person);
+    const others = squad.actors.filter((a) => a !== person && a.root.visible);
+    const shown = person.root.visible;
+    person.root.visible = true;
     others.forEach((a) => (a.root.visible = false));
     room.group.visible = false;
     renderer.render(scene, portrait);
@@ -1027,6 +1098,7 @@ function start() {
     crop.width = crop.height = 160;
     crop.getContext('2d').drawImage(source, (source.width - size) / 2, (source.height - size) / 2, size, size, 0, 0, 160, 160);
     others.forEach((a) => (a.root.visible = true));
+    person.root.visible = shown;
     room.group.visible = true;
     ui.setAvatar(person.id, crop.toDataURL('image/png'));
     return true;
@@ -1071,6 +1143,8 @@ function start() {
   let frameSum = 0;
   let frameCount = 0;
   function watchPerformance(dt) {
+    // Jeda panjang berarti tabnya sempat disembunyikan, bukan perangkatnya yang lambat.
+    if (dt > 0.25) return;
     frameSum += dt;
     frameCount++;
     if (frameCount < 90) return;
@@ -1106,9 +1180,7 @@ function start() {
       treatMesh.scale.setScalar(Math.max(0.01, Math.min(1, treatTimer * 2)));
       if (treatTimer <= 0) {
         treat.express('happy');
-        treat = null;
-        treatMesh.visible = false;
-        treatMesh.scale.setScalar(1);
+        clearTreat();
       }
     }
 

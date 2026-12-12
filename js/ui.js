@@ -75,15 +75,7 @@ export function createUI(app) {
     button.dataset.scene = id;
     button.setAttribute('aria-pressed', String(id === 'room'));
     button.addEventListener('click', () => {
-      if (button.getAttribute('aria-pressed') === 'true') return;
-      themeBar.querySelectorAll('.seg').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-      // Layar menutup sebentar, supaya perpindahan tempat tidak terlihat meloncat.
-      const fade = $('#fade');
-      fade.classList.add('is-on');
-      setTimeout(() => {
-        app.setTheme(id);
-        setTimeout(() => fade.classList.remove('is-on'), 80);
-      }, 280);
+      if (button.getAttribute('aria-pressed') !== 'true') app.travel(id);
     });
     themeBar.appendChild(button);
   });
@@ -224,6 +216,7 @@ export function createUI(app) {
   $('#game-stop').addEventListener('click', () => app.stopGame());
   const result = $('#result');
   let resultBlob = null;
+  let resultUrl = '';
   $('#close-result').addEventListener('click', () => result.close());
   result.addEventListener('close', () => app.endPhoto());
   $('#result-again').addEventListener('click', () => {
@@ -343,10 +336,14 @@ export function createUI(app) {
       void flash.offsetWidth;
       flash.classList.add('is-on');
     },
-    showPhoto(canvas) {
+    showPhoto(canvas, stillWanted = () => true) {
       canvas.toBlob((blob) => {
+        if (!blob || !stillWanted()) return;
         resultBlob = blob;
+        // Foto sebelumnya dilepas dari ingatan browser.
+        if (resultUrl) URL.revokeObjectURL(resultUrl);
         const url = URL.createObjectURL(blob);
+        resultUrl = url;
         $('#result-img').src = url;
         $('#result-save').href = url;
         const file = new File([blob], 'foto-keluarga-jovi-dog.png', { type: 'image/png' });
@@ -388,9 +385,9 @@ export function createUI(app) {
         setTimeout(() => fade.classList.remove('is-on'), 120);
       }, 320);
     },
-    /** Pindah dunia dengan layar menutup sebentar, sama seperti menekan tombolnya. */
-    travel(id) {
-      themeBar.querySelector(`[data-scene="${id}"]`)?.click();
+    /** Menutup atau membuka tirai layar saat pindah dunia. */
+    curtain(on) {
+      $('#fade').classList.toggle('is-on', on);
     },
     syncTheme(id) {
       themeBar.querySelectorAll('.seg').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scene === id)));

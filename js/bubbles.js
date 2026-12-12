@@ -21,7 +21,14 @@ export function createBubbles(camera, stage) {
   let chatter = 6;
   let enabled = true;
 
+  // Tokoh bisa ikut tersembunyi bersama dunianya, jadi induknya juga diperiksa.
+  const isShown = (actor) => {
+    for (let node = actor.root; node; node = node.parent) if (!node.visible) return false;
+    return true;
+  };
+
   function say(actor, text, hold = 2.8) {
+    if (!enabled || !isShown(actor)) return;
     const existing = bubbles.find((b) => b.actor === actor);
     const free = existing ?? bubbles.find((b) => !b.actor) ?? bubbles.reduce((a, b) => (a.timer < b.timer ? a : b));
     free.actor = actor;
@@ -33,7 +40,7 @@ export function createBubbles(camera, stage) {
   function isOnScreen(actor) {
     actor.headWorld(point);
     point.project(camera);
-    return Math.abs(point.x) < 0.9 && Math.abs(point.y) < 0.9 && point.z < 1;
+    return Math.abs(point.x) < 0.9 && Math.abs(point.y) < 0.9 && Math.abs(point.z) < 1;
   }
 
   function update(dt, actors) {
@@ -41,7 +48,7 @@ export function createBubbles(camera, stage) {
       chatter -= dt;
       if (chatter <= 0) {
         chatter = 6 + Math.random() * 7;
-        const visible = actors.filter((a) => a.root.visible && isOnScreen(a) && !bubbles.some((b) => b.actor === a));
+        const visible = actors.filter((a) => LINES[a.id]?.length && isShown(a) && isOnScreen(a) && !bubbles.some((b) => b.actor === a));
         if (visible.length) {
           const actor = pick(visible);
           say(actor, actor.poseName === 'sleep' ? 'Zzz...' : pick(LINES[actor.id]));
@@ -53,7 +60,7 @@ export function createBubbles(camera, stage) {
     for (const bubble of bubbles) {
       if (!bubble.actor) continue;
       bubble.timer -= dt;
-      if (bubble.timer <= 0 || !bubble.actor.root.visible) {
+      if (bubble.timer <= 0 || !isShown(bubble.actor)) {
         bubble.actor = null;
         bubble.el.classList.remove('is-on');
         continue;
@@ -61,6 +68,8 @@ export function createBubbles(camera, stage) {
       bubble.actor.headWorld(point);
       point.y += bubble.actor.isDog ? 0.3 : 0.46;
       point.project(camera);
+      // Yang berbicara ada di belakang kamera: gelembungnya disimpan dulu, bukan ditempel di sisi yang salah.
+      bubble.el.classList.toggle('is-on', Math.abs(point.z) < 1);
       const half = bubble.el.offsetWidth / 2 + 6;
       const x = Math.max(half, Math.min(width - half, ((point.x + 1) / 2) * width));
       const y = Math.max(44, ((1 - point.y) / 2) * height);
@@ -82,6 +91,7 @@ export function createBubbles(camera, stage) {
     update,
     setEnabled(value) {
       enabled = value;
+      if (!value) clear();
     },
   };
 }
