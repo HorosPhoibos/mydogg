@@ -3,6 +3,20 @@
 Kitty, Jenges, Gemoy, Pompom, Mama, dan Bapak dalam wujud boneka rajut 3D yang bisa diajak main langsung di browser.
 Situs ini statis: tidak perlu Node, tidak perlu proses build, dan tidak perlu server khusus.
 
+Alamat situs: <https://jovidog.my.id>
+
+## Domain jovidog.my.id
+
+Nama domain disimpan di berkas `CNAME` (jangan dihapus). Record DNS di IDCloudHost, semuanya dengan **Proxy mati**:
+
+| Tipe | Nama | Nilai |
+| --- | --- | --- |
+| A | @ | 185.199.108.153 |
+| A | @ | 185.199.109.153 |
+| A | @ | 185.199.110.153 |
+| A | @ | 185.199.111.153 |
+| CNAME | www | horosphoibos.github.io |
+
 ## Menerbitkan ke GitHub Pages
 
 1. Buat repository baru di [github.com/new](https://github.com/new), misalnya bernama `mydogg`, dan pilih **Public**.
