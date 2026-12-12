@@ -115,4 +115,4 @@ export const FOLK_SUITS = {
   siti: gamis('kerja', '', 0xe58aa5, 0xfdeaf0, CREAM),
 };
 
-Object.entries(EVENT_FOLK).forEach(([id, data]) => Object.assign(data, { id, signature: 'wave', coarse: 1.7, smooth: !data.moustache }));
+Object.entries(EVENT_FOLK).forEach(([id, data]) => Object.assign(data, { id, signature: 'wave', coarse: 1.4, smooth: !data.moustache }));

@@ -485,7 +485,7 @@ export function buildPaskah() {
     position.needsUpdate = true;
   });
 
-  [[-9.1, -3.2, 0.36], [9.3, -4.1, 0.32], [-8.9, 6.9, 0.34], [8.9, 6.6, 0.36], [3.6, -7.0, 0.36]].forEach(([x, z, r], i) => put(buildBush(r, 0x77b85c, PASTEL[i]), [x, z, i], { r: r + 0.1 }));
+  [[9.3, -4.1, 0.32], [-8.9, 6.9, 0.34], [8.9, 6.6, 0.36]].forEach(([x, z, r], i) => put(buildBush(r, 0x77b85c, PASTEL[i]), [x, z, i], { r: r + 0.1 }));
   put(buildBlooms(Array.from({ length: 64 }, (_, i) => {
     const a = rand() * Math.PI * 2;
     const far = i % 3 ? 1 : 0.62;
