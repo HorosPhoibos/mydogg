@@ -221,15 +221,15 @@ export function createUI(app) {
   });
   const share = $('#result-share');
   share.addEventListener('click', async () => {
-    const file = new File([resultBlob], 'foto-keluarga-mydogg.png', { type: 'image/png' });
+    const file = new File([resultBlob], 'foto-keluarga-jovi-dog.png', { type: 'image/png' });
     try {
-      await navigator.share({ files: [file], title: 'Foto keluarga MYDOGG' });
+      await navigator.share({ files: [file], title: 'Foto keluarga Jovi Dog' });
     } catch {
       // Pengguna membatalkan, tidak perlu pesan apa pun.
     }
   });
 
-  // Rahasia: ketuk tulisan MYDOGG
+  // Rahasia: ketuk tulisan Jovi Dog
   $('.wordmark').addEventListener('click', () => app.chorus());
 
   // Suara dan obrolan
@@ -338,7 +338,7 @@ export function createUI(app) {
         const url = URL.createObjectURL(blob);
         $('#result-img').src = url;
         $('#result-save').href = url;
-        const file = new File([blob], 'foto-keluarga-mydogg.png', { type: 'image/png' });
+        const file = new File([blob], 'foto-keluarga-jovi-dog.png', { type: 'image/png' });
         share.hidden = !navigator.canShare?.({ files: [file] });
         result.showModal();
       }, 'image/png');

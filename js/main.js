@@ -711,7 +711,7 @@ function start() {
 
   function capture() {
     captureNow = false;
-    const picture = composePhoto(renderer.domElement, 'Keluarga MYDOGG');
+    const picture = composePhoto(renderer.domElement, 'Keluarga Jovi Dog');
     sounds.shutter();
     ui.flash();
     setTimeout(() => ui.showPhoto(picture), 420);

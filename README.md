@@ -1,4 +1,4 @@
-# MYDOGG
+# Jovi Dog
 
 Kitty, Jenges, Gemoy, Pompom, Mama, dan Bapak dalam wujud boneka rajut 3D yang bisa diajak main langsung di browser.
 Situs ini statis: tidak perlu Node, tidak perlu proses build, dan tidak perlu server khusus.
@@ -44,7 +44,7 @@ git add .
 ```
 
 ```bash
-git commit -m "Situs MYDOGG"
+git commit -m "Situs Jovi Dog"
 ```
 
 ```bash
@@ -69,7 +69,7 @@ Setelah itu buka <http://localhost:4173>.
 
 ## Biar cantik saat dibagikan di WhatsApp
 
-Judul, deskripsi, dan gambar pratinjau diatur di bagian `<head>` pada `index.html`. Gambarnya `photos/bagikan.jpg` (1200 x 630) dan harus ditulis dengan alamat lengkap, karena WhatsApp hanya bisa menampilkan gambar dari alamat seperti itu.
+Judul, deskripsi, dan gambar pratinjau diatur di bagian `<head>` pada `index.html`. Gambarnya `photos/jovi-dog.jpg` (1200 x 630) dan harus ditulis dengan alamat lengkap, karena WhatsApp hanya bisa menampilkan gambar dari alamat seperti itu.
 
 ## Yang bisa dilakukan
 
@@ -132,7 +132,7 @@ Panel menghitung berapa kejutan yang sudah ditemukan, dan hitungannya tersimpan 
 | Mana saja | Anjing 5 kali cepat | Kebut-kebutan memutar |
 | Mana saja | Mama 3 kali cepat | Mama memanggil semua anjing, hati beterbangan |
 | Mana saja | Bapak 3 kali cepat | Bapak mengeluarkan kue, konfeti turun |
-| Mana saja | Tulisan MYDOGG | Paduan suara lolongan anjing |
+| Mana saja | Tulisan Jovi Dog | Paduan suara lolongan anjing |
 
 Kalau semua sudah ketemu, ada perayaan kecil. Daftarnya ada di `js/eggs.js`.
 

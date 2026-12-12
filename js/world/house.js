@@ -223,7 +223,7 @@ function buildTv() {
     ctx.fillRect(0, h - 26, w, 26);
     ctx.fillStyle = '#f8f0dd';
     ctx.font = '600 16px Figtree, sans-serif';
-    ctx.fillText(`MYDOGG TV · ${CHANNELS[channel]}`, 10, h - 8);
+    ctx.fillText(`Jovi Dog TV · ${CHANNELS[channel]}`, 10, h - 8);
     texture.needsUpdate = true;
   }
 
