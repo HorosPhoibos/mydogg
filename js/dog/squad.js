@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { Dog } from './dog.js';
+import { LEAP_CROUCH } from './poses.js';
 import { BREEDS, PHOTO_LOOKS, EVENT_LOOKS } from './breeds.js';
 import { Person, PEOPLE } from '../people/people.js';
 import { THEMES } from '../world/room.js';
@@ -16,6 +17,7 @@ import { THEMES } from '../world/room.js';
  *   PATTING  Mama atau Bapak sedang mengelus brain.patDog
  *   EAT      makan camilan; diperlakukan seperti REST
  *   FOLLOW   mengejar brain.follow (teman yang sedang lari)
+ * Di luar mode, brain.gaze menyimpan apa yang sedang diperhatikan (lihat hear, notice, dan #watch).
  * Penanda sementara (then, chasing, arrive, toSofa, barks, loop, patDog, follow, reserved) hanya berlaku
  * untuk satu aksi. Semuanya dibersihkan oleh #interrupt setiap kali aksi baru dimulai.
  */
@@ -31,6 +33,22 @@ export const MODE = Object.freeze({
 });
 
 const TURN_RATE = 3.4;
+/** Putaran di tempat: kecepatan terbesar dan seberapa cepat mencapainya. */
+const SPIN_RATE = 2.5;
+const SPIN_EASE = 9;
+
+/**
+ * Watak tiap anjing saat bebas: peluang memilih tiap kegiatan. Sisanya dipakai berjalan-jalan.
+ *   nap rebahan atau tidur, sniff mengendus benda, play mengajak teman main, people mendatangi Mama atau Bapak,
+ *   groom menggaruk dan menggeliat, sofa naik sofa, zoom ikut lari-larian berdua.
+ */
+const NATURE = {
+  kitty: { nap: 0.3, sniff: 0.1, play: 0.1, people: 0.16, groom: 0.1, sofa: 0.3, zoom: 0.25 },
+  jenges: { nap: 0.06, sniff: 0.14, play: 0.26, people: 0.2, groom: 0.1, sofa: 0.16 },
+  gemoy: { nap: 0.2, sniff: 0.26, play: 0.14, people: 0.12, groom: 0.1, sofa: 0.14, zoom: 0.35 },
+  pompom: { nap: 0.08, sniff: 0.16, play: 0.32, people: 0.1, groom: 0.1, sofa: 0.12 },
+};
+const oneOf = (list) => list[Math.floor(Math.random() * list.length)];
 const v = new THREE.Vector3();
 const { clamp, smoothstep } = THREE.MathUtils;
 
@@ -59,7 +77,17 @@ export class Squad {
     this.focus = null;
     this.active = null;
     this.steer = { x: 0, z: 0 };
+    /** Ulah kecil dan lirikan. Dimatikan lewat setLively untuk pengguna yang meminta gerak seminimal mungkin. */
+    this.lively = true;
+    this.npcs = [];
+    /** Detik sejak pengguna terakhir menggerakkan kursor atau jari. */
+    this.pointerIdle = 0;
     this.dogs.forEach((dog) => (dog.brain.timer = 5 + Math.random() * 4));
+  }
+
+  setLively(value) {
+    this.lively = value;
+    this.dogs.forEach((dog) => (dog.lively = value));
   }
 
   byId(id) {
@@ -73,6 +101,7 @@ export class Squad {
     this.obstacles = data.obstacles ?? [];
     this.seats = data.seats ?? [];
     this.seats.forEach((seat) => (seat.occupant = null));
+    this.npcs = data.npcs ?? [];
     this.ball.setLimits(this.world);
     this.ball.setGravity(data.lowGravity ? 1.7 : 5.2);
     this.ball.mesh.visible = false;
@@ -88,7 +117,9 @@ export class Squad {
   #place(layout) {
     this.actors.forEach((actor) => {
       const spot = layout[actor.id];
-      Object.assign(actor.brain, { seat: null, reserved: null, queued: null, then: null, chasing: false, arrive: 0, toSofa: false, barks: 0, loop: false, patDog: null, follow: null });
+      Object.assign(actor.brain, { seat: null, reserved: null, queued: null, then: null, chasing: false, arrive: 0, toSofa: false, barks: 0, loop: false, patDog: null, follow: null, followSpeed: 0, leaving: false, gaze: null, foodTimer: 0 });
+      actor.lookOverride = null;
+      actor.reach = null;
       if (spot.seat !== undefined && this.seats[spot.seat]) {
         this.#seatNow(actor, this.seats[spot.seat]);
         actor.prevName = actor.poseName;
@@ -99,7 +130,6 @@ export class Squad {
       actor.position.set(spot.x, 0, spot.z);
       actor.yaw = spot.yaw;
       actor.speed = 0;
-      actor.stepping = 0;
       const pose = spot.pose === 'walk' ? actor.idlePose : spot.pose;
       actor.poseName = pose;
       actor.prevName = pose;
@@ -143,8 +173,8 @@ export class Squad {
       return;
     }
     actor.speed = 0;
-    actor.stepping = 0;
     actor.setPose(poseId);
+    if (poseId === 'cake') brain.foodTimer = 14;
     brain.mode = MODE.REST;
     brain.timer = 9 + Math.random() * 5;
   }
@@ -167,8 +197,10 @@ export class Squad {
   climbSofa(actor) {
     if (!this.seats.length) return 'none';
     if (this.#queueIfHopping(actor, () => this.climbSofa(actor))) return 'ok';
-    this.#interrupt(actor);
     const b = actor.brain;
+    // Sofa penuh: jangan ganggu kegiatan yang sedang berjalan.
+    if (!b.seat && !b.reserved && this.seats.every((seat) => seat.occupant)) return 'full';
+    this.#interrupt(actor);
     if (b.seat) {
       this.#rest(actor, actor.isDog ? 'sit' : 'sofa', 14);
       return 'ok';
@@ -229,10 +261,12 @@ export class Squad {
   #leaveSofa(actor, then) {
     const b = actor.brain;
     const seat = b.seat;
+    b.leaving = true;
     // Kursi baru dilepas saat lompatan dimulai, supaya kalau dipotong saat berbalik ia tetap duduk.
     const jump = () => {
       seat.occupant = null;
       b.seat = null;
+      b.leaving = false;
       this.#hop(actor, { x: seat.front.x, y: 0, z: seat.front.z - 0.25 }, actor.isDog ? 0.22 : 0, then);
     };
     if (actor.isDog) {
@@ -246,8 +280,7 @@ export class Squad {
   /** Membersihkan semua penanda sementara sebelum aksi baru. */
   #interrupt(actor) {
     const b = actor.brain;
-    Object.assign(b, { then: null, chasing: false, arrive: 0, toSofa: false, barks: 0, loop: false, patDog: null, follow: null, followSpeed: 0 });
-    actor.stepping = 0;
+    Object.assign(b, { then: null, chasing: false, arrive: 0, toSofa: false, barks: 0, loop: false, patDog: null, follow: null, followSpeed: 0, leaving: false });
     // Sudah mendarat di sofa tetapi belum resmi duduk: jadikan duduk di kursi yang dipesan.
     if (actor.isDog && !b.seat && actor.position.y > 0.01) {
       if (b.reserved) {
@@ -283,11 +316,11 @@ export class Squad {
     b.hop = {
       fx: actor.position.x, fy: actor.position.y, fz: actor.position.z,
       tx: to.x, ty: to.y, tz: to.z,
-      t: 0, dur: arc ? 0.6 : 0.75, arc,
+      // Anjing merunduk dulu mengumpulkan tenaga sebelum melompat.
+      t: 0, dur: arc ? 0.6 : 0.75, arc, wait: arc && actor.isDog ? LEAP_CROUCH : 0,
     };
     b.then = then;
     actor.speed = 0;
-    actor.stepping = 0;
     if (arc && actor.isDog) actor.setPose('leap');
   }
 
@@ -300,12 +333,17 @@ export class Squad {
     this.#goTo(actor, x, z, actor.runSpeed * 0.8, () => this.#rest(actor, actor.idlePose, 8));
   }
 
-  throwBall(x, z) {
+  throwBall(wantX, wantZ) {
+    const { x, z } = this.#openSpot(wantX, wantZ, 0.3);
     this.ball.throwTo(x, z);
     this.chase.active = true;
     this.chase.timer = 11;
-    this.dogs.forEach((dog) => (dog.brain.chasing = false));
-    const sorted = this.dogs.filter((dog) => !dog.brain.seat && dog.brain.mode !== MODE.HOP).sort((a, b) => dist2(a.position, x, z) - dist2(b.position, x, z));
+    // Pengejar bola sebelumnya berhenti dulu; yang paling dekat ke bola baru akan dipilih lagi.
+    this.dogs.filter((dog) => dog.brain.chasing).forEach((dog) => {
+      this.#interrupt(dog);
+      this.#rest(dog, dog.idlePose, 3);
+    });
+    const sorted = this.dogs.filter((dog) => !dog.brain.seat && dog !== this.focus && dog.brain.mode !== MODE.HOP).sort((a, b) => dist2(a.position, x, z) - dist2(b.position, x, z));
     sorted.slice(0, 2).forEach((dog) => {
       this.#interrupt(dog);
       dog.brain.chasing = true;
@@ -313,6 +351,24 @@ export class Squad {
       dog.brain.manual = false;
       dog.setPose('walk');
     });
+    // Yang tidak mengejar tetap ikut melihat, dan Mama atau Bapak menyemangati.
+    this.#cheer();
+  }
+
+  /** Geser titik keluar dari benda dan tepi dunia. */
+  #openSpot(x, z, room = 0.3) {
+    const { walkX, walkZ } = this.world;
+    let spot = { x: clamp(x, -walkX, walkX), z: clamp(z, -walkZ, walkZ) };
+    for (let k = 0; k < 6; k++) {
+      const hit = this.obstacles.find((o) => dist2(o, spot.x, spot.z) < (o.r + room) ** 2);
+      if (!hit) break;
+      const dx = spot.x - hit.x;
+      const dz = spot.z - hit.z;
+      const d = Math.hypot(dx, dz);
+      const [ux, uz] = d > 0.01 ? [dx / d, dz / d] : [0, 1];
+      spot = { x: clamp(hit.x + ux * (hit.r + room + 0.02), -walkX, walkX), z: clamp(hit.z + uz * (hit.r + room + 0.02), -walkZ, walkZ) };
+    }
+    return spot;
   }
 
   feed(dog) {
@@ -328,6 +384,8 @@ export class Squad {
       dog.speed = 0;
       dog.setPose('eat');
     }
+    // Teman-temannya mencium bau camilan.
+    this.dogs.forEach((other) => other !== dog && this.#watch(other, dog, 2.5));
     return new THREE.Vector3(dog.position.x + Math.sin(dog.yaw) * ahead * 0.8, dog.position.y + 0.02, dog.position.z + Math.cos(dog.yaw) * ahead * 0.8);
   }
 
@@ -367,7 +425,6 @@ export class Squad {
     this.#interrupt(person);
     pb.manual = true;
     person.speed = 0;
-    person.stepping = 0;
     pb.mode = MODE.REST;
     pb.timer = 8;
     person.setPose(action === 'come' ? 'wave' : action === 'shake' ? person.idlePose : 'point');
@@ -551,12 +608,18 @@ export class Squad {
     this.spots = null;
     this.actors.forEach((actor) => {
       const b = actor.brain;
-      if (b.mode !== MODE.HOP) this.#interrupt(actor);
       b.queued = null;
-      b.mode = MODE.REST;
       b.manual = false;
-      b.timer = 1 + Math.random() * 3;
       actor.lookOverride = null;
+      if (b.mode === MODE.HOP) {
+        // Biarkan mendarat dulu, lalu bebas seperti yang lain.
+        b.then = () => this.#rest(actor, actor.idlePose, 1 + Math.random() * 3);
+        return;
+      }
+      this.#interrupt(actor);
+      b.mode = MODE.REST;
+      b.timer = 1 + Math.random() * 3;
+      if (actor.poseName === 'walk') actor.setPose(b.seat && !actor.isDog ? 'sofa' : actor.idlePose);
       if (actor.poseFinished || actor.poseName === 'beg' || actor.poseName === 'bow') actor.setPose(actor.idlePose);
     });
   }
@@ -613,11 +676,28 @@ export class Squad {
 
   /** Anjing bermain sendiri: kejar-kejaran dengan teman terdekat. */
   #playChase(runner, chaser) {
-    this.#interrupt(chaser);
-    chaser.brain.mode = MODE.FOLLOW;
-    chaser.brain.follow = runner;
-    chaser.setPose('walk');
-    this.say?.(chaser, 'Tunggu aku!', 1.8);
+    // Mengajak main dulu: dada turun, pantat di atas, ekor sibuk. Temannya memperhatikan, baru lari.
+    this.#interrupt(runner);
+    runner.brain.manual = false;
+    this.#turnTo(runner, angleTo(runner.position, chaser.position.x, chaser.position.z), () => {
+      this.#rest(runner, 'bow', 1e9);
+      runner.express('happy');
+      this.#watch(chaser, runner, 4);
+      chaser.express('tilt');
+      runner.brain.timer = 1.5;
+      runner.brain.next = () => this.#runChase(runner, chaser);
+    });
+  }
+
+  #runChase(runner, chaser) {
+    if (chaser.brain.mode === MODE.REST && !chaser.brain.seat && chaser !== this.focus && chaser !== this.active) {
+      this.#interrupt(chaser);
+      chaser.brain.mode = MODE.FOLLOW;
+      chaser.brain.follow = runner;
+      chaser.setPose('walk');
+      this.say?.(chaser, 'Tunggu aku!', 1.8);
+    }
+    this.#cheer();
     this.zoomies(runner, {
       radius: 0.9,
       laps: 1,
@@ -746,13 +826,20 @@ export class Squad {
     this.#takeOver(dog, () => {
       this.#goTo(dog, x, z, dog.walkSpeed, () => {
         this.#turnTo(dog, angleTo(dog.position, buddy.position.x, buddy.position.z), () => {
+          this.#watch(dog, buddy, 5);
           if (buddy.poseName === 'sleep') {
             this.#rest(dog, 'sleep', 14 + Math.random() * 6);
             this.say?.(dog, 'Ikut bobo ah...', 2);
           } else {
-            this.#rest(dog, 'sit', 6);
-            dog.express('happy');
-            buddy.express('tilt');
+            // Salam moncong: dua-duanya menjulurkan kepala, lalu duduk berdekatan.
+            this.#rest(dog, 'stand', 2.6);
+            dog.brain.next = () => {
+              this.#rest(dog, 'sit', 6);
+              dog.express('happy');
+            };
+            dog.express('nuzzle');
+            this.#watch(buddy, dog, 5);
+            buddy.express(buddy.poseName === 'sit' || buddy.poseName === 'stand' ? 'nuzzle' : 'tilt');
             this.say?.(dog, 'Endus endus...', 1.8);
           }
         });
@@ -780,7 +867,7 @@ export class Squad {
         dog.brain.manual = true;
         this.#goTo(dog, x + Math.cos(a) * reach, z + Math.sin(a) * reach, dog.runSpeed, () => {
           this.#turnTo(dog, angleTo(dog.position, x, z), () => {
-            this.#rest(dog, 'eat', 7);
+            this.#rest(dog, 'munch', 7);
             this.say?.(dog, 'Nyam nyam!', 1.8);
           });
         });
@@ -821,12 +908,22 @@ export class Squad {
     dog.brain.timer = 12;
     const angle = dog.yaw;
     const reach = (dog.breed.size.bodyLen * 0.5 + 0.1) * dog.scale + person.data.height * 0.22;
-    const x = clamp(dog.position.x + Math.sin(angle) * reach, -this.world.walkX, this.world.walkX);
-    const z = clamp(dog.position.z + Math.cos(angle) * reach, -this.world.walkZ, this.world.walkZ);
+    // Anjing di sofa dielus dari depan sofanya, bukan dari dalam bantalan.
+    const { seat } = dog.brain;
+    const x = clamp(seat ? seat.front.x : dog.position.x + Math.sin(angle) * reach, -this.world.walkX, this.world.walkX);
+    const z = clamp(seat ? seat.front.z : dog.position.z + Math.cos(angle) * reach, -this.world.walkZ, this.world.walkZ);
     pb.arrive = 0.05;
+    pb.toSofa = Boolean(seat);
+    this.#watch(dog, person, 12);
     this.#goTo(person, x, z, person.walkSpeed * 1.2, () => {
       pb.arrive = 0;
       this.#turnTo(person, angleTo(person.position, dog.position.x, dog.position.z), () => {
+        // Anjingnya keburu pergi: jangan mengelus udara.
+        if (dist2(person.position, dog.position.x, dog.position.z) > (reach + 0.75) ** 2) {
+          this.#rest(person, person.idlePose, 4);
+          this.#watch(person, dog, 3);
+          return;
+        }
         person.reach = { target: dog.rig.head, arm: 1, lift: dog.breed.size.head[1] * dog.scale + 0.03, pat: true };
         person.setPose('pat');
         this.say?.(dog, 'Enaaak...');
@@ -834,8 +931,9 @@ export class Squad {
         pb.timer = 4.2;
         pb.patDog = dog;
         pb.patTick = 0;
+        pb.patReach = Math.sqrt(dist2(person.position, dog.position.x, dog.position.z)) + 0.35;
       });
-    });
+    }, { keepSeat: true });
   }
 
   /** Mode Elus: anjing menghadap kamera lalu duduk, tokoh lain berhenti di tempat. */
@@ -851,14 +949,88 @@ export class Squad {
 
   leavePet() {
     if (this.focus) {
-      this.focus.brain.timer = 2 + Math.random() * 2;
-      this.focus.lookOverride = null;
+      const { focus } = this;
+      const b = focus.brain;
+      focus.lookOverride = null;
+      // Kalau ditinggal sebelum selesai berbalik atau mendarat, jangan sampai duduk selamanya.
+      b.queued = null;
+      if (b.mode === MODE.HOP) b.then = () => this.#rest(focus, focus.idlePose, 3);
+      else {
+        if (b.mode === MODE.TURN) this.#interrupt(focus);
+        if (focus.poseName === 'walk') focus.setPose(focus.idlePose);
+        b.mode = MODE.REST;
+        b.timer = 2 + Math.random() * 2;
+      }
     }
     this.focus = null;
   }
 
+  /** Seseorang bersuara atau bicara: yang di sekitarnya menoleh, anjing kadang memiringkan kepala. */
+  hear(source) {
+    for (const actor of this.actors) {
+      if (actor === source || dist2(actor.position, source.root.position.x, source.root.position.z) > 36) continue;
+      if (!this.#watch(actor, source, 1.8 + Math.random() * 1.4) || !this.lively || !actor.isDog || actor.expression) continue;
+      if (!source.isDog && Math.random() < 0.4) actor.express('tilt');
+      else if (Math.random() < 0.25) actor.express('perk');
+    }
+  }
+
+  /** Ada sesuatu yang menarik di titik ini, misalnya benda yang baru diketuk. */
+  notice(point, seconds = 2.6) {
+    const spot = new THREE.Vector3().copy(point);
+    for (const actor of this.actors) {
+      if (dist2(actor.position, spot.x, spot.z) > 49) continue;
+      if (this.#watch(actor, spot, seconds * (0.7 + Math.random() * 0.6)) && this.lively && actor.isDog && !actor.expression && Math.random() < 0.5) actor.express('perk');
+    }
+  }
+
+  /** Menoleh ke tokoh atau titik selama beberapa detik. Yang tidur tidak terganggu. */
+  #watch(actor, target, seconds) {
+    if (actor === this.focus || actor.poseName === 'sleep') return false;
+    actor.brain.gaze = { target, left: seconds };
+    return true;
+  }
+
+  /** Titik yang dilihat tokoh saat ini: yang paling menarik dulu, terakhir kursor pengguna. */
+  #lookAt(actor, dt, lookPoint) {
+    const b = actor.brain;
+    if (b.chasing && this.ball.mesh.visible) return this.ball.position;
+    if (b.patDog) return b.patDog.headWorld(actor.sight);
+    if (b.gaze) {
+      b.gaze.left -= dt;
+      const { target } = b.gaze;
+      if (b.gaze.left <= 0 || (target.root && !target.root.visible)) b.gaze = null;
+      else return target.headWorld ? target.headWorld(actor.sight) : target;
+    }
+    if (this.chase.active && this.ball.mesh.visible && !this.locked) return this.ball.position;
+    if (!this.lively || this.locked || this.focus || this.pointerIdle < 3) return lookPoint;
+
+    // Kursor sedang diam: sesekali saling pandang, sisanya menatap ke arah pengguna.
+    b.idleGaze = (b.idleGaze ?? Math.random() * 5) - dt;
+    if (b.idleGaze <= 0) {
+      b.idleGaze = 5 + Math.random() * 7;
+      const near = [...this.actors, ...this.npcs].filter((other) => other !== actor && other.headWorld && other.root.visible && dist2(other.root.position, actor.position.x, actor.position.z) < 20);
+      // Mama dan Bapak lebih sering memperhatikan anjing-anjingnya.
+      const loved = actor.isDog ? near : near.filter((other) => other.isDog);
+      if (near.length && Math.random() < (actor.isDog ? 0.5 : 0.75)) this.#watch(actor, oneOf(loved.length ? loved : near), 2 + Math.random() * 2);
+    }
+    return lookPoint;
+  }
+
+  /** Mama atau Bapak yang sedang santai ikut senang melihat anjing bermain. */
+  #cheer() {
+    if (!this.lively || this.locked) return;
+    this.people.forEach((person) => {
+      const b = person.brain;
+      if (b.mode !== MODE.REST || b.seat || b.manual || person === this.focus || Math.random() < 0.35) return;
+      this.#rest(person, oneOf(['clap', 'laugh', 'thumbs']), 3.2);
+      b.next = () => this.#rest(person, person.idlePose, 5 + Math.random() * 4);
+    });
+  }
+
   update(dt, time, lookPoint) {
     this.zoomieCooldown -= dt;
+    this.pointerIdle += dt;
     if (this.chase.active) {
       this.chase.timer -= dt;
       if (this.chase.timer <= 0) this.#endChase();
@@ -871,7 +1043,8 @@ export class Squad {
       } else {
         this.#think(actor, dt);
       }
-      actor.lookPoint = actor.brain.chasing && this.ball.mesh.visible ? this.ball.position : lookPoint;
+      actor.sight ??= new THREE.Vector3();
+      actor.lookPoint = this.#lookAt(actor, dt, lookPoint);
       actor.update(dt, time);
     }
   }
@@ -922,11 +1095,12 @@ export class Squad {
     if (brain.mode === MODE.HOP) {
       const h = brain.hop;
       h.t += dt;
-      const u = Math.min(1, h.t / h.dur);
+      const u = clamp((h.t - h.wait) / h.dur, 0, 1);
       const e = u * u * (3 - 2 * u);
       actor.position.set(h.fx + (h.tx - h.fx) * e, h.fy + (h.ty - h.fy) * e + Math.sin(u * Math.PI) * h.arc, h.fz + (h.tz - h.fz) * e);
       if (u >= 1) {
         brain.mode = MODE.REST;
+        if (h.arc) actor.land?.();
         if (actor.poseName === 'leap') actor.setPose(actor.idlePose);
         const then = brain.then;
         brain.then = null;
@@ -943,14 +1117,19 @@ export class Squad {
       return;
     }
 
-    // Dikendalikan tombol panah
-    if (!this.locked && actor === this.active && actor !== this.focus && (this.steer.x || this.steer.z) && brain.seat) {
+    // Dikendalikan tombol panah. Yang duduk di sofa turun dulu; selama turun, tombolnya tidak mengulang dari awal.
+    const steered = !this.locked && actor === this.active && actor !== this.focus && (this.steer.x || this.steer.z);
+    if (steered && brain.seat && !brain.leaving) {
+      this.#interrupt(actor);
       this.#leaveSofa(actor, () => this.#rest(actor, actor.idlePose, 7));
       return;
     }
-    if (!this.locked && actor === this.active && actor !== this.focus && (this.steer.x || this.steer.z)) {
-      brain.chasing = false;
-      brain.then = null;
+    if (steered && !brain.leaving) {
+      if (brain.mode !== MODE.DRIVEN) {
+        this.#interrupt(actor);
+        // Kalau tadi baru mendarat di sofa, #interrupt mendudukkannya dulu.
+        if (brain.seat) return;
+      }
       brain.manual = true;
       brain.mode = MODE.DRIVEN;
       if (actor.poseName !== 'walk') actor.setPose('walk');
@@ -965,11 +1144,12 @@ export class Squad {
     }
     if (brain.mode === MODE.TURN) {
       const delta = wrap(brain.faceYaw - actor.yaw);
-      actor.yaw += clamp(delta, -TURN_RATE * 0.7 * dt, TURN_RATE * 0.7 * dt);
-      actor.stepping = 0.26;
+      // Putaran dimulai dan diakhiri pelan, tidak menyentak.
+      const spin = clamp(delta * 5, -SPIN_RATE, SPIN_RATE);
+      brain.spin += clamp(spin - brain.spin, -SPIN_EASE * dt, SPIN_EASE * dt);
+      actor.yaw += Math.abs(brain.spin * dt) > Math.abs(delta) ? delta : brain.spin * dt;
       actor.speed = Math.max(0, actor.speed - dt * 2.6);
       if (Math.abs(delta) < 0.04) {
-        actor.stepping = 0;
         const then = brain.then;
         brain.then = null;
         then?.();
@@ -1015,7 +1195,13 @@ export class Squad {
         brain.patDog.express('happy');
         brain.patDog.tickle?.();
       }
-      if (brain.timer <= 0) {
+      // Anjingnya pergi di tengah elusan: tangan diturunkan.
+      const gone = dist2(actor.position, brain.patDog.position.x, brain.patDog.position.z) > brain.patReach ** 2;
+      if (brain.timer <= 0 || gone) {
+        if (!gone) {
+          this.#watch(brain.patDog, actor, 3);
+          this.#watch(actor, brain.patDog, 3);
+        }
         brain.patDog = null;
         this.#rest(actor, actor.idlePose, 5 + Math.random() * 4);
       }
@@ -1024,6 +1210,15 @@ export class Squad {
 
     actor.speed = Math.max(0, actor.speed - dt * 3);
     brain.timer -= dt;
+    if (brain.foodTimer > 0) brain.foodTimer -= dt;
+    // Lanjutan kegiatan yang dirangkai, misalnya mengajak main lalu lari.
+    if (brain.next && brain.timer <= 0) {
+      const { next } = brain;
+      brain.next = null;
+      next();
+      return;
+    }
+    if (actor.isDog && this.#followFood(actor)) return;
     if (brain.barks > 0) {
       brain.barkTimer -= dt;
       if (brain.barkTimer <= 0) {
@@ -1039,7 +1234,7 @@ export class Squad {
       const wasAngry = actor.isAngry;
       actor.setPose(actor.idlePose);
       if (wasAngry) actor.express('sulk');
-      if (brain.timer < 1e8 && actor !== this.active) brain.timer = Math.min(brain.timer, 5 + Math.random() * 4);
+      if (brain.timer < 1e8 && actor !== this.active && !brain.next) brain.timer = Math.min(brain.timer, 5 + Math.random() * 4);
     }
     // Tokoh yang sedang dipilih tidak pergi sendiri, tapi juga tidak bengong:
     // ia berganti gaya kesukaannya di tempat sampai disuruh sesuatu.
@@ -1053,7 +1248,8 @@ export class Squad {
         this.#rest(actor, actor.isDog ? this.#pickSofaPose() : 'sofa', 7 + Math.random() * 5);
       } else {
         const list = actor.favourites.filter((p) => p !== 'walk' && p !== 'sleep');
-        this.#rest(actor, list[Math.floor(Math.random() * list.length)] ?? actor.idlePose, 6 + Math.random() * 5);
+        if (actor.isDog) list.push('sit', oneOf(['sniff', 'stretch', 'scratch']));
+        this.#rest(actor, oneOf(list) ?? actor.idlePose, 6 + Math.random() * 5);
       }
       return;
     }
@@ -1062,27 +1258,142 @@ export class Squad {
       if (brain.mode === MODE.EAT) brain.mode = MODE.REST;
       if (!this.autoRoam) {
         brain.timer = 4;
-      } else if (actor.isDog && this.zoomieCooldown <= 0 && Math.random() < 0.35 && this.teamZoomies(actor)) {
-        // Kitty dan Gemoy tiba-tiba iseng lari-larian berdua.
-        brain.manual = false;
       } else if (brain.seat && Math.random() < 0.45) {
         // Kadang betah duduk di sofa lebih lama.
         this.#rest(actor, actor.isDog ? this.#pickSofaPose() : 'sofa', 10 + Math.random() * 8);
-      } else if (actor.isDog && !brain.seat && Math.random() < 0.4 && this.#buddyFor(actor)) {
-        // Main dengan teman: kejar-kejaran atau mengendus.
-        const buddy = this.#buddyFor(actor);
-        if (Math.random() < 0.5) this.#playChase(actor, buddy);
-        else this.#sniff(actor, buddy);
+      } else if (actor.isDog) {
+        this.#dogIdea(actor);
+        brain.manual = false;
+      } else if (!brain.seat && Math.random() < 0.4 && this.#petSomeone(actor)) {
         brain.manual = false;
       } else if (!brain.seat && this.seats.length && Math.random() < 0.3 && this.climbSofa(actor) === 'ok') {
         brain.manual = false;
-      } else if (actor.isDog || this.world.roomy) {
+      } else if (this.world.roomy) {
         this.#goSomewhere(actor);
       } else {
         // Di ruangan sempit, Mama dan Bapak cukup bergaya di tempat.
         this.#rest(actor, this.#pickRestPose(actor), 9 + Math.random() * 8);
       }
     }
+  }
+
+  /** Anjing yang bebas memilih kegiatan menurut wataknya. */
+  #dogIdea(dog) {
+    const b = dog.brain;
+    if (dog.poseName === 'sleep') {
+      this.#wakeUp(dog);
+      return;
+    }
+    const nature = NATURE[dog.id] ?? NATURE.kitty;
+    if (nature.zoom && this.zoomieCooldown <= 0 && Math.random() < nature.zoom && this.teamZoomies(dog)) return;
+    if (b.seat) {
+      this.#goSomewhere(dog);
+      return;
+    }
+    let dice = Math.random();
+    const picks = (chance) => {
+      dice -= chance;
+      return dice < 0;
+    };
+    const buddy = this.#buddyFor(dog);
+    if (picks(nature.play)) {
+      if (buddy && buddy.poseName !== 'sleep' && Math.random() < 0.55) this.#playChase(dog, buddy);
+      else if (buddy) this.#sniff(dog, buddy);
+      else this.#goSomewhere(dog);
+    } else if (picks(nature.nap)) this.#layDown(dog, Math.random() < 0.6 ? 'sleep' : 'sploot');
+    else if (picks(nature.sniff)) this.#sniffThing(dog);
+    else if (picks(nature.people)) this.#visitPerson(dog);
+    else if (picks(nature.groom)) this.#rest(dog, oneOf(['scratch', 'stretch']), 5 + Math.random() * 3);
+    else if (picks(nature.sofa)) {
+      if (!this.seats.length || this.climbSofa(dog) !== 'ok') this.#goSomewhere(dog);
+    } else this.#goSomewhere(dog);
+  }
+
+  /** Berputar di tempat mencari posisi enak, baru rebahan. */
+  #layDown(dog, pose) {
+    const way = Math.random() < 0.5 ? 1 : -1;
+    const circle = (left) => {
+      if (left > 0) {
+        this.#turnTo(dog, dog.yaw + way * 2.2, () => circle(left - 1));
+        return;
+      }
+      this.#rest(dog, 'sploot', pose === 'sleep' ? 2.4 : 10 + Math.random() * 6);
+      if (pose !== 'sleep') return;
+      dog.express('yawn');
+      dog.brain.next = () => this.#rest(dog, 'sleep', 15 + Math.random() * 8);
+    };
+    circle(this.lively ? 3 : 0);
+  }
+
+  /** Bangun tidur: menggeliat, lalu mengibaskan badan. */
+  #wakeUp(dog) {
+    this.#rest(dog, 'stretch', 3.5);
+    dog.brain.next = () => {
+      this.#rest(dog, 'stand', 3 + Math.random() * 2);
+      dog.express('shakeOff');
+    };
+  }
+
+  /** Mendatangi benda terdekat yang menarik, mengendusnya, lalu duduk. */
+  #sniffThing(dog) {
+    const things = this.obstacles.filter((o) => !o.sofa && dist2(dog.position, o.x, o.z) < 20);
+    const thing = things.length ? oneOf(things) : null;
+    const finish = () => {
+      this.#rest(dog, 'sniff', 3.6);
+      dog.brain.next = () => this.#rest(dog, 'sit', 4 + Math.random() * 5);
+    };
+    if (!thing) {
+      finish();
+      return;
+    }
+    const away = Math.atan2(dog.position.x - thing.x, dog.position.z - thing.z);
+    const reach = thing.r + dog.radius + 0.18;
+    const spot = this.#openSpot(thing.x + Math.sin(away) * reach, thing.z + Math.cos(away) * reach, dog.radius * 0.7);
+    this.#goTo(dog, spot.x, spot.z, dog.walkSpeed, () => this.#turnTo(dog, angleTo(dog.position, thing.x, thing.z), finish));
+  }
+
+  /** Mendatangi Mama atau Bapak, duduk di depannya, dan menatap minta dielus. */
+  #visitPerson(dog) {
+    const near = this.people.filter((p) => !p.brain.seat && p.brain.mode === MODE.REST && dist2(p.position, dog.position.x, dog.position.z) < 30);
+    if (!near.length) {
+      this.#goSomewhere(dog);
+      return;
+    }
+    const person = oneOf(near);
+    const [spot] = this.#formation(person, [dog]);
+    this.#goTo(dog, spot.x, spot.z, dog.walkSpeed * 1.15, () => {
+      this.#turnTo(dog, angleTo(dog.position, person.position.x, person.position.z), () => {
+        this.#rest(dog, 'sit', 8 + Math.random() * 4);
+        dog.express('happy');
+        this.#watch(dog, person, 7);
+        this.#watch(person, dog, 5);
+        // Siapa yang tahan ditatap begitu?
+        if (person !== this.active && person.brain.mode === MODE.REST && !person.brain.manual && Math.random() < 0.6) this.petDog(person, dog);
+      });
+    });
+  }
+
+  /** Mama atau Bapak mengelus anjing yang sedang duduk santai di dekatnya. */
+  #petSomeone(person) {
+    const dog = this.dogs.find((d) => d !== this.focus && d !== this.active && !d.brain.seat && !d.isAngry && d.brain.mode === MODE.REST && !d.brain.next && ['sit', 'stand', 'sploot'].includes(d.poseName) && dist2(d.position, person.position.x, person.position.z) < 7);
+    if (!dog) return false;
+    this.petDog(person, dog);
+    dog.brain.manual = false;
+    return true;
+  }
+
+  /** Anjing yang sedang santai membuntuti orang yang baru saja memegang kue. */
+  #followFood(dog) {
+    if (this.locked || this.focus || !this.lively || dog === this.active || dog.brain.seat || dog.brain.manual || dog.brain.next || dog.poseName === 'sleep') return false;
+    const owner = this.people.find((p) => p.brain.foodTimer > 0 && dist2(p.position, dog.position.x, dog.position.z) < 12);
+    if (!owner) return false;
+    if (!dog.brain.gaze) this.#watch(dog, owner, 2);
+    if (owner.brain.mode !== MODE.GO) return false;
+    dog.brain.mode = MODE.FOLLOW;
+    dog.brain.follow = owner;
+    dog.brain.followSpeed = owner.walkSpeed * 1.2;
+    dog.setPose('walk');
+    return true;
   }
 
   #pickSofaPose() {
@@ -1097,8 +1408,8 @@ export class Squad {
 
   #rest(actor, pose, hold) {
     actor.setPose(pose);
-    actor.stepping = 0;
     actor.brain.mode = MODE.REST;
+    actor.brain.next = null;
     // Istirahat cukup lama supaya tidak terus-terusan mondar-mandir.
     actor.brain.timer = hold ?? (pose === 'sleep' ? 16 : 9) + Math.random() * 7;
   }
@@ -1121,12 +1432,18 @@ export class Squad {
     b.timer = Math.hypot(x - actor.position.x, z - actor.position.z) / speed * 2 + 4;
     b.checkTimer = 0.5;
     b.checkLeft = Infinity;
-    actor.stepping = 0;
     actor.setPose('walk');
   }
 
   #turnTo(actor, yaw, then) {
     const b = actor.brain;
+    if (Math.abs(wrap(yaw - actor.yaw)) < 0.08) {
+      // Sudah menghadap ke sana, tidak perlu berdiri dulu untuk berputar.
+      b.then = null;
+      then();
+      return;
+    }
+    if (b.mode !== MODE.TURN) b.spin = 0;
     b.faceYaw = yaw;
     b.then = then;
     b.mode = MODE.TURN;
@@ -1210,6 +1527,13 @@ export class Squad {
         const push = ((range - d) / range) * 2.2;
         dx += (ox / d) * push;
         dz += (oz / d) * push;
+        // Benda tepat di depan: berbelok menyusuri sisinya, jangan hanya mundur maju di tempat.
+        const front = -(dirX * ox + dirZ * oz) / d;
+        if (front > 0.2) {
+          const side = dirX * oz - dirZ * ox > 0 ? 1 : -1;
+          dx += (oz / d) * side * push * front * 0.9;
+          dz -= (ox / d) * side * push * front * 0.9;
+        }
       }
     }
 
@@ -1221,7 +1545,9 @@ export class Squad {
     const facing = Math.max(0.28, Math.cos(delta));
     const slowDown = Number.isFinite(distance) ? smoothstep(distance, arrive, arrive + 0.42) : 1;
     const want = topSpeed * facing * (0.3 + 0.7 * slowDown);
-    actor.speed += (want - actor.speed) * (1 - Math.exp(-5 * dt));
+    // Berdiri dulu, baru maju: di awal langkah badannya belum ikut melaju penuh.
+    const ready = 0.25 + 0.75 * actor.blend;
+    actor.speed += (want * ready - actor.speed) * (1 - Math.exp(-4.5 * dt));
 
     actor.position.x += Math.sin(actor.yaw) * actor.speed * dt;
     actor.position.z += Math.cos(actor.yaw) * actor.speed * dt;

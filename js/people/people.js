@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { Loft, coreMesh, knit, knitBall } from '../yarn/loft.js';
 import { joint, createEye } from '../dog/rig.js';
+import { Steps } from '../dog/steps.js';
 import { solveTwoBone, Spring } from '../dog/ik.js';
 import { fairIsle } from '../dog/wardrobe.js';
 import { HEADWEAR, EYEWEAR, piece, buildHat, buildGlasses, beadRing, buildHelmet } from '../dog/accessories.js';
@@ -149,7 +150,7 @@ const FIGURE_STITCH = { w: 0.027, h: 0.024, depth: 0.018 };
 const BLACK_HAIR = 0x17130f;
 const HAIR = BLACK_HAIR;
 
-const NUMERIC = ['y', 'lean', 'roll', 'twist', 'hp', 'hy', 'hr', 'lf', 'la', 'le', 'rf', 'ra', 're', 'lx', 'ly', 'lz', 'rx', 'ry', 'rz', 'cake', 'lookWeight', 'reach'];
+const NUMERIC = ['y', 'lean', 'roll', 'twist', 'hp', 'hy', 'hr', 'lf', 'la', 'le', 'rf', 'ra', 're', 'lx', 'ly', 'lz', 'rx', 'ry', 'rz', 'cake', 'lookWeight', 'reach', 'sway'];
 
 const smooth = (a, b, t) => {
   const u = Math.max(0, Math.min(1, (t - a) / (b - a)));
@@ -179,6 +180,7 @@ function base(o, m, t) {
   o.cake = 0;
   o.lookWeight = 1;
   o.reach = 0;
+  o.sway = 0;
 }
 
 const POSES = {
@@ -186,28 +188,24 @@ const POSES = {
   walk: {
     fn(o, m, t, ctx) {
       base(o, m, t);
-      const A = ctx.stride;
-      const foot = (phase, key) => {
-        const p = phase % 1;
-        if (p < 0.5) {
-          o[`${key}z`] = A * (1 - p * 4);
-          o[`${key}y`] = 0;
-        } else {
-          const u = (p - 0.5) * 2;
-          o[`${key}z`] = A * (-1 + 2 * u * u * (3 - 2 * u));
-          o[`${key}y`] = Math.sin(u * Math.PI) * 0.038;
-        }
-      };
-      foot(ctx.gait, 'l');
-      foot(ctx.gait + 0.5, 'r');
-      const swing = Math.cos(ctx.gait * Math.PI * 2);
-      o.y += Math.sin(ctx.gait * Math.PI * 4) * 0.005 - 0.006;
-      o.roll = swing * 0.018;
-      o.twist = swing * 0.05;
-      o.lf = -swing * 0.42;
-      o.rf = swing * 0.42;
-      o.le = 0.32;
-      o.re = 0.32;
+      const { feet, phase, reach, effort } = ctx.walk;
+      ['l', 'r'].forEach((key, i) => {
+        o[`${key}x`] += feet[i].x;
+        o[`${key}y`] = feet[i].y;
+        o[`${key}z`] = feet[i].z;
+      });
+      // Badan paling rendah saat kedua kaki menapak, paling tinggi saat satu kaki lurus di bawahnya.
+      const swing = Math.cos(phase * Math.PI * 2) * effort;
+      const leg = m.hipY - m.footH;
+      const drop = leg - Math.sqrt(Math.max(0.01, leg * leg - (reach * effort) ** 2));
+      o.y -= 0.004 + drop * (0.62 + 0.38 * Math.cos(phase * Math.PI * 4 - 0.5));
+      o.lean = 0.03 * effort;
+      o.sway = -Math.sin(phase * Math.PI * 2 + 0.3) * 0.008 * effort;
+      o.twist = swing * 0.07;
+      o.lf = 0.04 - swing * 0.36;
+      o.rf = 0.04 + swing * 0.36;
+      o.le = 0.16 + 0.2 * effort + Math.max(0, -swing) * 0.18;
+      o.re = 0.16 + 0.2 * effort + Math.max(0, swing) * 0.18;
       o.lookWeight = 0.4;
     },
   },
@@ -381,13 +379,14 @@ export class Person {
     this.position = this.root.position;
     this.yaw = 0;
     this.speed = 0;
-    this.stepping = 0;
     this.radius = data.height * 0.17;
     this.walkSpeed = 0.74;
     this.runSpeed = 1.25;
-    this.stride = 0.072;
-    this.gait = 0;
     this.m = { hipY: 0.425, footX: 0.07, footH: 0.04 };
+    // Langkah dihitung dari perpindahan yang sebenarnya, sama seperti anjing (dog/steps.js).
+    this.steps = new Steps([{ x: -this.m.footX, z: 0 }, { x: this.m.footX, z: 0 }], Math.random());
+    this.gait = { touch: [0, 0.5], duty: 0.58, reach: 0.11, lift: 0.04 };
+    this.velocity = { lastX: 0, lastZ: 0, lastYaw: 0, ready: false };
 
     this.poseName = 'idle';
     this.poseTime = Math.random() * 5;
@@ -402,7 +401,7 @@ export class Person {
       this.b[k] = 0;
       this.o[k] = 0;
     });
-    this.ctx = { gait: 0, stride: this.stride };
+    this.ctx = { walk: { feet: this.steps.feet, phase: 0, reach: 0.11, effort: 0 } };
 
     this.lookPoint = null;
     this.lookOverride = null;
@@ -429,6 +428,7 @@ export class Person {
     this.poseName = name;
     this.poseTime = 0;
     this.blend = 0;
+    if (name === 'walk') this.steps.reset();
   }
 
   express() {}
@@ -769,8 +769,7 @@ export class Person {
     this.poseTime += dt;
     this.prevTime += dt;
     this.blend = Math.min(1, this.blend + dt / 0.45);
-    this.gait = (this.gait + ((this.speed / this.data.height + this.stepping) * dt) / (this.stride * 4)) % 1;
-    this.ctx.gait = this.gait;
+    this.#walkCycle(dt);
 
     POSES[this.poseName].fn(this.b, this.m, this.poseTime, this.ctx);
     let o = this.b;
@@ -785,10 +784,29 @@ export class Person {
     this.#apply(o, dt, time);
   }
 
+  #walkCycle(dt) {
+    const v = this.velocity;
+    const { x, z } = this.position;
+    const s = Math.sin(this.yaw);
+    const c = Math.cos(this.yaw);
+    const dx = (x - v.lastX) / Math.max(dt, 1e-3) / this.data.height;
+    const dz = (z - v.lastZ) / Math.max(dt, 1e-3) / this.data.height;
+    let turn = Math.atan2(Math.sin(this.yaw - v.lastYaw), Math.cos(this.yaw - v.lastYaw)) / Math.max(dt, 1e-3);
+    let vx = dx * c - dz * s;
+    let vz = dx * s + dz * c;
+    if (!v.ready || Math.hypot(vx, vz) > 5 || Math.abs(turn) > 12) vx = vz = turn = 0;
+    Object.assign(v, { lastX: x, lastZ: z, lastYaw: this.yaw, ready: true });
+    if (this.poseName !== 'walk' && this.prevName !== 'walk') return;
+    this.gait.reach = 0.07 + 0.065 * Math.min(1, Math.hypot(vx, vz));
+    this.steps.update(dt, vx, vz, turn, this.gait);
+    Object.assign(this.ctx.walk, { phase: this.steps.phase, reach: this.gait.reach, effort: this.steps.effort });
+  }
+
   #apply(o, dt, time) {
     this.root.rotation.y = this.yaw;
     this.body.rotation.z = o.roll;
     this.hips.position.y = o.y;
+    this.hips.position.x = o.sway;
     this.hips.rotation.x = o.lean;
     this.torso.rotation.y = o.twist;
 
@@ -848,8 +866,9 @@ export class Person {
     // Kaki
     this.root.updateMatrixWorld(true);
     this.#reachOut(o.reach, time);
-    this.#foot(this.legs[0], o.lx, o.ly, o.lz, o.lean);
-    this.#foot(this.legs[1], o.rx, o.ry, o.rz, o.lean);
+    const flex = this.poseName === 'walk' ? 0.4 * this.blend : 0;
+    this.#foot(this.legs[0], o.lx, o.ly, o.lz, o.lean, this.steps.feet[0].flex * flex);
+    this.#foot(this.legs[1], o.rx, o.ry, o.rz, o.lean, this.steps.feet[1].flex * flex);
   }
 
   // Saat salaman, tangan kiri benar-benar mengikuti kaki anjing yang diangkat.
@@ -869,12 +888,12 @@ export class Person {
     elbow.rotation.x = fromElbow + (elbow.rotation.x - fromElbow) * weight;
   }
 
-  #foot(leg, x, y, z, lean) {
+  #foot(leg, x, y, z, lean, flex) {
     v1.set(x, y + this.m.footH, z);
     this.body.localToWorld(v1);
     this.hips.worldToLocal(v1);
     const phi2 = solveTwoBone(leg, v1.x, v1.y, v1.z);
-    leg.ankle.rotation.x = phi2 - lean;
+    leg.ankle.rotation.x = phi2 - lean + flex;
   }
 }
 

@@ -107,7 +107,7 @@ function start() {
   scene.add(ball.mesh);
   const squad = new Squad(scene, quality, ball, sounds);
   const fx = createFx(scene);
-  const bubbles = createBubbles(camera, stage);
+  const bubbles = createBubbles(camera, stage, (actor) => squad.hear(actor));
   const music = createMusic();
   squad.say = bubbles.say;
 
@@ -466,6 +466,7 @@ function start() {
   const canvas = renderer.domElement;
   canvas.addEventListener('pointermove', (event) => {
     if (!event.isPrimary) return;
+    squad.pointerIdle = 0;
     aim(event);
     if (pet) {
       // Bidang tegak di depan wajah anjing: mata dan kepala mengikuti kursor di bidang ini.
@@ -564,6 +565,7 @@ function start() {
     // Benda di dunia yang bisa diketuk: TV, lampu, pohon, roket, dan lainnya.
     const thing = room.pick(raycaster);
     if (thing) {
+      squad.notice(thing.point);
       thing.item.onTap(worldApi, thing.point);
       discover(thing.item.id);
       return;
@@ -1106,7 +1108,10 @@ function start() {
   // Kalau layar belum punya ukuran (misalnya dibuka di tab latar belakang), coba lagi saat sudah tampil.
   let avatarsReady = squad.people.every(snapshot);
 
-  if (reducedMotion) squad.autoRoam = false;
+  if (reducedMotion) {
+    squad.autoRoam = false;
+    squad.setLively(false);
+  }
   ui.syncRoaming(squad.autoRoam);
   ui.setFound(found.size, EGG_COUNT);
   if (skipIntro) ui.skipIntro();

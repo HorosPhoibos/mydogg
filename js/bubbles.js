@@ -6,7 +6,8 @@ import { LINES, pick } from './lines.js';
 const POOL = 3;
 const point = new THREE.Vector3();
 
-export function createBubbles(camera, stage) {
+/** onSay(actor) dipanggil setiap ada yang bicara, supaya yang lain bisa menoleh. */
+export function createBubbles(camera, stage, onSay = null) {
   const layer = document.createElement('div');
   layer.className = 'bubbles';
   layer.setAttribute('aria-hidden', 'true');
@@ -35,6 +36,7 @@ export function createBubbles(camera, stage) {
     free.timer = hold;
     free.el.textContent = text;
     free.el.classList.add('is-on');
+    onSay?.(actor);
   }
 
   function isOnScreen(actor) {
