@@ -88,6 +88,7 @@ const WORLDS = {
 const DEGREE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const CHORDS = { C: [0, 4, 7], D: [2, 6, 9], E: [4, 8, 11], F: [5, 9, 12], G: [7, 11, 14], Am: [9, 12, 16], Dm: [2, 5, 9], Em: [4, 7, 11] };
 const FILE_VOLUME = 0.34;
+const FILE_OVERLAP = 3;
 
 function compile({ beats, bpm, chords, notes }) {
   const events = [];
@@ -266,10 +267,10 @@ export function createMusic() {
       bus = null;
     }
     if (playing) {
-      const { source, gain } = playing;
+      const { sources, gain } = playing;
       const ctx = audio();
       gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.2);
-      source.stop(ctx.currentTime + 1.2);
+      sources.forEach((source) => source.stop(ctx.currentTime + 1.2));
       playing = null;
     }
   }
@@ -285,18 +286,35 @@ export function createMusic() {
     return files.get(name);
   }
 
+  /** Memutar berkas berulang. Akhir lagu ditumpuk dengan awalnya, supaya sambungannya tidak terdengar kosong. */
   function playFile(buffer) {
     const ctx = audio();
-    const source = ctx.createBufferSource();
     const gain = ctx.createGain();
-    source.buffer = buffer;
-    source.loop = true;
     gain.gain.value = 0.0001;
     gain.gain.setTargetAtTime(FILE_VOLUME, ctx.currentTime, 0.5);
-    source.connect(gain);
     gain.connect(output(ctx));
-    source.start();
-    playing = { source, gain };
+    const sources = new Set();
+    const every = Math.max(1, buffer.duration - FILE_OVERLAP);
+    let nextAt = ctx.currentTime + 0.05;
+    const queueNext = () => {
+      // Setelah tab tertidur lama, mulai lagi dari sekarang.
+      if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.05;
+      while (nextAt < ctx.currentTime + 4) {
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(gain);
+        source.onended = () => {
+          source.disconnect();
+          sources.delete(source);
+        };
+        source.start(nextAt);
+        sources.add(source);
+        nextAt += every;
+      }
+    };
+    queueNext();
+    timer = setInterval(queueNext, 1000);
+    playing = { sources, gain };
   }
 
   let request = 0;
