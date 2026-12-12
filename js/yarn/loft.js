@@ -99,9 +99,16 @@ export class Loft {
 
     const ca = Math.cos(a);
     const sa = Math.sin(a);
-    const e = 1 / this.square;
-    const shapeX = Math.sign(ca) * Math.pow(Math.abs(ca), e);
-    const shapeY = Math.sign(sa) * Math.pow(Math.abs(sa), e);
+    let shapeX = ca;
+    let shapeY = sa;
+    if (this.square !== 1) {
+      // Penampang kotak dijelajahi menurut sudut pandang dari tengah, bukan pangkat sinus. Garis tepinya sama
+      // persis, tapi titik-titiknya tersebar merata, jadi jahitan tidak menumpuk di sudut dan sisi datarnya tidak gundul.
+      const n = this.square * 2;
+      const r = Math.pow(Math.pow(Math.abs(ca), n) + Math.pow(Math.abs(sa), n), -1 / n);
+      shapeX = ca * r;
+      shapeY = sa * r;
+    }
     const bump = this.bump ? 1 + this.bump(s, a) : 1;
 
     const rx = Math.max((p0.rx + (p1.rx - p0.rx) * u) * bump - inset, 0.0003);
@@ -203,6 +210,8 @@ export function coreMesh(loft, { inset = 0.008, paint = () => white, darken = 0.
   const dtda = new THREE.Vector3();
   const n = new THREE.Vector3();
   const color = new THREE.Color();
+  // Kelipatan delapan: titik isian jatuh tepat di keempat sudut kotak, jadi sudutnya tidak terpotong.
+  if (loft.square !== 1) sides = Math.ceil(sides / 8) * 8;
 
   for (let r = 0; r <= rows; r++) {
     const s = r / rows;
