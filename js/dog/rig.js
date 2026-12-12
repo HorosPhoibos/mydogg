@@ -104,7 +104,8 @@ export function buildRig(breed, quality) {
     const front = n.z * 0.8 - n.y * 0.6;
     return front > 0.45 + (rand() - 0.5) * 0.16 ? colors.chest : colors.coat;
   };
-  part(
+  // Bagian dada ini mengembang dan mengempis saat bernapas.
+  const ribs = part(
     chest,
     new Loft(
       [
@@ -305,7 +306,7 @@ export function buildRig(breed, quality) {
     bellyY: Math.max(rumpY, chestY),
   };
 
-  return { root, body, pelvis, chest, neck, head, jaw, tongue, eyes, brows, anger, nose, ears, legs, tailBase, tailTip, measures, headLoft, neckTip };
+  return { root, body, pelvis, chest, ribs, neck, head, jaw, tongue, eyes, brows, anger, nose, ears, legs, tailBase, tailTip, measures, headLoft, neckTip };
 }
 
 function addMane(neck, part, breed, neckTip, quality) {

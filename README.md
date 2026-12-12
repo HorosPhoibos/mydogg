@@ -146,10 +146,12 @@ Kalau semua sudah ketemu, ada perayaan kecil. Daftarnya ada di `js/eggs.js`.
 
 | Lokasi | Isi |
 | --- | --- |
-| `js/yarn/` | Mesin rajut: bentuk jahitan, material benang, dan penyusunan baris |
+| `js/yarn/` | Mesin rajut: bentuk jahitan, material benang, dan penyusunan baris. `fuse.js` menyatukan bagian yang diam supaya ringan digambar |
 | `js/dog/breeds.js` | Data keempat anjing: warna, ukuran, dan teks |
 | `js/dog/rig.js` | Merakit badan anjing dari bagian-bagian boneka |
 | `js/dog/poses.js` | Semua pose dan ekspresi |
+| `js/dog/steps.js` | Langkah kaki: jalan, derap, kebut, titik pijak, dan pembawaan tiap anjing (`STYLES`) |
+| `js/dog/ik.js` | Tekukan dua ruas kaki dan lengan, serta pegas |
 | `js/dog/dog.js` | Perpaduan gerak, kaki, telinga, dan ekor |
 | `js/dog/squad.js` | Perilaku keluarga: jalan, kejar bola, dipanggil, istirahat |
 | `js/people/people.js` | Boneka Mama dan Bapak beserta gerakannya |
@@ -189,6 +191,14 @@ Aturannya: mode Elus boleh ditinggal kapan saja. Foto dan pesta harus selesai du
 - Setiap aksi baru selalu membersihkan penanda aksi sebelumnya lewat `#interrupt`.
 - Lompatan naik dan turun sofa (`hop`) tidak bisa dipotong. Perintah yang datang di tengah lompatan diantre dan dijalankan setelah mendarat, jadi tidak ada tokoh yang melayang.
 - Tokoh yang sedang dipilih tidak pernah pergi sendiri.
+- Kegiatan bebas tiap anjing dipilih menurut watak (`NATURE` di `squad.js`): Kitty sering rebahan, Jenges mengajak main, Gemoy mengendus, Pompom mengejar. Kegiatan berurutan dirangkai lewat `brain.next`.
+- Arah pandang diatur `#lookAt`: bola, yang sedang bicara (`hear`), benda yang diketuk (`notice`), teman, lalu kursor.
+
+**Langkah kaki** (`js/dog/steps.js`) dihitung dari perpindahan badan yang sebenarnya, bukan dari `speed`. Telapak yang menapak ditahan di lantai, jadi kaki tidak meluncur. Gayanya berganti sendiri menurut kecepatan: jalan empat ketukan, derap menyilang, lalu kebut.
+
+**Pindah dunia** lewat satu pintu di `js/main.js`: `travel(id, tunggu)` untuk pintu dan tombol (layar menutup sebentar), `visit(id)` untuk pindah seketika. Mode layar yang dimulai saat perjalanan menunggu membuat perjalanan itu langsung selesai. Dunia baru cukup memanggil `api.travel(id)`.
+
+**Gerak minimal.** Kalau pengguna memilih gerak seminimal mungkin di perangkatnya, jalan-jalan sendiri, lirikan, dan ulah kecil dimatikan (`squad.setLively(false)`).
 
 **Alat uji.** Buka situs dengan `?debug`, lalu di konsol browser:
 

@@ -1,7 +1,7 @@
 // Benda dan makhluk rajut untuk dunia Natal. Tiap fungsi mengembalikan Group yang siap ditaruh.
 
 import * as THREE from 'three';
-import { Loft, knitBall, plush, placed } from './common.js';
+import { Loft, knitBall, plush, placed, fuse } from './common.js';
 
 export const RED = 0xc8232c;
 export const GREEN = 0x2f8a4a;
@@ -9,7 +9,14 @@ export const GOLD = 0xf0b92a;
 export const SNOW = 0xf7f9fc;
 export const CANDY = [0xd9352c, 0xf5c518, 0x3fa35c, 0x4c9fd8, 0xf08ab0, 0xf8f4ea];
 
-const solid = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...extra });
+// Warna polos yang sama memakai satu material, supaya bagian-bagiannya bisa disatukan (lihat yarn/fuse.js).
+// Yang punya pengaturan sendiri dibuat baru, karena sebagian diubah saat menyala.
+const solids = new Map();
+const solid = (color, extra = null) => {
+  if (extra) return new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...extra });
+  if (!solids.has(color)) solids.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.75 }));
+  return solids.get(color);
+};
 const gold = new THREE.MeshPhysicalMaterial({ color: GOLD, roughness: 0.28, metalness: 0.8 });
 const coal = new THREE.MeshPhysicalMaterial({ color: 0x14121a, roughness: 0.2, clearcoat: 1 });
 export const glowMaterial = (color) => new THREE.MeshBasicMaterial({ color, toneMapped: false });
@@ -45,7 +52,7 @@ export function buildPine(size, rand, { snow = 0.55 } = {}) {
       { p: [0, y, 0], rx: r },
       { p: [0, y + h * 0.5, 0], rx: r * 0.55 },
       { p: [0, y + h, 0], rx: r * 0.08 },
-    ], { capStart: 0.12, capEnd: 0.6, side: [1, 0, 0] }), paint, { stitch: 'tuft', flip: true, w: 0.15, h: 0.13, depth: 0.11 });
+    ], { capStart: 0.12, capEnd: 0.6, side: [1, 0, 0] }), paint, { stitch: 'tuft', flip: true, w: 0.2, h: 0.155, depth: 0.13 });
   });
   tree.scale.setScalar(size);
   return tree;
@@ -61,7 +68,7 @@ export function buildChristmasTree(rand) {
       { p: [0, y, 0], rx: r },
       { p: [0, y + h * 0.5, 0], rx: r * 0.58 },
       { p: [0, y + h, 0], rx: r * 0.12 },
-    ], { capStart: 0.1, capEnd: 0.6, side: [1, 0, 0] }), () => (rand() > 0.92 ? SNOW : rand() > 0.5 ? 0x2a7040 : 0x378650), { stitch: 'tuft', flip: true, w: 0.14, h: 0.115, depth: 0.11 });
+    ], { capStart: 0.1, capEnd: 0.6, side: [1, 0, 0] }), () => (rand() > 0.92 ? SNOW : rand() > 0.5 ? 0x2a7040 : 0x378650), { stitch: 'tuft', flip: true, w: 0.17, h: 0.14, depth: 0.12 });
   });
   const surface = (k) => {
     const [y, r, h] = tiers[k % tiers.length];
@@ -427,9 +434,10 @@ export function buildMailbox() {
 /** Kereta mainan yang mengelilingi pohon. Gerbong diatur posisinya oleh dunia. */
 export function buildTrain() {
   const group = new THREE.Group();
+  const brass = solid(GOLD, { metalness: 0.4, roughness: 0.4 });
   const wheels = (car) => {
     [-1, 1].forEach((sx) => [-0.09, 0.09].forEach((z) => {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 12), solid(GOLD, { metalness: 0.4, roughness: 0.4 }));
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 12), brass);
       wheel.rotation.z = Math.PI / 2;
       add(car, wheel, sx * 0.11, 0.05, z);
     }));
@@ -453,7 +461,7 @@ export function buildTrain() {
     add(car, gift, 0, 0.18, 0);
     return car;
   })];
-  cars.forEach((car) => group.add(car));
+  cars.forEach((car) => group.add(fuse(car, null, { still: true })));
   group.userData = { cars };
   return group;
 }

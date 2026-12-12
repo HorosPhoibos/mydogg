@@ -2,7 +2,7 @@
 // Semua benda di sini bisa diketuk. Bentuk bendanya ada di christmas-props.js.
 
 import * as THREE from 'three';
-import { Loft, knitBall, plush, placed, scatter, patchFloor, noise, seededRandom, createTasks, wobble, squish, createBurst, buildDoor } from './common.js';
+import { fuse, Loft, knitBall, plush, placed, scatter, patchFloor, noise, seededRandom, createTasks, wobble, squish, createBurst, buildDoor } from './common.js';
 import { Person, FOLK } from '../people/people.js';
 import * as P from './christmas-props.js';
 
@@ -143,10 +143,14 @@ export function buildChristmas(quality) {
   let lastTime = 0;
   let now = 0;
 
-  group.add(patchFloor({ width: CHRISTMAS.width, depth: CHRISTMAS.depth, size: 4, paint: floorPaint, quality, base: 0x8fa6c4, fringeColor: 0xffffff }));
+  group.add(patchFloor({ width: CHRISTMAS.width, depth: CHRISTMAS.depth, size: 4, paint: floorPaint, quality, base: 0x8fa6c4, fringeColor: 0xffffff, loose: quality === 'high' ? 1.17 : 1 }));
 
-  /** Menaruh benda. r untuk rintangan jalan, hide untuk benda besar yang disembunyikan saat menghalangi kamera. */
-  const put = (object, { x, z, yaw = 0, y = 0 }, { r = 0, hide = 0 } = {}) => {
+  /**
+   * Menaruh benda. Bagian yang diam disatukan dulu supaya ringan digambar; keep berisi bagian yang bergerak
+   * sendiri dan tidak tercatat di userData. r untuk rintangan jalan, hide untuk benda besar yang disembunyikan saat menghalangi kamera.
+   */
+  const put = (object, { x, z, yaw = 0, y = 0 }, { r = 0, hide = 0, keep = null, still = false } = {}) => {
+    fuse(object, keep, { still });
     object.position.set(x, y, z);
     object.rotation.y = yaw;
     group.add(object);
@@ -272,7 +276,7 @@ export function buildChristmas(quality) {
     let prize = null;
     tap('natalGift', gift, (api) => {
       if (!prize) {
-        prize = make();
+        prize = fuse(make());
         prize.scale.setScalar(i === 5 ? 0.4 : 0.8);
         gift.add(prize);
       }
@@ -295,7 +299,7 @@ export function buildChristmas(quality) {
   // ---------- Santa dan para elf ----------
   const person = (data, at) => {
     const npc = new Person(data, 'low');
-    put(npc.root, at, { r: npc.radius + 0.08 });
+    put(npc.root, at, { r: npc.radius + 0.08, keep: npc.joints });
     npc.yaw = at.yaw;
     npc.home = at;
     npc.root.traverse((o) => (o.castShadow = o.isMesh && o.castShadow));
@@ -339,7 +343,7 @@ export function buildChristmas(quality) {
   sack.add(placed(knitBall(0.36, { color: 0x9a6238, w: 0.08, h: 0.068, depth: 0.045, quality: 'low' }), 0, 0.31, 0));
   plush(sack, new Loft([{ p: [0, 0.6, 0], rx: 0.17 }, { p: [0, 0.68, 0], rx: 0.13 }, { p: [0, 0.8, 0], rx: 0.21 }], { side: [1, 0, 0], capStart: 0, capEnd: 0.2 }), ({ p }) => (p.y < 0.7 ? P.GOLD : 0xa96e42), { w: 0.055, h: 0.045 });
   sack.add(placed(P.buildCandyCane(0.36), 0.04, 0.68, 0.04), placed(P.buildGift(0.17, P.GREEN, P.GOLD), -0.1, 0.76, 0));
-  put(sack, { x: -3.15, z: -2.05 }, { r: 0.4 });
+  put(sack, { x: -3.15, z: -2.05 }, { r: 0.4, still: true });
   tap('natalSack', sack, (api) => {
     squish(tasks, sack, { amount: 0.25 });
     sparkle(-3.15, 0.9, -2.05, 16);
@@ -348,7 +352,7 @@ export function buildChristmas(quality) {
   });
 
   const workshop = buildWorkshop();
-  put(workshop.group, { x: -4.5, z: -1.75, yaw: 0.35 }, { r: 0.7 });
+  put(workshop.group, { x: -4.5, z: -1.75, yaw: 0.35 }, { r: 0.7, keep: workshop.toys, still: true });
   let nextToy = 0;
   tap('natalWorkshop', workshop.group, (api) => {
     const toy = workshop.toys[nextToy % workshop.toys.length];
@@ -360,12 +364,12 @@ export function buildChristmas(quality) {
 
   // ---------- Kereta salju, Rudolf, dan terbang keliling desa ----------
   const team = put(new THREE.Group(), { ...SLEIGH, yaw: -Math.PI / 2 });
-  const sleigh = P.buildSleigh();
+  const sleigh = fuse(P.buildSleigh(), null, { still: true });
   sleigh.position.z = -1.5;
   sleigh.scale.setScalar(1.12);
   team.add(sleigh);
   const deer = [[-0.36, 0.35], [0.36, 0.35], [0, 1.75]].map(([x, z], i) => {
-    const animal = P.buildReindeer({ red: i === 2 });
+    const animal = fuse(P.buildReindeer({ red: i === 2 }));
     animal.position.set(x, 0, z);
     animal.userData.home = { x, z };
     team.add(animal);
@@ -467,7 +471,7 @@ export function buildChristmas(quality) {
 
   // ---------- Rumah kue jahe, si kue jahe yang kabur, dan prajurit kayu ----------
   const cottage = put(P.buildGingerHouse(), { ...HOUSE_AT, yaw: 0.28 }, { r: 1.35, hide: 1.3 });
-  const gingerman = P.buildGingerman();
+  const gingerman = fuse(P.buildGingerman());
   gingerman.visible = false;
   group.add(gingerman);
   const gingerTalk = speaker('gingerman', gingerman, 0.6);
@@ -512,7 +516,7 @@ export function buildChristmas(quality) {
 
   // ---------- Lonceng: tiap ketukan memainkan nada Jingle Bells berikutnya ----------
   const chime = buildBells();
-  put(chime.group, { x: 5.95, z: -1.75, yaw: -0.45 }, { r: 0.5 });
+  put(chime.group, { x: 5.95, z: -1.75, yaw: -0.45 }, { r: 0.5, keep: chime.bells });
   [-0.9, 0.9].forEach((dx) => obstacles.push({ x: 5.95 + dx * 0.9, z: -1.75 + dx * 0.43, r: 0.35 }));
   const TUNE = [4, 4, 4, 4, 4, 4, 4, 7, 0, 2, 4, 5, 5, 5, 5, 5, 4, 4, 4, 4, 2, 2, 4, 2, 7];
   const SCALE = [0, 2, 4, 5, 7, 9, 11, 12];
@@ -549,7 +553,7 @@ export function buildChristmas(quality) {
     api.say(oneOf(['Anak beruang: Halo! Aku lagi bobok', 'Anak beruang: Punya ikan?', 'Anak beruang: Di dalam hangat lho']), 2400);
   });
   const penguins = [P.RED, P.GREEN, P.GOLD].map((scarf, i) => {
-    const penguin = P.buildPenguin(scarf);
+    const penguin = fuse(P.buildPenguin(scarf));
     group.add(penguin);
     penguin.userData.lane = 0.65 + i * 0.36;
     penguin.userData.angle = i * 2.1;
@@ -640,7 +644,7 @@ export function buildChristmas(quality) {
       api.sounds.bell(SCALE[i]);
     });
   });
-  const bunny = P.buildBunny();
+  const bunny = fuse(P.buildBunny());
   bunny.visible = false;
   group.add(bunny);
   [

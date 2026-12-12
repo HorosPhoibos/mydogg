@@ -2,7 +2,7 @@
 // Tiap barang dibuat saat pertama dipakai, lalu disimpan untuk anjing itu.
 
 import * as THREE from 'three';
-import { Loft, knitBall } from '../yarn/loft.js';
+import { Loft, coreMesh, knit, knitBall } from '../yarn/loft.js';
 import { HEADWEAR, EYEWEAR, piece, buildHat, buildGlasses, beadRing } from './accessories.js';
 
 export const OUTFITS = [
@@ -230,7 +230,10 @@ export class Wardrobe {
         bump: (s, a) => Math.sin(a * 11) * 0.11 * s,
       },
     );
-    this.#piece(parent, loft, () => color, { w: 0.026, h: 0.02, depth: 0.018, castShadow: false });
+    const stitches = { w: 0.026, h: 0.02, depth: 0.018 };
+    // Isian harus cukup rapat untuk mengikuti 11 gelombang, dan sisi dalamnya ikut dirajut karena terlihat dari depan.
+    parent.add(coreMesh(loft, { paint: () => color, darken: 0.6, inset: 0.004, rows: 6, sides: 66, castShadow: false }));
+    [false, true].forEach((inside) => parent.add(knit(loft, { ...stitches, paint: () => color, quality: this.quality, inside })));
   }
 
   // Lingkaran mengitari leher; titik pusat di kerangka neck.

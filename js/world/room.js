@@ -93,7 +93,9 @@ export function createRoom({ quality }) {
     for (const blocker of current.blockers) {
       const u = Math.max(0, Math.min(1, ((blocker.x - camera.x) * ax + (blocker.z - camera.z) * az) / lengthSq));
       const distance = Math.hypot(blocker.x - (camera.x + ax * u), blocker.z - (camera.z + az * u));
-      blocker.object.visible = distance > blocker.r || u > 0.92;
+      // Makin dekat ke kamera makin besar bendanya di layar, jadi yang di samping garis pandang pun ikut disembunyikan.
+      const room = blocker.r + 2 * Math.max(0, 1 - u / 0.6);
+      blocker.object.visible = distance > room || u > 0.92;
     }
   };
 
