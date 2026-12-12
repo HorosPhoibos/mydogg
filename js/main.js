@@ -173,7 +173,7 @@ function start() {
 
   function overviewDistance() {
     // Layar tegak lebih sempit, jadi kamera mundur supaya sekelilingnya ikut terlihat.
-    if (world.roomy) return PARK_FOLLOW_DISTANCE / Math.min(1, Math.max(0.62, camera.aspect * 1.35));
+    if (world.roomy) return (world.view?.distance ?? PARK_FOLLOW_DISTANCE) / Math.min(1, Math.max(0.62, camera.aspect * 1.35));
     const w = Math.max(stage.clientWidth - viewInset.right, 1);
     const h = Math.max(stage.clientHeight - viewInset.bottom, 1);
     const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
@@ -228,6 +228,8 @@ function start() {
       goalTarget.set(0, ROOM_TARGET_Y, 0);
       goalDistance = overviewDistance();
     }
+    // Dunia acara dibuka dari depan dengan sudut lebih rendah.
+    if (world.view) camera.position.set(0, Math.sin(world.view.elevation), Math.cos(world.view.elevation)).multiplyScalar(goalDistance).add(controls.target);
     zooming = true;
   }
 

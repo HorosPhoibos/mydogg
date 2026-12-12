@@ -277,6 +277,44 @@ export const sounds = {
     noiseBurst({ duration: 0.4, gain: 0.06, frequency: 3200 });
     tone({ type: 'sine', from: 620, to: 440, start: 0.62, duration: 0.3, gain: 0.07 });
   },
+  /** Gong besar: dengung panjang beberapa nada yang tidak pas. */
+  gong() {
+    [98, 147, 233, 311].forEach((from, i) => tone({ type: i ? 'sine' : 'triangle', from, to: from * 0.97, duration: 2.8 - i * 0.5, gain: 0.2 / (i + 1) }));
+    noiseBurst({ duration: 0.35, gain: 0.12, frequency: 900 });
+  },
+  /** Satu atau beberapa pukulan tambur besar. */
+  bigDrum(hits = 1, start = 0) {
+    for (let i = 0; i < hits; i++) {
+      tone({ type: 'sine', from: 170, to: 62, start: start + i * 0.18, duration: 0.3, gain: 0.34 });
+      noiseBurst({ start: start + i * 0.18, duration: 0.05, gain: 0.1, frequency: 700 });
+    }
+  },
+  /** Tabuhan barongsai: tambur dan simbal bergantian. */
+  lionDrums(seconds = 8) {
+    const pattern = [1, 0, 1, 1, 2, 0, 2, 0, 1, 1, 1, 0, 2, 2, 2, 0];
+    for (let i = 0; i * 0.17 < seconds; i++) {
+      const hit = pattern[i % pattern.length];
+      const start = i * 0.17;
+      if (hit) tone({ type: 'sine', from: hit === 1 ? 180 : 230, to: 70, start, duration: 0.2, gain: 0.22 });
+      if (hit === 2) {
+        noiseBurst({ start, duration: 0.16, gain: 0.07, frequency: 6200 });
+        tone({ type: 'square', from: 1180, to: 1120, start, duration: 0.09, gain: 0.012 });
+      }
+    }
+  },
+  firecrackers(seconds = 3) {
+    for (let i = 0; i < seconds * 13; i++) noiseBurst({ start: (i / 13) + Math.random() * 0.05, duration: 0.03 + Math.random() * 0.03, gain: 0.1 + Math.random() * 0.12, frequency: 900 + Math.random() * 2400 });
+  },
+  /** Kembang api: desing naik, letusan, lalu gemerisik. */
+  firework(start = 0) {
+    tone({ type: 'sine', from: 500, to: 1900, start, duration: 0.8, gain: 0.03 });
+    noiseBurst({ start: start + 0.9, duration: 0.45, gain: 0.26, frequency: 320 });
+    for (let i = 0; i < 9; i++) noiseBurst({ start: start + 1.15 + i * 0.07, duration: 0.04, gain: 0.05, frequency: 4200 });
+  },
+  /** Denting angin: lima nada pentatonis naik. */
+  chime() {
+    [0, 2, 4, 7, 9].forEach((pitch, i) => tone({ type: 'sine', from: note(pitch + 12), to: note(pitch + 12), start: i * 0.09, duration: 0.5, gain: 0.06 }));
+  },
   hello() {
     tone({ type: 'triangle', from: 480, to: 660, duration: 0.14, gain: 0.1 });
     tone({ type: 'triangle', from: 660, to: 820, start: 0.13, duration: 0.18, gain: 0.09 });

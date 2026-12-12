@@ -1,21 +1,45 @@
 // Kalender acara. Saat sebuah acara berlangsung, pintu di Rumah membuka ke dunianya,
 // tombol dunianya muncul, dan semua tokoh ganti baju saat pertama kali masuk.
 //
-// Menambah acara baru, misalnya Paskah:
-//   1. buat dunianya di js/world/ dan daftarkan di THEMES (world/room.js) dengan `event: true`
-//   2. tambah baju bersama di EVENT_LOOKS (dog/breeds.js) dan kejutannya di EVENT_EGGS (eggs.js)
-//   3. tambah satu baris di EVENTS, dengan tanggal mulai dan selesai
-// Untuk hari raya yang tanggalnya berpindah tiap tahun, isi `dates` per tahun, bukan `from` dan `to`.
+// Menambah acara baru:
+//   1. buat dunianya di js/world/ (pakai perkakas di world/festival.js) dan daftarkan di THEMES
+//      (world/room.js) dengan `event: true`
+//   2. tambah baju bersama di EVENT_LOOKS (dog/breeds.js), kejutannya di EVENT_EGGS (eggs.js),
+//      dan kata-kata warganya di lines.js
+//   3. tambah satu baris di EVENTS
 //
-// Mencoba acara di luar tanggalnya: buka situs dengan ?acara=natal
+// Tanggalnya ditulis dengan salah satu cara:
+//   - tanggal tetap: `from` dan `to`, boleh melewati pergantian tahun. `peak` berisi hari utamanya.
+//   - tanggal yang berpindah: `dates` berisi hari pertama tiap tahun. Acara dimulai `before` hari
+//     sebelumnya dan selesai `after` hari sesudahnya. `peak` berisi jarak hari utama dari tanggal itu.
+// Tahun yang tidak ada di `dates` dilewati, jadi daftarnya perlu ditambah sebelum 2033.
+//
+// Mencoba acara di luar tanggalnya: buka situs dengan ?acara=natal (atau imlek, lebaran, dan lainnya)
 
+/** Urutannya penting: kalau hari utama dua acara jatuh bersamaan, yang lebih atas yang dipakai. */
 export const EVENTS = [
+  {
+    id: 'imlek',
+    label: 'Imlek',
+    theme: 'imlek',
+    // Tahun Baru Imlek, sama di kalender Tionghoa mana pun. Cap Go Meh tepat 14 hari sesudahnya.
+    dates: { 2027: [2, 6], 2028: [1, 26], 2029: [2, 13], 2030: [2, 3], 2031: [1, 23], 2032: [2, 11] },
+    before: 7,
+    after: 14,
+    peak: [-1, 1],
+    sign: '#8f1a24',
+    door: { leafColor: 0xc8232c, wreath: false },
+    lookLabel: 'Semua pakai baju Imlek',
+    invite: 'Di luar sedang Imlek! Ketuk pintu merah di dekat sofa untuk keluar.',
+    welcome: 'Selamat datang di Kampung Imlek! Semua benda bisa diketuk, coba barongsai dan naganya.',
+  },
   {
     id: 'natal',
     label: 'Natal',
     theme: 'natal',
     from: [12, 1],
     to: [1, 6],
+    peak: [[12, 24], [12, 26]],
     sign: '#a32630',
     door: { leafColor: 0xb8322c, wreath: true },
     lookLabel: 'Semua pakai baju Natal',
@@ -24,19 +48,40 @@ export const EVENTS = [
   },
 ];
 
-const dayOf = ([month, day]) => month * 100 + day;
+const dayNumber = (year, [month, day]) => Math.round(Date.UTC(year, month - 1, day) / 864e5);
 
-/** Apakah acara berlangsung pada tanggal ini. Rentang boleh melewati pergantian tahun. */
-function isOn(event, date) {
-  const today = dayOf([date.getMonth() + 1, date.getDate()]);
-  const range = event.dates ? event.dates[date.getFullYear()] : [event.from, event.to];
-  if (!range) return false;
-  const [from, to] = range.map(dayOf);
-  return from <= to ? today >= from && today <= to : today >= from || today <= to;
+/** Rentang acara yang dimulai pada `year`, dalam nomor hari. null kalau tahun itu tidak ada. */
+function spanIn(event, year) {
+  if (event.dates) {
+    if (!event.dates[year]) return null;
+    const first = dayNumber(year, event.dates[year]);
+    return { start: first - event.before, end: first + event.after, peak: event.peak.map((offset) => first + offset) };
+  }
+  const start = dayNumber(year, event.from);
+  const end = dayNumber(year, event.to);
+  return { start, end: end >= start ? end : dayNumber(year + 1, event.to), peak: event.peak.map((day) => dayNumber(year, day)) };
 }
 
+/**
+ * Acara pada tanggal tertentu, atau null. Kalau beberapa acara berbarengan:
+ *   1. acara yang sedang hari utamanya menang; kalau dua-duanya hari utama, ikut urutan EVENTS
+ *   2. kalau tidak ada yang hari utama, acara yang rentangnya lebih pendek menang
+ *   3. kalau sama panjang, yang hari utamanya paling dekat menang
+ * Jadi Valentine yang cuma seminggu muncul di tengah Imlek, tapi mengalah pada hari Imlek dan Lebaran.
+ */
 export function eventOn(date) {
-  return EVENTS.find((event) => isOn(event, date)) ?? null;
+  const year = date.getFullYear();
+  const today = dayNumber(year, [date.getMonth() + 1, date.getDate()]);
+  const running = EVENTS.flatMap((event) => {
+    const span = [year, year - 1].map((y) => spanIn(event, y)).find((s) => s && today >= s.start && today <= s.end);
+    if (!span) return [];
+    const [first, last] = span.peak;
+    return [{ event, length: span.end - span.start, distance: Math.max(first - today, today - last, 0) }];
+  });
+  const main = running.find((item) => item.distance === 0);
+  if (main) return main.event;
+  running.sort((a, b) => a.length - b.length || a.distance - b.distance);
+  return running[0]?.event ?? null;
 }
 
 let cached;

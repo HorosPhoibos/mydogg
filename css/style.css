@@ -44,6 +44,14 @@
   --on-bg: #f8f0dd;
 }
 
+[data-theme='imlek'] {
+  --bg-a: #a3303a;
+  --bg-b: #7a1c2b;
+  --bg-c: #4d0f1f;
+  --knit-line: rgba(255, 214, 120, 0.07);
+  --on-bg: #fbeed2;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -1165,4 +1173,13 @@ p {
 
 .event-looks {
   margin-bottom: 12px;
+}
+
+[data-theme='imlek'] .dog-tab span {
+  text-shadow: 0 0 4px #4d0f1f, 0 1px 3px #4d0f1f, 0 0 9px #4d0f1f;
+}
+
+[data-theme='imlek'] .segments,
+[data-theme='imlek'] .seg-solo:not(.seg-hot) {
+  background: rgba(84, 16, 32, 0.78);
 }

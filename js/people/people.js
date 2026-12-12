@@ -3,11 +3,18 @@
 // Bapak berambut pendek dan berkumis, polo cokelat abu berkerah krem-merah, jin, membawa kue ulang tahun.
 
 import * as THREE from 'three';
-import { Loft, coreMesh, knit, knitBall } from '../yarn/loft.js';
+import { Loft, coreMesh, knit as knitYarn, knitBall } from '../yarn/loft.js';
 import { joint, createEye } from '../dog/rig.js';
 import { solveTwoBone, Spring } from '../dog/ik.js';
 import { fairIsle } from '../dog/wardrobe.js';
-import { HEADWEAR, EYEWEAR, piece, buildHat, buildGlasses, beadRing, buildHelmet } from '../dog/accessories.js';
+import { EVENT_SUITS, EVENT_FOLK, FOLK_SUITS } from './event-wear.js';
+import { HEADWEAR, EYEWEAR, piece as pieceYarn, buildHat, buildGlasses, beadRing, buildHelmet } from '../dog/accessories.js';
+
+// Warga dunia acara dirajut lebih kasar supaya ringan. Nilainya hanya berlaku selama satu orang dirajut.
+let coarse = 1;
+const loosen = (o) => (coarse === 1 ? o : { ...o, w: (o.w ?? 0.028) * coarse, h: (o.h ?? 0.024) * coarse });
+const knit = (loft, o) => knitYarn(loft, loosen(o));
+const piece = (parent, loft, paint, quality, extra = {}) => pieceYarn(parent, loft, paint, quality, loosen(extra));
 
 export const PEOPLE = [
   {
@@ -66,8 +73,9 @@ const santaCoat = ({ p }) => {
 };
 const knitted = (main) => (ctx) => fairIsle(ctx) ?? main;
 
-/** Tokoh tambahan di dunia Natal. Rangkanya sama dengan Mama dan Bapak. */
+/** Tokoh tambahan di dunia acara. Rangkanya sama dengan Mama dan Bapak. */
 export const FOLK = {
+  ...EVENT_FOLK,
   santa: {
     id: 'santa', name: 'Santa', signature: 'wave', height: 1.62, skin: 0xe8b795, shoes: 0x17151a,
     hair: 'short', hairColor: 0xf4efe6, beard: true, belly: 0.05, buckle: true, look: { outfit: 'santa', head: 'santa' },
@@ -88,8 +96,8 @@ export const FOLK = {
  * cuff: warna ujung lengan, legs: warna celana, shin: warna betis (celana pendek), skirt: warna rok.
  */
 const NATAL_OUTFITS = [
-  { id: 'natal', label: 'Sweter Natal', shirt: knitted(0xb8232f), sleeve: knitted(0xb8232f), long: true, cuff: [0, 0x2f7d46], legs: JEANS, neck: 0x2f7d46 },
-  { id: 'santa', label: 'Baju Santa', shirt: santaCoat, sleeve: 0xc8232c, long: true, cuff: [0xf8f4ea, 0xf8f4ea], legs: 0xc8232c, neck: 0xf8f4ea, flare: 0.15 },
+  { id: 'natal', label: 'Sweter Natal', event: true, shirt: knitted(0xb8232f), sleeve: knitted(0xb8232f), long: true, cuff: [0, 0x2f7d46], legs: JEANS, neck: 0x2f7d46 },
+  { id: 'santa', label: 'Baju Santa', event: true, shirt: santaCoat, sleeve: 0xc8232c, long: true, cuff: [0xf8f4ea, 0xf8f4ea], legs: 0xc8232c, neck: 0xf8f4ea, flare: 0.15 },
 ];
 
 const elfOutfit = (id, main, accent) => ({
@@ -98,6 +106,7 @@ const elfOutfit = (id, main, accent) => ({
 });
 
 const OUTFITS = {
+  ...Object.fromEntries(Object.entries(FOLK_SUITS).map(([id, suit]) => [id, [suit]])),
   santa: [NATAL_OUTFITS[1]],
   elfHijau: [elfOutfit('elfHijau', 0x2f8a4a, 0xd9352c)],
   elfMerah: [elfOutfit('elfMerah', 0xc8303a, 0x2f8a4a)],
@@ -113,6 +122,7 @@ const OUTFITS = {
     { id: 'kaus', label: 'Kaus kuning', shirt: ({ row }) => (row < 3 ? 0xd9a90f : 0xf5c518), sleeve: 0xf5c518, cuff: [0, 0xd9a90f], legs: JEANS, neck: 0xd9a90f, flare: 0.13 },
     { id: 'kardigan', label: 'Kardigan', shirt: ({ p }) => (p.z > 0 && Math.abs(p.x) < 0.035 ? 0xf8f4ea : 0xc86a8a), sleeve: 0xc86a8a, long: true, cuff: [0, 0xa84e70], legs: BLACK, neck: 0xa84e70 },
     { id: 'gaunBiru', label: 'Gaun biru', shirt: ({ row }) => (row % 7 === 0 ? 0x4c78c9 : 0x2f5cb2), sleeve: 0x2f5cb2, cuff: [0, 0xf8f4ea], skirt: ({ row }) => (row % 7 === 0 ? 0x4c78c9 : 0x2f5cb2), legs: 'skin', neck: 0xf8f4ea, flare: 0.14 },
+    ...EVENT_SUITS.mama,
   ],
   bapak: [
     ...NATAL_OUTFITS,
@@ -130,6 +140,7 @@ const OUTFITS = {
     { id: 'kemeja', label: 'Kemeja biru', shirt: ({ p }) => (p.z > 0 && Math.abs(p.x) < 0.012 ? 0x5e88b8 : 0x79a4d0), sleeve: 0x79a4d0, long: true, cuff: [0, 0x5e88b8], legs: KHAKI, collar: true, collarColor: [0x79a4d0, 0x79a4d0] },
     { id: 'sweter', label: 'Sweter belang', shirt: ({ row }) => (Math.floor(row / 4) % 2 ? 0x2c6e8f : 0xf4ead2), sleeve: ({ row }) => (Math.floor(row / 4) % 2 ? 0x2c6e8f : 0xf4ead2), long: true, cuff: [0, 0x2c6e8f], legs: JEANS, neck: 0x2c6e8f },
     { id: 'kausHitam', label: 'Kaus hitam', shirt: () => 0x222026, sleeve: 0x222026, cuff: [0, 0x34323a], legs: KHAKI, shin: 'skin', neck: 0x34323a },
+    ...EVENT_SUITS.bapak,
   ],
 };
 
@@ -411,7 +422,9 @@ export class Person {
     this.blinkT = 1;
     this.brain = { mode: 'rest', timer: 4 + Math.random() * 4, target: new THREE.Vector3(), then: null, faceYaw: 0, manual: false };
 
+    coarse = data.coarse ?? 1;
     this.#build();
+    coarse = 1;
   }
 
   setPose(name) {
@@ -536,11 +549,13 @@ export class Person {
       head.add(ear);
     });
 
-    this.#buildHair(head, headR, faceZ, isMama);
+    // Rambut dikumpulkan di grup sendiri, supaya bisa disembunyikan saat memakai kerudung.
+    this.hair = joint(head);
+    this.#buildHair(this.hair, headR, faceZ, isMama);
     if (d.beard) this.#buildBeard(head, faceZ);
     if (d.elfEars) this.#buildElfEars(head, headR);
 
-    if (!isMama && !d.beard && !d.elfEars) {
+    if (!isMama && !d.beard && !d.elfEars && !d.smooth) {
       // Kumis
       const mustache = new Loft([
         { p: [-0.038, 0, 0], rx: 0.006, ry: 0.006 },
@@ -607,8 +622,8 @@ export class Person {
     });
 
     this.wardrobe = new PersonWardrobe(this, d);
-    // Baju Natal ada di urutan pertama lemari, tapi baju sehari-hari tetap yang dari foto.
-    this.everyday = (OUTFITS[d.id].find((o) => !NATAL_OUTFITS.includes(o)) ?? OUTFITS[d.id][0]).id;
+    // Baju hari raya (event: true) boleh di urutan mana saja; baju sehari-hari tetap yang dari foto.
+    this.everyday = (OUTFITS[d.id].find((o) => !o.event) ?? OUTFITS[d.id][0]).id;
     this.wardrobe.wear('outfit', this.everyday);
     this.cake = d.id === 'bapak' ? this.#buildCake(torso) : null;
     if (d.look) this.wardrobe.apply(d.look);

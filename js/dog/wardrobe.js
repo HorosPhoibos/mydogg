@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Loft, knitBall } from '../yarn/loft.js';
 import { HEADWEAR, EYEWEAR, piece, buildHat, buildGlasses, beadRing } from './accessories.js';
+import { EVENT_OUTFITS, EVENT_STYLES, EVENT_NECKWEAR, EVENT_NECK, EVENT_BACKWEAR, EVENT_BACK } from './event-wear.js';
 
 export const OUTFITS = [
   { id: 'none', label: 'Tanpa baju' },
@@ -23,6 +24,7 @@ export const OUTFITS = [
   { id: 'santaSuit', label: 'Baju Santa' },
   { id: 'elf', label: 'Baju elf' },
   { id: 'gingerbread', label: 'Kue jahe' },
+  ...EVENT_OUTFITS,
 ];
 
 export const NECKWEAR = [
@@ -36,6 +38,7 @@ export const NECKWEAR = [
   { id: 'gold', label: 'Rantai emas' },
   { id: 'tag', label: 'Kalung tulang' },
   { id: 'jingle', label: 'Kerincing Natal' },
+  ...EVENT_NECKWEAR,
 ];
 
 export const BACKWEAR = [
@@ -44,6 +47,7 @@ export const BACKWEAR = [
   { id: 'wings', label: 'Sayap' },
   { id: 'pack', label: 'Tas ransel' },
   { id: 'gift', label: 'Kado' },
+  ...EVENT_BACKWEAR,
 ];
 
 export { HEADWEAR, EYEWEAR };
@@ -76,6 +80,7 @@ export const fairIsle = ({ row, col }) => {
 };
 
 const SWEATER_STYLES = {
+  ...EVENT_STYLES,
   jersey: { main: 0x1a8a44, trim: 0xd9352c, hem: 0xf4f0e4, crest: 0xd9352c },
   tee: { main: 0xd92a35, trim: 0xf6efe0, hem: 0xb31e2a },
   tank: { main: 0x2348c4, trim: 0x8ea8f0, hem: 0x1a3798 },
@@ -266,7 +271,13 @@ export class Wardrobe {
       return new THREE.Vector3(0, neckTip[1] * t, neckTip[2] * t).addScaledVector(front, r);
     };
 
-    if (id === 'charm') {
+    if (EVENT_NECK[id]) {
+      EVENT_NECK[id]({
+        group, quality: q, front: ring(collarAt),
+        collar: (width, extra = 0) => this.#ringLoft(collarAt, maneExtra + extra, width),
+        piece: (parent, loft, paint, extra) => this.#piece(parent, loft, typeof paint === 'function' ? paint : () => paint, extra),
+      });
+    } else if (id === 'charm') {
       this.#piece(group, this.#ringLoft(collarAt, maneExtra, 0.016), () => 0x201c22, { stitch: 'bar', w: 0.024, h: 0.016, depth: 0.018 });
       const anchor = ring(collarAt);
       const charm = new THREE.Group();
@@ -414,7 +425,12 @@ export class Wardrobe {
     const [cx, cy] = size.chest;
     const top = cy + this.gap * 0.6;
 
-    if (id === 'cape') {
+    if (EVENT_BACK[id]) {
+      EVENT_BACK[id]({
+        group, quality: this.quality, top, length: L, width: cx,
+        piece: (parent, loft, paint, extra) => this.#piece(parent, loft, typeof paint === 'function' ? paint : () => paint, extra),
+      });
+    } else if (id === 'cape') {
       const paint = ({ s }) => (s > 0.86 ? 0xf0b92a : 0xc8232c);
       this.#piece(group, new Loft(
         [

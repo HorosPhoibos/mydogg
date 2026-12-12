@@ -19,4 +19,17 @@ Object.assign(LINES, {
   gingerman: ['Kejar aku!', 'Lari, lari, lari!'],
 });
 
+Object.assign(LINES, {
+  engkong: ['Semoga semua panjang umur', 'Sini, duduk dekat Engkong', 'Tehnya masih hangat'],
+  popo: ['Sudah makan belum?', 'Tambah lagi kuenya', 'Cucuku sudah besar-besar'],
+  abeng: ['Dung dung cek!', 'Barongsainya siap menari', 'Gongnya di sebelah sana'],
+  meimei: ['Lampionnya cantik ya', 'Aku mau lihat kembang api', 'Boleh elus anjingnya?'],
+  barongsai: ['Ketuk aku, aku menari!', 'Grrr, tapi ramah', 'Kakiku ada empat lho'],
+  liong: ['Mana mutiaraku?', 'Badanku paling panjang', 'Ayo terbang lagi'],
+  shio: ['Tahun ini giliranku', 'Semoga tahunmu baik'],
+  bakpao: ['Hangat di sini', 'Jangan buka tutupnya'],
+  panda: ['Nyam, bambu', 'Guling lagi ah'],
+  kelinciBulan: ['Dari sini semua kelihatan'],
+});
+
 export const pick = (list) => list[Math.floor(Math.random() * list.length)];

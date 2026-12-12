@@ -5,6 +5,7 @@ import { buildHouse, HOUSE } from './house.js';
 import { buildPark, PARK } from './park.js';
 import { buildMoon, MOON } from './moon.js';
 import { buildChristmas, CHRISTMAS } from './christmas.js';
+import { buildImlek, IMLEK } from './imlek.js';
 
 const worldSize = (size, margin = 0.5) => ({
   halfX: size.width / 2,
@@ -13,6 +14,9 @@ const worldSize = (size, margin = 0.5) => ({
   walkZ: size.depth / 2 - margin,
   roomy: true,
 });
+
+// Dunia acara dilihat sedikit lebih jauh dan lebih rendah, supaya gapura, langit, dan kembang apinya ikut terlihat.
+const festivalSize = (size) => ({ ...worldSize(size, 0.7), view: { distance: 10.5, elevation: 0.24 } });
 
 export const THEMES = {
   room: {
@@ -40,6 +44,13 @@ export const THEMES = {
     world: worldSize(CHRISTMAS, 0.7),
     build: buildChristmas,
     light: { hemiSky: 0xc3d0ff, hemiGround: 0x6a5a78, hemi: 1.05, key: 0xffe6c4, keyI: 2.3, rim: 0x9cc4ff, rimI: 1.3, env: 0.34, fuzz: 0.4 },
+  },
+  imlek: {
+    label: 'Imlek',
+    event: true,
+    world: festivalSize(IMLEK),
+    build: buildImlek,
+    light: { hemiSky: 0xffe0c8, hemiGround: 0x7a4038, hemi: 1.15, key: 0xffe2b4, keyI: 2.4, rim: 0xff9a6a, rimI: 1.2, env: 0.36, fuzz: 0.4 },
   },
 };
 

@@ -5,7 +5,8 @@
 import { audio, output } from './audio.js';
 
 // Penulisan nada: "C4" satu ketuk, "C4*2" dua ketuk, "." istirahat. Akor dipisah spasi, satu per birama;
-// "F>C" berarti berganti di tengah birama. Semua lagu di sini lagu tradisional atau klasik bebas hak cipta.
+// "F>C" berarti berganti di tengah birama. Semua lagu di sini lagu tradisional, klasik bebas hak cipta,
+// atau melodi sederhana buatan sendiri.
 const SONGS = {
   minuet: {
     beats: 3, bpm: 108,
@@ -66,6 +67,13 @@ const SONGS = {
     notes: `G4*3 A4 G4*2 E4*6 G4*3 A4 G4*2 E4*6 D5*4 D5*2 B4*6 C5*4 C5*2 G4*6 A4*4 A4*2 C5*3 B4 A4*2 G4*3 A4 G4*2 E4*6 A4*4 A4*2 C5*3 B4 A4*2 G4*3 A4 G4*2 E4*6
       D5*4 D5*2 F5*3 D5 B4*2 C5*6 E5*6 C5*3 G4 E4*2 G4*3 F4 D4*2 C4*12`,
   },
+  // Melodi sederhana buatan sendiri untuk Imlek, lima nada.
+  lampion: {
+    beats: 4, bpm: 126,
+    chords: 'C C G G C Am G C C Am C G F C G C',
+    notes: `E4 G4 A4 G4 E4 D4 C4*2 D4 E4 G4 E4 D4*4 E4 G4 A4 C5 A4 G4 E4*2 D4 E4*.5 D4*.5 C4 A3 C4*4
+      C5 C5*.5 A4*.5 G4*2 A4 A4*.5 G4*.5 E4*2 G4 G4*.5 E4*.5 D4 E4 G4*4 C5 A4 G4 A4 G4 E4 D4*2 E4 G4*.5 E4*.5 D4 D4 C4*4`,
+  },
 };
 
 /** lead: suara melodi, style: cara mengiringi, pitch: pergeseran nada, bells: kerincing di tiap ketuk. */
@@ -74,6 +82,7 @@ const WORLDS = {
   garden: { file: 'taman', songs: ['morning', 'saints'], lead: 'whistle', style: 'strum', pitch: 2 },
   night: { file: 'bulan', songs: ['twinkle', 'lullaby'], lead: 'celesta', style: 'pad', pitch: 5 },
   natal: { file: 'natal', songs: ['jingle', 'halls', 'silent', 'wish'], lead: 'celesta', style: 'strum', pitch: 0, bells: true },
+  imlek: { file: 'imlek', songs: ['lampion'], lead: 'musicbox', style: 'strum', pitch: 2, bells: true },
 };
 
 const DEGREE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
