@@ -55,3 +55,14 @@ Object.assign(LINES, {
   lovebird: ['Cit cit', 'Cuit, sayang'],
   balonUdara: ['Halo di bawah sana!', 'Anginnya pelan'],
 });
+
+Object.assign(LINES, {
+  paman: ['Wortelnya siap panen', 'Tanahnya gembur sekali', 'Awas kaki, ada bibit'],
+  nina: ['Catku tinggal sedikit', 'Telurnya cantik ya', 'Ada telur di mana lagi ya?'],
+  tobi: ['Anginnya pas!', 'Layang-layangku tidak takut tinggi', 'Lari, Pompom!'],
+  bibi: ['Selamat Paskah', 'Bunganya mekar semua', 'Rotinya baru matang'],
+  kelinci: ['Hop hop!', 'Rahasia, telurnya ada sepuluh', 'Wortel, wortel'],
+  indukAyam: ['Petok petok', 'Ayo, jangan tertinggal'],
+  domba: ['Mbeee', 'Rumputnya manis'],
+  tikus: ['Cit cit', 'Siapa di luar?'],
+});

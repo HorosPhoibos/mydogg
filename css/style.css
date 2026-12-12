@@ -60,6 +60,14 @@
   --on-bg: #fff3ec;
 }
 
+[data-theme='paskah'] {
+  --bg-a: #8fcde4;
+  --bg-b: #62acd0;
+  --bg-c: #356f9e;
+  --knit-line: rgba(255, 255, 255, 0.12);
+  --on-bg: #ffffff;
+}
+
 [data-theme='imlek'] {
   --bg-a: #a3303a;
   --bg-b: #7a1c2b;
@@ -1216,4 +1224,30 @@ p {
 [data-theme='valentine'] .segments,
 [data-theme='valentine'] .seg-solo:not(.seg-hot) {
   background: rgba(112, 36, 70, 0.76);
+}
+
+/* Tombol dunia acara namanya lebih panjang; di HP kecil jaraknya dirapatkan supaya tidak keluar layar. */
+@media (max-width: 420px) {
+  .seg {
+    padding: 0 7px;
+    font-size: 12.5px;
+  }
+
+  .wordmark {
+    font-size: 16px;
+    padding: 5px 11px 6px;
+  }
+
+  .top-right {
+    max-width: 76%;
+  }
+}
+
+[data-theme='paskah'] .dog-tab span {
+  text-shadow: 0 0 4px #1f5176, 0 1px 3px #1f5176, 0 0 9px #1f5176;
+}
+
+[data-theme='paskah'] .segments,
+[data-theme='paskah'] .seg-solo:not(.seg-hot) {
+  background: rgba(26, 74, 108, 0.8);
 }

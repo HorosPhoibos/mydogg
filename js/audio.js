@@ -333,6 +333,9 @@ export const sounds = {
       if (beat % 3 === 0) tone({ type: 'triangle', from: note([0, 0, -7, 0][beat / 3]), to: note([0, 0, -7, 0][beat / 3]), start: beat * 0.34, duration: 0.6, gain: 0.06 });
     });
   },
+  baa() {
+    for (let i = 0; i < 7; i++) tone({ type: 'sawtooth', from: i % 2 ? 360 : 330, to: i % 2 ? 340 : 350, start: i * 0.07, duration: 0.09, gain: 0.03, filter: 1100 });
+  },
   meow() {
     tone({ type: 'triangle', from: 520, to: 780, duration: 0.18, gain: 0.07 });
     tone({ type: 'triangle', from: 780, to: 430, start: 0.17, duration: 0.4, gain: 0.07 });

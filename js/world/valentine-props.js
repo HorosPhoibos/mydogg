@@ -34,8 +34,8 @@ export function buildBalloonArch() {
       item.scale.setScalar(r * (0.85 + ((i * 7) % 5) * 0.08));
     });
   }
-  add(group, textBoard(['Hari Kasih', 'Sayang'], { width: 1.9, height: 0.66, back: '#c93a58', ink: '#fff1d6', size: 0.62 }), 0, 2.46, 0.12);
-  [-0.8, 0.8].forEach((x) => solid(group, new THREE.CylinderGeometry(0.008, 0.008, 0.6, 4), 0xf7e7ea, [x, 2.86, 0.08]));
+  add(group, textBoard(['Hari Kasih', 'Sayang'], { width: 1.9, height: 0.66, back: '#c93a58', ink: '#fff1d6', size: 0.62 }), 0, 2.3, 0.2);
+  [-0.8, 0.8].forEach((x) => solid(group, new THREE.CylinderGeometry(0.008, 0.008, 0.6, 4), 0xf7e7ea, [x, 2.76, 0.1]));
   const heart = part(group, 0, 3.4, 0.3);
   add(heart, buildHeart(0.75, ROSE, { gauge: 0.12 }));
   bake(group, [heart]);

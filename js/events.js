@@ -63,6 +63,21 @@ export const EVENTS = [
     welcome: 'Selamat datang di Desa Natal! Semua benda bisa diketuk, coba Santa dan kereta saljunya.',
   },
   {
+    id: 'paskah',
+    label: 'Paskah',
+    theme: 'paskah',
+    // Minggu Paskah menurut kalender Gregorian.
+    dates: { 2027: [3, 28], 2028: [4, 16], 2029: [4, 1], 2030: [4, 21], 2031: [4, 13], 2032: [3, 28] },
+    before: 14,
+    after: 7,
+    peak: [-2, 1],
+    sign: '#4d8a3c',
+    door: { leafColor: 0x6fb056, wreath: false },
+    lookLabel: 'Semua pakai baju Paskah',
+    invite: 'Di luar sedang Paskah! Ketuk pintu hijau di dekat sofa untuk keluar.',
+    welcome: 'Selamat Paskah! Ada sepuluh telur hias yang disembunyikan. Ketuk untuk mengambilnya.',
+  },
+  {
     id: 'valentine',
     label: 'Valentine',
     theme: 'valentine',
@@ -73,7 +88,7 @@ export const EVENTS = [
     door: { leafColor: 0xd94a66, wreath: false },
     lookLabel: 'Semua pakai baju Valentine',
     invite: 'Di luar sedang Hari Kasih Sayang! Ketuk pintu merah muda di dekat sofa untuk keluar.',
-    welcome: 'Selamat datang di Taman Kasih Sayang! Semua benda bisa diketuk, coba kotak surat dari anjing-anjing.',
+    welcome: 'Selamat datang di Taman Kasih Sayang! Semua benda bisa diketuk, coba kotak suratnya.',
   },
 ];
 

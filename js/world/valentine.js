@@ -195,7 +195,7 @@ export function buildValentine() {
   });
 
   // ---------- Beruang cupid ----------
-  const teddy = put(P.buildTeddy(), [-3.55, -3.9, 0.45], { r: 0.6 });
+  const teddy = put(P.buildTeddy(), [-4.45, -4.1, 0.45], { r: 0.6 });
   const teddyTalk = speaker('cupid', teddy, 1.7);
   let shots = 0;
   tap('valTeddy', teddy, (api) => {
@@ -215,7 +215,7 @@ export function buildValentine() {
     });
     if (!started) return;
     after(0.7, () => api.sounds.boing());
-    after(1.8, () => sprinkle(-1.5, 0.9, 0.2, HEARTS, 24));
+    after(1.8, () => sprinkle(-2.4, 0.9, 0, HEARTS, 24));
     api.talk(teddyTalk, ['Panah pelukan, meluncur!', 'Yang kena harus peluk Mama', 'Yang kena harus cium Bapak'][shots++ % 3], 2.6);
   });
   every((dt, now) => {
