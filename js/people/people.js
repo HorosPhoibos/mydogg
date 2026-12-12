@@ -144,6 +144,8 @@ const NECK_ITEMS = [
 ];
 
 const STITCH = { w: 0.022, h: 0.0195, depth: 0.016 };
+// Tokoh figuran (Santa, elf) jarang dilihat dari dekat, jadi rajutannya sedikit lebih besar dan jumlahnya lebih sedikit.
+const FIGURE_STITCH = { w: 0.027, h: 0.024, depth: 0.018 };
 const BLACK_HAIR = 0x17130f;
 const HAIR = BLACK_HAIR;
 
@@ -371,6 +373,9 @@ export class Person {
     this.idlePose = 'idle';
     this.favourites = ['idle', 'idle', 'idle', 'wave', data.signature, 'dance'];
     this.quality = quality;
+    this.stitch = data.look ? FIGURE_STITCH : STITCH;
+    // Helai rambut tipis dan rebah, jadi satu tingkat lebih sederhana pun terlihat sama.
+    this.hairQuality = quality === 'high' ? 'medium' : 'low';
     this.root = new THREE.Group();
     this.root.scale.setScalar(data.height);
     this.position = this.root.position;
@@ -428,6 +433,11 @@ export class Person {
 
   express() {}
 
+  /** Semua bagian yang bisa bergerak sendiri, untuk menyatukan sisanya (yarn/fuse.js) pada tokoh figuran. */
+  get joints() {
+    return { body: this.body, hips: this.hips, torso: this.torso, head: this.head, eyes: this.eyes, arms: this.arms, legs: this.legs, cake: this.cake, flames: this.flames };
+  }
+
   /** Payung rajut belang-belang untuk permainan Hujan. */
   setUmbrella(on) {
     if (on && !this.umbrella) {
@@ -469,7 +479,7 @@ export class Person {
   #part(parent, loft, paint, extra = {}) {
     const group = new THREE.Group();
     group.add(coreMesh(loft, { paint, darken: 0.62, inset: 0.004, rows: 24, sides: 16 }));
-    group.add(knit(loft, { ...STITCH, stitch: 'v', paint, quality: this.quality, variance: 0.04, ...extra }));
+    group.add(knit(loft, { ...this.stitch, stitch: 'v', paint, quality: this.quality, variance: 0.04, ...extra }));
     parent.add(group);
     return group;
   }
@@ -646,6 +656,7 @@ export class Person {
     // Kepala lebih lonjong ke arah depan-belakang, jadi rambut juga dibuat lonjong dan digeser ke belakang.
     const R = headR[0] * 1.08;
     const D = R * 1.26;
+    const k = this.data.look ? 1.45 : 1;
     const crown = new THREE.Group();
     crown.position.set(0, 0.012, -0.026);
     crown.rotation.x = -0.42;
@@ -662,8 +673,8 @@ export class Person {
     crown.add(coreMesh(cap, { paint: () => HAIR, darken: 0.9, rows: 26, sides: 20, inset: 0.002 }));
     crown.add(
       knit(cap, isMama
-        ? { stitch: 'tuft', w: 0.034, h: 0.03, depth: 0.012, flip: true, paint: hairColor, quality: this.quality, seed: 41, variance: 0.1 }
-        : { stitch: 'tuft', w: 0.024, h: 0.02, depth: 0.014, droop: 0.1, flip: true, paint: hairColor, quality: this.quality, seed: 41, variance: 0.1 }),
+        ? { stitch: 'tuft', w: 0.034, h: 0.03, depth: 0.012, flip: true, paint: hairColor, quality: this.hairQuality, seed: 41, variance: 0.1 }
+        : { stitch: 'tuft', w: 0.024 * k, h: 0.02 * k, depth: 0.014, droop: 0.1, flip: true, paint: hairColor, quality: this.hairQuality, seed: 41, variance: 0.1 }),
     );
 
     // Tengkuk: menutup belakang kepala bagian bawah sampai ke leher.
@@ -676,14 +687,14 @@ export class Person {
       { capStart: 0.2, capEnd: 0.5, side: [1, 0, 0] },
     );
     head.add(coreMesh(nape, { paint: () => HAIR, darken: 0.9, rows: 18, sides: 16, inset: 0.002 }));
-    head.add(knit(nape, { stitch: 'tuft', w: 0.024, h: 0.021, depth: 0.014, droop: 0.1, flip: true, paint: hairColor, quality: this.quality, seed: 61, variance: 0.1 }));
+    head.add(knit(nape, { stitch: 'tuft', w: 0.024 * k, h: 0.021 * k, depth: 0.014, droop: 0.1, flip: true, paint: hairColor, quality: this.hairQuality, seed: 61, variance: 0.1 }));
 
     if (isMama) {
       // Rambut panjang di belakang dan di kedua sisi wajah, dengan belahan tengah.
       const longHair = (stations, seed) => {
         const loft = new Loft(stations, { capStart: 0.5, capEnd: 0.8 });
         head.add(coreMesh(loft, { paint: () => HAIR, darken: 0.85, rows: 16, sides: 12 }));
-        head.add(knit(loft, { stitch: 'tuft', w: 0.032, h: 0.04, depth: 0.013, flip: true, quality: this.quality, seed, variance: 0.1, paint: hairColor }));
+        head.add(knit(loft, { stitch: 'tuft', w: 0.032, h: 0.04, depth: 0.013, flip: true, quality: this.hairQuality, seed, variance: 0.1, paint: hairColor }));
       };
       longHair([
         { p: [0, 0.07, -0.16], rx: 0.175, ry: 0.085 },
@@ -703,7 +714,7 @@ export class Person {
           { p: [sign * 0.14, 0.04, faceZ - 0.09], rx: 0.024, ry: 0.016 },
         ], { capStart: 0.6, capEnd: 0.8, side: [0, 1, 0] });
         head.add(coreMesh(bang, { paint: () => HAIR, darken: 0.9, rows: 14, sides: 10 }));
-        head.add(knit(bang, { stitch: 'bar', w: 0.024, h: 0.012, depth: 0.012, quality: this.quality, seed: 53 + sign, variance: 0.1, paint: hairColor }));
+        head.add(knit(bang, { stitch: 'bar', w: 0.024, h: 0.012, depth: 0.012, quality: this.hairQuality, seed: 53 + sign, variance: 0.1, paint: hairColor }));
       });
       const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.0065, 8, 40, Math.PI), new THREE.MeshStandardMaterial({ color: 0x4a4347, roughness: 0.45 }));
       band.position.set(0, 0.03, 0.03);
@@ -717,7 +728,7 @@ export class Person {
         { p: [0.13, 0.08, faceZ - 0.075], rx: 0.03, ry: 0.016 },
       ], { capStart: 0.8, capEnd: 0.8, side: [0, 1, 0] });
       head.add(coreMesh(bang, { paint: () => HAIR, darken: 0.9, rows: 14, sides: 10 }));
-      head.add(knit(bang, { stitch: 'tuft', w: 0.02, h: 0.02, depth: 0.016, droop: 0.2, quality: this.quality, seed: 59, variance: 0.1, paint: hairColor }));
+      head.add(knit(bang, { stitch: 'tuft', w: 0.02, h: 0.02, depth: 0.016, droop: 0.2, quality: this.hairQuality, seed: 59, variance: 0.1, paint: hairColor }));
     }
   }
 
@@ -917,7 +928,7 @@ class PersonWardrobe {
     const groups = [];
     const paintOf = (value) => (typeof value === 'function' ? value : () => (value === 'skin' ? data.skin : value));
     const add = (parent, loft, paint, extra = {}) => {
-      groups.push(piece(parent, loft, paint, q, { ...STITCH, variance: 0.04, ...extra }));
+      groups.push(piece(parent, loft, paint, q, { ...person.stitch, variance: 0.04, ...extra }));
     };
 
     // Pinggul

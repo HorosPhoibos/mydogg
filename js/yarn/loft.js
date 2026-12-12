@@ -444,7 +444,10 @@ export function knitBall(radius, { stitch = 'v', w = 0.03, h = 0.026, color = 0x
     { capStart: 1, capEnd: 1 },
   );
   const painter = paint ?? (() => color);
-  group.add(coreMesh(loft, { paint: painter, darken }));
+  // Isian bola kecil tidak perlu sehalus isian badan; bentuknya tertutup jahitan.
+  const size = Math.max(radius, ry);
+  const [rows, sides] = size < 0.1 ? [14, 12] : size < 0.45 ? [22, 16] : [36, 22];
+  group.add(coreMesh(loft, { paint: painter, darken, rows, sides }));
   group.add(knit(loft, { stitch, w, h, paint: painter, scatter, droop, quality, depth }));
   return group;
 }

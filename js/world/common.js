@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { Loft, knit, coreMesh, knitPlane, knitBall, seededRandom } from '../yarn/loft.js';
 import { stitchGeometry } from '../yarn/stitches.js';
 import { yarnMaterial } from '../yarn/material.js';
+import { fuse } from '../yarn/fuse.js';
 
-export { Loft, knitBall, knitPlane, seededRandom };
+export { fuse, Loft, knitBall, knitPlane, seededRandom };
 
 export function noise(x, z) {
   return (Math.sin(x * 2.3 + z * 1.1) + Math.sin(x * 0.9 - z * 2.7) + Math.sin(x * 5.1 + z * 4.3) * 0.5) / 2.5;
@@ -163,12 +164,12 @@ export function buildFringe(width, depth, spacing = 0.085, size = 0.1) {
 
 /**
  * Lantai rajut yang dibagi petak-petak. Petak di luar pandangan otomatis tidak digambar,
- * jadi dunia yang luas tetap ringan.
+ * jadi dunia yang luas tetap ringan. loose > 1 membuat rajutan lantai lebih longgar.
  */
-export function patchFloor({ width, depth, size, paint, quality, base = 0x5b4a36, fringeColor = null }) {
+export function patchFloor({ width, depth, size, paint, quality, base = 0x5b4a36, fringeColor = null, loose = 1 }) {
   const group = new THREE.Group();
-  const stitchW = quality === 'high' ? 0.1 : 0.14;
-  const stitchH = quality === 'high' ? 0.086 : 0.12;
+  const stitchW = (quality === 'high' ? 0.1 : 0.14) * loose;
+  const stitchH = (quality === 'high' ? 0.086 : 0.12) * loose;
   for (let ix = 0; ix < Math.round(width / size); ix++) {
     for (let iz = 0; iz < Math.round(depth / size); iz++) {
       const cx = -width / 2 + size * (ix + 0.5);
@@ -255,6 +256,7 @@ export function buildDoor(label, { leafColor = 0xb8322c, wreath = true } = {}) {
   const leaf = new THREE.Group();
   leaf.position.set(-0.44, 0.03, 0.02);
   group.add(leaf);
+  group.userData.leaf = leaf;
   plush(leaf, new Loft([0, 0.8, 1.6].map((y) => ({ p: [0.44, y, 0], rx: 0.43, ry: 0.035 })), { side: [1, 0, 0], square: 7, capStart: 0.03, capEnd: 0.03 }),
     ({ p }) => {
       const x = Math.abs(p.x - 0.44);

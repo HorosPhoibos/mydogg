@@ -22,7 +22,7 @@ function catmull(points, t) {
   return new THREE.Vector3(interp(0), interp(1), interp(2));
 }
 
-function pushTube(out, points, radiusAt, segments, radial) {
+function pushTube(out, points, radiusAt, segments, radial, arc) {
   const base = out.positions.length / 3;
   const samples = [];
   for (let i = 0; i <= segments; i++) samples.push(catmull(points, i / segments));
@@ -46,7 +46,7 @@ function pushTube(out, points, radiusAt, segments, radial) {
     // Satu titik ekstra di akhir keliling (sama posisinya dengan titik pertama) supaya
     // koordinat tekstur keliling berjalan mulus 0..1 tanpa sambungan terbalik.
     for (let k = 0; k <= radial; k++) {
-      const angle = (k / radial) * Math.PI * 2;
+      const angle = arc ? arc[0] + (k / radial) * (arc[1] - arc[0]) : (k / radial) * Math.PI * 2;
       const cx = Math.cos(angle);
       const cy = Math.sin(angle);
       const nx = side.x * cx + up.x * cy;
@@ -74,11 +74,11 @@ function pushTube(out, points, radiusAt, segments, radial) {
   }
 }
 
-function buildGeometry(strands, { segments, radial }) {
+function buildGeometry(strands, { segments, radial, arc = null }) {
   const out = { positions: [], normals: [], yarn: [], indices: [], length: 1 };
   for (const strand of strands) {
     out.length = strand.length ?? 1;
-    pushTube(out, strand.points, strand.radius, Math.round(segments * (strand.detail ?? 1)), radial);
+    pushTube(out, strand.points, strand.radius, Math.round(segments * (strand.detail ?? 1)), radial, arc);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(out.positions, 3));
@@ -142,10 +142,20 @@ const DETAIL = {
   low: { segments: 3, radial: 3 },
 };
 
+// Jahitan yang rebah di permukaan: sisi bawah benangnya menempel di isian dan tidak pernah terlihat.
+// Cukup digambar punggungnya saja: segitiganya jauh lebih sedikit, bentuk yang terlihat sama.
+const FLAT = new Set(['v', 'bar']);
+const ARC = [-0.45, Math.PI + 0.45];
+const BACK_ONLY = {
+  high: { segments: 5, radial: 3, arc: ARC },
+  medium: { segments: 4, radial: 3, arc: ARC },
+  low: { segments: 3, radial: 2, arc: ARC },
+};
+
 const cache = new Map();
 
 export function stitchGeometry(type, quality) {
   const key = `${type}:${quality}`;
-  if (!cache.has(key)) cache.set(key, buildGeometry(SHAPES[type], DETAIL[quality]));
+  if (!cache.has(key)) cache.set(key, buildGeometry(SHAPES[type], (FLAT.has(type) ? BACK_ONLY : DETAIL)[quality]));
   return cache.get(key);
 }
