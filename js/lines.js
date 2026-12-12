@@ -66,3 +66,12 @@ Object.assign(LINES, {
   domba: ['Mbeee', 'Rumputnya manis'],
   tikus: ['Cit cit', 'Siapa di luar?'],
 });
+
+Object.assign(LINES, {
+  rudi: ['Merdeka!', 'Lomba berikutnya segera dimulai', 'Ayo, mana suaranya?'],
+  yati: ['Es campur, gorengan!', 'Silakan, masih hangat', 'Utang boleh, lupa jangan'],
+  jali: ['Kring kring', 'Becak, becak!', 'Santai, yang penting sampai'],
+  ucok: ['Nyam, kerupuk', 'Aku pasti menang', 'Merdeka!'],
+  wati: ['Ayo semangat!', 'Lihat topi kertasku', 'Hore!'],
+  timAnjing: ['Guk! Siap menarik', 'Jangan lepas talinya'],
+});

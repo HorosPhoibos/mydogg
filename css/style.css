@@ -68,6 +68,14 @@
   --on-bg: #ffffff;
 }
 
+[data-theme='merdeka'] {
+  --bg-a: #7ccbc4;
+  --bg-b: #4aa5a4;
+  --bg-c: #22656b;
+  --knit-line: rgba(255, 255, 255, 0.12);
+  --on-bg: #ffffff;
+}
+
 [data-theme='imlek'] {
   --bg-a: #a3303a;
   --bg-b: #7a1c2b;
@@ -1250,4 +1258,13 @@ p {
 [data-theme='paskah'] .segments,
 [data-theme='paskah'] .seg-solo:not(.seg-hot) {
   background: rgba(26, 74, 108, 0.8);
+}
+
+[data-theme='merdeka'] .dog-tab span {
+  text-shadow: 0 0 4px #17484d, 0 1px 3px #17484d, 0 0 9px #17484d;
+}
+
+[data-theme='merdeka'] .segments,
+[data-theme='merdeka'] .seg-solo:not(.seg-hot) {
+  background: rgba(18, 66, 72, 0.8);
 }

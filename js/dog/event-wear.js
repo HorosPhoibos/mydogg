@@ -55,6 +55,9 @@ export const eggStripes = ({ row, col }) => {
   return (row + zig) % 4 === 0 ? 0xfdf8f0 : colors[line % 5];
 };
 
+/** Merah di atas, putih di bawah, mengikuti arah badan. */
+export const redWhite = ({ n }) => (n.y > 0.05 ? 0xd8222f : 0xfdfaf2);
+
 const metal = (color = GOLD) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, metalness: 0.75 });
 const plain = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
 const mesh = (parent, geometry, material, x = 0, y = 0, z = 0) => {
@@ -81,6 +84,9 @@ export const EVENT_OUTFITS = [
   { id: 'telur', label: 'Baju telur hias' },
   { id: 'kelinci', label: 'Baju kelinci' },
   { id: 'musimSemi', label: 'Gaun musim semi' },
+  { id: 'merahPutih', label: 'Baju merah putih' },
+  { id: 'kausLomba', label: 'Kaus lomba' },
+  { id: 'karung', label: 'Karung goni' },
   { id: 'sweterHati', label: 'Sweter hati' },
   { id: 'gaunHati', label: 'Gaun hati' },
   { id: 'cupid', label: 'Baju cupid' },
@@ -98,6 +104,9 @@ export const EVENT_STYLES = {
   telur: { main: 0xf6a9bd, trim: 0xfdf8f0, hem: 0xfdf8f0, paint: eggStripes },
   kelinci: { main: 0xfdf3f0, trim: 0xf6a9bd, hem: 0xf6a9bd, ruffle: 0xfdf8f0, paint: ({ n }) => (n.y < -0.4 ? 0xfbd3dd : null) },
   musimSemi: { main: 0x8fd0e0, trim: 0xf7d36a, hem: 0xf7d36a, ruffle: 0x9fd68a, paint: goldFlowers(0x8fd0e0, 0xfdf8f0, 0xf7d36a) },
+  merahPutih: { main: 0xd8222f, trim: GOLD, hem: 0xfdfaf2, paint: redWhite },
+  kausLomba: { main: 0xfdfaf2, trim: 0xd8222f, hem: 0xd8222f, paint: ({ row }) => (Math.floor(row / 3) % 2 ? 0xd8222f : null) },
+  karung: { main: 0xc9a56a, trim: 0x9a7a44, hem: 0xe0c48e, paint: ({ row, col }) => (row % 7 === 3 ? 0xd8222f : (row + col) % 2 ? 0xb8935a : null) },
   sweterHati: { main: 0xf8f0e4, trim: 0xd9415a, hem: 0xd9415a, paint: hearts(0xf8f0e4, 0xd9415a) },
   gaunHati: { main: 0xf4a3b8, trim: 0xfdf8f0, hem: 0xd9415a, ruffle: 0xfdf8f0, paint: hearts(0xf4a3b8, 0xd9415a) },
   cupid: { main: 0xfdf8f0, trim: GOLD, hem: GOLD, ruffle: 0xfbdbe2 },
@@ -112,6 +121,8 @@ export const EVENT_NECKWEAR = [
   { id: 'bandanaSarung', label: 'Bandana sarung' },
   { id: 'ketupat', label: 'Kalung ketupat' },
   { id: 'hati', label: 'Liontin hati' },
+  { id: 'bandanaMerdeka', label: 'Bandana merah putih' },
+  { id: 'medali', label: 'Medali juara' },
   { id: 'telurHias', label: 'Liontin telur' },
   { id: 'daisy', label: 'Kalung daisy' },
   { id: 'mawar', label: 'Kalung mawar' },
@@ -148,6 +159,21 @@ export const EVENT_NECK = {
     charm.position.copy(front).add(new THREE.Vector3(0, -0.06, 0.014));
     group.add(charm);
     [-1, 1].forEach((k) => piece(charm, new Loft([{ p: [0, -0.045, 0], rx: 0.006 }, { p: [k * 0.012, -0.016, 0], rx: 0.02 }, { p: [k * 0.023, 0.012, 0], rx: 0.025 }, { p: [k * 0.021, 0.026, 0], rx: 0.02 }], { side: [0, 0, 1], capStart: 0.8, capEnd: 0.8 }), 0xd9304c, { w: 0.016, h: 0.014, depth: 0.01 }));
+  },
+  bandanaMerdeka: bandana(({ p }) => (p.y > -0.045 ? 0xd8222f : 0xfdfaf2)),
+  medali({ group, piece, collar, front }) {
+    piece(group, collar(0.016), ({ row }) => (row % 2 ? 0xd8222f : 0xfdfaf2), { stitch: 'bar', w: 0.022, h: 0.015, depth: 0.016 });
+    const charm = new THREE.Group();
+    charm.position.copy(front).add(new THREE.Vector3(0, -0.02, 0.014));
+    group.add(charm);
+    [-1, 1].forEach((k) => (mesh(charm, new THREE.BoxGeometry(0.022, 0.07, 0.006), plain(k > 0 ? 0xd8222f : 0xfdfaf2), k * 0.014, -0.02, 0).rotation.z = k * 0.35));
+    mesh(charm, new THREE.CylinderGeometry(0.045, 0.045, 0.014, 24).rotateX(Math.PI / 2), metal(), 0, -0.085, 0.004);
+    mesh(charm, new THREE.TorusGeometry(0.036, 0.004, 6, 24), metal(0xfff0b0), 0, -0.085, 0.012);
+    const one = new THREE.Group();
+    one.position.set(0, -0.085, 0.013);
+    charm.add(one);
+    mesh(one, new THREE.BoxGeometry(0.009, 0.038, 0.004), plain(0x8a5a1a));
+    mesh(one, new THREE.BoxGeometry(0.014, 0.007, 0.004), plain(0x8a5a1a), -0.007, 0.012, 0).rotation.z = 0.7;
   },
   telurHias({ group, piece, collar, front }) {
     piece(group, collar(0.016), 0x9fd68a, { stitch: 'bar', w: 0.022, h: 0.015, depth: 0.016 });
@@ -198,11 +224,25 @@ export const EVENT_NECK = {
 export const EVENT_BACKWEAR = [
   { id: 'mudik', label: 'Buntelan mudik' },
   { id: 'balonHati', label: 'Balon hati' },
+  { id: 'benderaKecil', label: 'Bendera kecil' },
   { id: 'keranjangTelur', label: 'Keranjang telur' },
 ];
 
 /** Tiap pembuat menerima { group, piece, top, length, width, quality }; top tinggi punggung. */
 export const EVENT_BACK = {
+  benderaKecil({ group, piece, top, length, width }) {
+    const z = length * 0.05;
+    piece(group, new Loft([-1, 0, 1].map((k) => ({ p: [k * width * 0.9, top + 0.012 - Math.abs(k) * 0.03, z], rx: 0.02, ry: 0.012 })), { side: [0, 0, 1] }), 0xfdfaf2, { w: 0.02, h: 0.016 });
+    [-1, 1].forEach((k) => {
+      const stick = new THREE.Group();
+      stick.position.set(k * 0.03, top, z);
+      stick.rotation.z = -k * 0.32;
+      group.add(stick);
+      mesh(stick, new THREE.CylinderGeometry(0.005, 0.005, 0.34, 6), plain(CREAM), 0, 0.17, 0);
+      mesh(stick, new THREE.SphereGeometry(0.011, 8, 6), metal(), 0, 0.345, 0);
+      piece(stick, new Loft([{ p: [k * 0.075, 0.21, 0], rx: 0.07, ry: 0.006 }, { p: [k * 0.075, 0.265, 0.006], rx: 0.072, ry: 0.006 }, { p: [k * 0.075, 0.325, 0], rx: 0.07, ry: 0.006 }], { side: [1, 0, 0], square: 4, capStart: 0.05, capEnd: 0.05 }), ({ p }) => (p.y > 0.267 ? 0xd8222f : 0xfdfaf2), { w: 0.018, h: 0.014, depth: 0.008, darken: 0.9 });
+    });
+  },
   keranjangTelur({ group, piece, top, length }) {
     const z = length * 0.04;
     piece(group, new Loft([{ p: [0, top + 0.005, z], rx: 0.07 }, { p: [0, top + 0.05, z], rx: 0.09 }, { p: [0, top + 0.095, z], rx: 0.1 }], { side: [1, 0, 0], capStart: 0.05, capEnd: 0.02 }), ({ row, col }) => ((row + col) % 2 ? 0xd9a95f : 0xb98743), { w: 0.022, h: 0.018 });
@@ -232,6 +272,9 @@ export const EVENT_HEADWEAR = [
   { id: 'topiKetupat', label: 'Topi ketupat' },
   { id: 'bando', label: 'Bando bintang' },
   { id: 'bandoHati', label: 'Bando hati' },
+  { id: 'ikatMerdeka', label: 'Ikat kepala merah putih' },
+  { id: 'topiKertas', label: 'Topi kertas merah putih' },
+  { id: 'caping', label: 'Caping' },
   { id: 'telingaKelinci', label: 'Telinga kelinci' },
   { id: 'topiAnakAyam', label: 'Topi anak ayam' },
   { id: 'mahkotaDaisy', label: 'Mahkota daisy' },
@@ -262,6 +305,34 @@ export const EVENT_HATS = {
     const s = r * 1.15;
     piece(new Loft([{ p: [0, -0.01, 0], rx: s * 0.75, ry: s * 0.6 }, { p: [0, s * 0.42, 0], rx: s * 0.92, ry: s * 0.6 }, { p: [0, s * 1.2, 0], rx: s * 0.1, ry: s * 0.1 }], { side: [1, 0, 0], square: 2, capStart: 0.1, capEnd: 0.5 }), woven());
     [-1, 1].forEach((sign) => piece(new Loft([{ p: [0, s * 1.2, 0], rx: 0.012 }, { p: [sign * 0.05, s * 1.5, 0], rx: 0.018, ry: 0.006 }, { p: [sign * 0.12, s * 1.45, 0], rx: 0.004 }], { side: [0, 0, 1], capStart: 0.5, capEnd: 0.8 }), 0x8fae3c, { w: 0.018, h: 0.016 }));
+  },
+  ikatMerdeka({ group, hy, hz, r, fit }) {
+    group.position.set(0, hy * 0.44 * fit, -hz * 0.04);
+    group.rotation.x = -0.12;
+    mesh(group, new THREE.CylinderGeometry(r * 1.1, r * 1.13, 0.026, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0xd8222f, roughness: 0.9, side: THREE.DoubleSide }), 0, 0.026, 0);
+    mesh(group, new THREE.CylinderGeometry(r * 1.13, r * 1.15, 0.026, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0xfdfaf2, roughness: 0.9, side: THREE.DoubleSide }), 0, 0, 0);
+    const knot = new THREE.Group();
+    knot.position.set(r * 0.86, 0.013, r * 0.76);
+    knot.rotation.y = 0.85;
+    group.add(knot);
+    mesh(knot, new THREE.SphereGeometry(0.022, 10, 8), plain(0xd8222f));
+    [[0.5, 0xd8222f], [-0.35, 0xfdfaf2]].forEach(([a, color]) => {
+      const tail = mesh(knot, new THREE.SphereGeometry(0.03, 10, 6).scale(1.5, 0.55, 0.25).translate(0.045, 0, 0), plain(color));
+      tail.rotation.z = a;
+    });
+  },
+  topiKertas({ group, piece, hy, hz, r, fit }) {
+    group.position.set(0, hy * 0.66 * fit, -hz * 0.06);
+    group.rotation.x = -0.12;
+    piece(new Loft([{ p: [0, 0, 0], rx: r * 0.78 }, { p: [0, 0.09, 0], rx: r * 0.44 }, { p: [0, 0.2, 0], rx: 0.008 }], { side: [1, 0, 0], capStart: 0.05, capEnd: 0.5 }), ({ p }) => (p.y > 0.085 ? 0xd8222f : 0xfdfaf2));
+    mesh(group, new THREE.TorusGeometry(r * 0.8, 0.012, 6, 28).rotateX(Math.PI / 2), plain(GOLD), 0, 0.004, 0);
+    [0, 1, 2, 3, 4].forEach((i) => (mesh(group, new THREE.SphereGeometry(0.014, 8, 6).scale(0.6, 2, 0.6), plain(i % 2 ? 0xfdfaf2 : GOLD), Math.cos(i * 1.26) * 0.02, 0.22, Math.sin(i * 1.26) * 0.02).rotation.z = -Math.cos(i * 1.26) * 0.8));
+  },
+  caping({ group, piece, hy, hz, r, fit }) {
+    group.position.set(0, hy * 0.6 * fit, -hz * 0.06);
+    group.rotation.x = -0.12;
+    piece(new Loft([{ p: [0, 0, 0], rx: r * 1.75 }, { p: [0, 0.055, 0], rx: r * 0.98 }, { p: [0, 0.135, 0], rx: 0.012 }], { side: [1, 0, 0], capStart: 0.05, capEnd: 0.5 }), ({ row }) => (row % 3 === 0 ? 0xc49a4e : 0xe3bf7a), { stitch: 'bar' });
+    mesh(group, new THREE.TorusGeometry(r * 1.74, 0.01, 6, 32).rotateX(Math.PI / 2), plain(0xa8803c), 0, 0.002, 0);
   },
   telingaKelinci({ group, piece, hy, hz, r, fit }) {
     group.position.set(0, hy * 0.5 * fit, -hz * 0.02);

@@ -6,6 +6,7 @@ import { buildPark, PARK } from './park.js';
 import { buildMoon, MOON } from './moon.js';
 import { buildChristmas, CHRISTMAS } from './christmas.js';
 import { buildImlek, IMLEK } from './imlek.js';
+import { buildMerdeka, MERDEKA } from './merdeka.js';
 import { buildPaskah, PASKAH } from './paskah.js';
 import { buildValentine, VALENTINE } from './valentine.js';
 import { buildLebaran, LEBARAN } from './lebaran.js';
@@ -68,6 +69,13 @@ export const THEMES = {
     world: festivalSize(PASKAH),
     build: buildPaskah,
     light: { hemiSky: 0xeaf6ff, hemiGround: 0x8a9a6a, hemi: 1.35, key: 0xfff6e0, keyI: 2.75, rim: 0xbfe6ff, rimI: 1.1, env: 0.44, fuzz: 0.42 },
+  },
+  merdeka: {
+    label: '17 Agustus',
+    event: true,
+    world: festivalSize(MERDEKA),
+    build: buildMerdeka,
+    light: { hemiSky: 0xfff3e0, hemiGround: 0x8a8a5a, hemi: 1.3, key: 0xffeccc, keyI: 2.8, rim: 0xbff0ea, rimI: 1.1, env: 0.44, fuzz: 0.42 },
   },
   imlek: {
     label: 'Imlek',

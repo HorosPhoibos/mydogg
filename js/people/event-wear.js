@@ -16,6 +16,14 @@ const buttoned = (main, button = GOLD, line = null) => (ctx) => {
   return typeof main === 'function' ? main(ctx) : main;
 };
 
+/** Kaus dengan angka 17 di dada. */
+const jersey = (main, ink) => ({ p }) => {
+  if (p.z < 0 || p.y < 0.1 || p.y > 0.31) return main;
+  const one = Math.abs(p.x + 0.062) < 0.018;
+  const seven = p.y > 0.262 ? p.x > -0.012 && p.x < 0.1 : Math.abs(p.x - 0.02 - (p.y - 0.1) * 0.36) < 0.02;
+  return one || seven ? ink : main;
+};
+
 const changshan = (id, label, main, trim) => ({
   id, label, event: true, shirt: buttoned(goldFlowers(main, trim), trim), sleeve: main, long: true, cuff: [0, trim], legs: BLACK, neck: trim, flare: 0.15,
 });
@@ -36,6 +44,8 @@ export const EVENT_SUITS = {
     { id: 'cheongsamEmas', label: 'Cheongsam emas', event: true, shirt: goldFlowers(0xe0a92c, RED, RED), sleeve: 0xe0a92c, cuff: [0, RED], skirt: goldFlowers(0xe0a92c, RED, RED), legs: 'skin', neck: RED, flare: 0.13 },
     gamis('gamis', 'Gamis hijau', 0x2f8f7c, 0xd6efe2, GOLD),
     gamis('gamisUngu', 'Gamis lembayung', 0x8a6bb0, 0xf2d9ee, CREAM),
+    { id: 'kebayaMerdeka', label: 'Kebaya merah putih', event: true, shirt: buttoned(goldFlowers(0xd8222f, 0xfdfaf2, GOLD), GOLD), sleeve: 0xd8222f, long: true, cuff: [0, GOLD], skirt: sarong(0xfdf3e2, 0x8a4a2a, 0xd9a05a), legs: 'skin', neck: GOLD },
+    { id: 'kausLomba', label: 'Kaus lomba 17', event: true, shirt: jersey(0xd8222f, 0xfdfaf2), sleeve: 0xfdfaf2, cuff: [0, 0xd8222f], legs: 0x3d3a52, neck: 0xfdfaf2 },
     { id: 'musimSemi', label: 'Gaun musim semi', event: true, shirt: goldFlowers(0xf7e08a, 0xfdf8f0, 0xf28a2c), sleeve: 0xfdf8f0, cuff: [0, 0x9fd68a], skirt: goldFlowers(0xf7e08a, 0xfdf8f0, 0xf28a2c), legs: 'skin', neck: 0x9fd68a, flare: 0.14 },
     { id: 'sweterTelur', label: 'Sweter telur hias', event: true, shirt: eggStripes, sleeve: 0xfdf8f0, long: true, cuff: [0, 0xf6a9bd], legs: 0x6f86b5, neck: 0xf6a9bd },
     { id: 'gaunHati', label: 'Gaun hati', event: true, shirt: hearts(0xf4a3b8, 0xd9304c), sleeve: 0xf4a3b8, cuff: [0, 0xd9304c], skirt: hearts(0xf4a3b8, 0xd9304c, true), legs: 'skin', neck: 0xd9304c, flare: 0.14 },
@@ -46,6 +56,8 @@ export const EVENT_SUITS = {
     { id: 'naga', label: 'Baju naga', event: true, shirt: buttoned(scales(0x23784a, 0x195c38, GOLD), GOLD, RED), sleeve: scales(0x23784a, 0x195c38, GOLD), long: true, cuff: [0, RED], legs: BLACK, neck: RED, flare: 0.15 },
     koko('koko', 'Koko dan sarung', 0xf4efe2, 0x1f7a5c, sarong(0x1f6a52, 0xd9a441, CREAM)),
     koko('kokoBiru', 'Koko biru', 0x5d8fb5, GOLD, sarong(0x6b2437, 0x2b4f7a, CREAM)),
+    { id: 'pejuang', label: 'Seragam pejuang', event: true, shirt: buttoned(({ p }) => (p.z > 0 && Math.abs(Math.abs(p.x) - 0.085) < 0.035 && p.y > 0.3 && p.y < 0.36 ? 0x8a7a48 : 0xb5a468), GOLD), sleeve: ({ row }) => (row === 5 ? 0xd8222f : row === 6 ? 0xfdfaf2 : 0xb5a468), long: true, cuff: [0, 0x8a7a48], legs: 0x9a8a52, collar: true, collarColor: [0xd8222f, 0xb5a468] },
+    { id: 'kausLomba', label: 'Kaus lomba 17', event: true, shirt: jersey(0xd8222f, 0xfdfaf2), sleeve: 0xfdfaf2, cuff: [0, 0xd8222f], legs: 0x3d3a52, neck: 0xfdfaf2 },
     { id: 'rompi', label: 'Rompi musim semi', event: true, shirt: buttoned(({ row, col }) => ((row + col) % 4 === 0 ? 0xfdf8f0 : 0x8cbf72), 0xf7d36a, 0xfdf8f0), sleeve: 0xfdf8f0, long: true, cuff: [0, 0x8cbf72], legs: 0xb79b6e, collar: true, collarColor: [0xfdf8f0, 0xfdf8f0] },
     { id: 'sweterTelur', label: 'Sweter telur hias', event: true, shirt: eggStripes, sleeve: 0x8fd0e0, long: true, cuff: [0, 0xfdf8f0], legs: 0x4a5a80, neck: 0xfdf8f0 },
     { id: 'kemejaPink', label: 'Kemeja merah muda', event: true, shirt: buttoned(0xf4b3c2, CREAM, 0xe794a8), sleeve: 0xf4b3c2, long: true, cuff: [0, CREAM], legs: 0x3d3a52, collar: true, collarColor: [0xfdf3ea, 0xf4b3c2] },
@@ -64,6 +76,11 @@ export const EVENT_FOLK = {
   buTini: { name: 'Bu Tini', height: 1.5, skin: 0xc99a74, veil: 0xf0c27a, shoes: 0x3a2a20, hair: 'long', look: { outfit: 'kerja', head: 'kerudung' } },
   udin: { name: 'Udin', height: 1.04, skin: 0xb98660, shoes: 0x3a2a20, hair: 'short', look: { outfit: 'kerja', head: 'peci' } },
   siti: { name: 'Siti', height: 0.98, skin: 0xc4926a, shoes: 0xd9657f, hair: 'long', veil: 0xfbd3dd, look: { outfit: 'kerja', head: 'kerudung' } },
+  rudi: { name: 'Kak Rudi', height: 1.6, skin: 0xc4926a, shoes: 0xfdfaf2, hair: 'short', look: { outfit: 'kerja', head: 'ikatMerdeka', glasses: 'sun' } },
+  yati: { name: 'Bu Yati', height: 1.48, skin: 0xb98660, shoes: 0x5a3a2a, hair: 'bun', look: { outfit: 'kerja' } },
+  jali: { name: 'Bang Jali', height: 1.58, skin: 0xa9744c, shoes: 0x5a3a2a, hair: 'short', moustache: true, look: { outfit: 'kerja', head: 'caping' } },
+  ucok: { name: 'Ucok', height: 1.06, skin: 0xa9744c, shoes: 0x5a3a2a, hair: 'short', look: { outfit: 'kerja', head: 'ikatMerdeka' } },
+  wati: { name: 'Wati', height: 1.04, skin: 0xd2a27d, shoes: 0xd8222f, hair: 'long', look: { outfit: 'kerja', head: 'topiKertas' } },
   paman: { name: 'Paman Wortel', height: 1.58, skin: 0xb98660, shoes: 0x5a3a2a, hair: 'short', moustache: true, look: { outfit: 'kerja', head: 'straw' } },
   nina: { name: 'Nina', height: 1.0, skin: 0xd9a680, shoes: 0xf6a9bd, hair: 'long', look: { outfit: 'kerja', head: 'telingaKelinci' } },
   tobi: { name: 'Tobi', height: 1.05, skin: 0xc4926a, shoes: 0x3d5a80, hair: 'short', look: { outfit: 'kerja', head: 'topiAnakAyam' } },
@@ -78,6 +95,11 @@ export const FOLK_SUITS = {
   popo: { id: 'kerja', shirt: goldFlowers(0x7d2a5c, 0xf0aeb4), sleeve: 0x7d2a5c, long: true, cuff: [0, GOLD], skirt: goldFlowers(0x7d2a5c, 0xf0aeb4), legs: BLACK, neck: GOLD, flare: 0.15 },
   meimei: { id: 'kerja', shirt: goldFlowers(0xe0525f, CREAM), sleeve: 0xe0525f, cuff: [0, CREAM], skirt: 0xe0525f, legs: CREAM, neck: CREAM },
   abeng: changshan('kerja', '', 0xd9a012, RED),
+  rudi: { id: 'kerja', shirt: buttoned(goldFlowers(0xd8222f, 0xfdfaf2, GOLD), GOLD), sleeve: 0xd8222f, cuff: [0, 0xfdfaf2], legs: 0xf2ead8, collar: true, collarColor: [0xfdfaf2, 0xd8222f] },
+  yati: { id: 'kerja', shirt: goldFlowers(0x3f9a7a, 0xfdf3e2, GOLD), sleeve: 0x3f9a7a, long: true, cuff: [0, 0xfdf3e2], skirt: sarong(0x6b3a2a, 0xd9a05a, CREAM), legs: 'skin', neck: 0xfdf3e2 },
+  jali: { id: 'kerja', shirt: ({ row }) => (Math.floor(row / 2) % 2 ? 0x2f5fa8 : 0xfdfaf2), sleeve: 0x2f5fa8, cuff: [0, 0xfdfaf2], legs: 0x4a3a30, shin: 'skin', neck: 0xd8222f },
+  ucok: { id: 'kerja', shirt: jersey(0xfdfaf2, 0xd8222f), sleeve: 0xd8222f, cuff: [0, 0xfdfaf2], legs: 0xd8222f, shin: 'skin', neck: 0xd8222f },
+  wati: { id: 'kerja', shirt: jersey(0xd8222f, 0xfdfaf2), sleeve: 0xfdfaf2, cuff: [0, 0xd8222f], skirt: 0xfdfaf2, legs: 'skin', neck: 0xfdfaf2 },
   paman: { id: 'kerja', shirt: ({ p, row, col }) => (p.y < 0.19 && p.z > -0.2 ? 0x4c6fa5 : Math.abs(Math.abs(p.x) - 0.06) < 0.014 ? 0x4c6fa5 : (row + col) % 4 < 2 ? 0xf28a2c : 0xfbe0b8), sleeve: ({ row, col }) => ((row + col) % 4 < 2 ? 0xf28a2c : 0xfbe0b8), long: true, cuff: [0, 0xf28a2c], legs: 0x4c6fa5, neck: 0xf28a2c },
   nina: { id: 'kerja', shirt: eggStripes, sleeve: 0xfdf8f0, cuff: [0, 0xb9a2e0], skirt: 0xb9a2e0, legs: 'skin', neck: 0xb9a2e0 },
   tobi: { id: 'kerja', shirt: ({ row }) => (Math.floor(row / 3) % 2 ? 0x8fd0e0 : 0xfdf8f0), sleeve: 0x8fd0e0, cuff: [0, 0xfdf8f0], legs: 0x9fd68a, shin: 'skin', neck: 0x8fd0e0 },
