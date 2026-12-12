@@ -9,12 +9,14 @@ import { createBall } from './world/ball.js';
 import { Squad } from './dog/squad.js';
 import { coreMaterial, setFuzz, setYarnQuality } from './yarn/material.js';
 import { knitBall } from './yarn/loft.js';
-import { sounds, createVoiceRepeater, setMuted, createMusic } from './audio.js';
+import { sounds, createVoiceRepeater, setMuted } from './audio.js';
 import { createUI } from './ui.js';
 import { createFx } from './world/fx.js';
 import { createBubbles } from './bubbles.js';
 import { composePhoto } from './photo.js';
-import { EGGS, EGG_COUNT } from './eggs.js';
+import { EGGS as BASE_EGGS, EVENT_EGGS } from './eggs.js';
+import { currentEvent } from './events.js';
+import { createMusic } from './music.js';
 import { createGames, GAMES } from './games.js';
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -111,6 +113,12 @@ function start() {
 
   let active = squad.byId('kitty');
   squad.active = active;
+  const event = currentEvent();
+  // Kejutan dunia acara hanya dihitung selama acaranya berlangsung.
+  const EGGS = { ...BASE_EGGS, ...(event ? EVENT_EGGS[event.id] : {}) };
+  const EGG_COUNT = Object.keys(EGGS).length;
+  let dressedForEvent = false;
+  let speakers = squad.actors;
   let closeUp = false;
   let themeId = 'room';
   let worldData = null;
@@ -164,7 +172,8 @@ function start() {
   let pet = null;
 
   function overviewDistance() {
-    if (world.roomy) return PARK_FOLLOW_DISTANCE;
+    // Layar tegak lebih sempit, jadi kamera mundur supaya sekelilingnya ikut terlihat.
+    if (world.roomy) return PARK_FOLLOW_DISTANCE / Math.min(1, Math.max(0.62, camera.aspect * 1.35));
     const w = Math.max(stage.clientWidth - viewInset.right, 1);
     const h = Math.max(stage.clientHeight - viewInset.bottom, 1);
     const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
@@ -199,6 +208,9 @@ function start() {
     worldData = room.setTheme(id);
     squad.setTheme(id, worldData);
     fx.setTheme(id);
+    music.setWorld(id);
+    bubbles.clear();
+    speakers = worldData.npcs ? [...squad.actors, ...worldData.npcs] : squad.actors;
     hemi.color.set(light.hemiSky);
     hemi.groundColor.set(light.hemiGround);
     hemi.intensity = light.hemi;
@@ -558,8 +570,10 @@ function start() {
 
   // Penghitung kejutan, disimpan di browser supaya tidak hilang saat halaman dibuka lagi.
   const found = new Set();
+  // Kejutan dari acara lain tetap disimpan walau sedang tidak dihitung.
+  const otherFinds = [];
   try {
-    JSON.parse(localStorage.getItem('mydogg-kejutan') ?? '[]').forEach((id) => EGGS[id] && found.add(id));
+    JSON.parse(localStorage.getItem('mydogg-kejutan') ?? '[]').forEach((id) => (EGGS[id] ? found.add(id) : otherFinds.push(id)));
   } catch {
     // Penyimpanan diblokir, penghitung tetap jalan untuk kunjungan ini saja.
   }
@@ -567,7 +581,7 @@ function start() {
     if (!EGGS[id] || found.has(id)) return;
     found.add(id);
     try {
-      localStorage.setItem('mydogg-kejutan', JSON.stringify([...found]));
+      localStorage.setItem('mydogg-kejutan', JSON.stringify([...otherFinds, ...found]));
     } catch {
       // Abaikan: penghitung tetap jalan tanpa disimpan.
     }
@@ -590,6 +604,23 @@ function start() {
         return;
       }
       squad.playWith(active, toy);
+    },
+    travel: (id) => {
+      // Pintunya sempat terbuka dulu sebelum layar berganti.
+      setTimeout(() => ui.travel(id), 450);
+    },
+    talk: (actor, text, hold) => bubbles.say(actor, text, hold),
+    celebrate: (seconds) => fx.celebrate(seconds),
+    carol: () => sounds.sleighBells(8),
+    discover: (id) => discover(id),
+    /** Hadiah topi acak untuk tokoh yang sedang dipilih. */
+    giveHat: (ids) => {
+      const choices = ids.filter((id) => id !== active.wardrobe.state.head);
+      const id = choices[Math.floor(Math.random() * choices.length)];
+      active.wardrobe.wear('head', id);
+      const { label } = active.wardrobe.catalog.find((c) => c.slot === 'head').items.find((item) => item.id === id);
+      ui.showActor(active);
+      ui.say(`${active.name} dapat hadiah: ${label}!`, 2800);
     },
     feedAtBowl: (x, z) => squad.feedAtBowl(x, z),
   };
@@ -855,10 +886,11 @@ function start() {
       });
       setTimeout(() => {
         bubbles.say(squad.byId('mama'), 'Halo, sini masuk!', 3);
-        ui.say('Ketuk lantai untuk mengajak jalan. Ketuk TV atau mainan, dan coba suruh anjing naik sofa.', 6500);
+        ui.say(event?.invite ?? 'Ketuk lantai untuk mengajak jalan. Ketuk TV atau mainan, dan coba suruh anjing naik sofa.', 6500);
       }, 1900);
     },
-    themes: THEMES,
+    event,
+    themes: Object.fromEntries(Object.entries(THEMES).filter(([id, theme]) => !theme.event || id === event?.theme)),
     get active() {
       return active;
     },
@@ -878,7 +910,13 @@ function start() {
     applyLook: (key) => squad.applyLook(key),
     setTheme: (id) => {
       setTheme(id);
+      if (event && id === event.theme && !dressedForEvent) {
+        dressedForEvent = true;
+        squad.applyLook(event.id);
+        ui.showActor(active);
+      }
       const tips = {
+        ...(event ? { [event.theme]: event.welcome } : {}),
         room: 'Ketuk TV untuk ganti saluran, ketuk mainan supaya anjing datang bermain.',
         garden: 'Taman ini luas. Ketuk rumput untuk mengajak jalan, atau pakai tombol panah.',
         night: 'Selamat datang di bulan! Di sini gravitasinya rendah, coba Lompat putar.',
@@ -1006,7 +1044,7 @@ function start() {
   // Untuk pengujian dan agen: buka situs dengan ?debug. state() memberi gambaran lengkap yang mudah dibaca.
   if (location.search.includes('debug')) {
     window.mydogg = {
-      app, renderer, camera, controls, squad, scene, room,
+      app, renderer, camera, controls, squad, scene, room, worldApi,
       get pet() {
         return pet;
       },
@@ -1082,7 +1120,7 @@ function start() {
     renderer.render(scene, camera);
     // Jepret menunggu sampai layar benar-benar tampil (misalnya setelah kembali dari aplikasi lain).
     if (captureNow && renderer.domElement.width && renderer.domElement.height) capture();
-    bubbles.update(dt, squad.actors);
+    bubbles.update(dt, screen === SCREEN.FREE ? speakers : squad.actors);
   }
 
   // Satu error tidak boleh menghentikan putaran animasi, karena situs akan membeku selamanya.

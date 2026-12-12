@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Loft, coreMesh, knit, knitBall } from '../yarn/loft.js';
 import { joint, createEye } from '../dog/rig.js';
 import { solveTwoBone, Spring } from '../dog/ik.js';
+import { fairIsle } from '../dog/wardrobe.js';
 import { HEADWEAR, EYEWEAR, piece, buildHat, buildGlasses, beadRing, buildHelmet } from '../dog/accessories.js';
 
 export const PEOPLE = [
@@ -56,13 +57,52 @@ const flowers = (base, petal) => ({ row, col }) => {
 
 const TOP = 0.285;
 
+/** Baju Santa: merah, garis bulu putih di tengah dan di bawah, sabuk hitam. */
+const santaCoat = ({ p }) => {
+  if (Math.abs(p.y - TOP * 0.34) < 0.016) return 0x17151a;
+  if (p.y < 0.03) return 0xf8f4ea;
+  if (p.z > 0 && Math.abs(p.x) < 0.016) return 0xf8f4ea;
+  return 0xc8232c;
+};
+const knitted = (main) => (ctx) => fairIsle(ctx) ?? main;
+
+/** Tokoh tambahan di dunia Natal. Rangkanya sama dengan Mama dan Bapak. */
+export const FOLK = {
+  santa: {
+    id: 'santa', name: 'Santa', signature: 'wave', height: 1.62, skin: 0xe8b795, shoes: 0x17151a,
+    hair: 'short', hairColor: 0xf4efe6, beard: true, belly: 0.05, buckle: true, look: { outfit: 'santa', head: 'santa' },
+  },
+  elfHijau: {
+    id: 'elfHijau', name: 'Elf Pipo', signature: 'wave', height: 0.98, skin: 0xe3ad88, shoes: 0xd9352c,
+    hair: 'short', hairColor: 0x8a4f24, elfEars: true, look: { outfit: 'elfHijau', head: 'elf' },
+  },
+  elfMerah: {
+    id: 'elfMerah', name: 'Elf Lala', signature: 'wave', height: 0.94, skin: 0xd79d78, shoes: 0x2f8a4a,
+    hair: 'long', hairColor: 0xb5562a, elfEars: true, look: { outfit: 'elfMerah', head: 'elf' },
+  },
+};
+
 /**
  * Setelan Mama dan Bapak.
  * shirt: warna atasan, sleeve: warna lengan, long: lengan panjang,
  * cuff: warna ujung lengan, legs: warna celana, shin: warna betis (celana pendek), skirt: warna rok.
  */
+const NATAL_OUTFITS = [
+  { id: 'natal', label: 'Sweter Natal', shirt: knitted(0xb8232f), sleeve: knitted(0xb8232f), long: true, cuff: [0, 0x2f7d46], legs: JEANS, neck: 0x2f7d46 },
+  { id: 'santa', label: 'Baju Santa', shirt: santaCoat, sleeve: 0xc8232c, long: true, cuff: [0xf8f4ea, 0xf8f4ea], legs: 0xc8232c, neck: 0xf8f4ea, flare: 0.15 },
+];
+
+const elfOutfit = (id, main, accent) => ({
+  id, label: 'Elf', shirt: ({ p }) => (Math.abs(p.y - TOP * 0.3) < 0.014 ? 0x5a3418 : p.y < 0.03 ? accent : main), sleeve: main, long: true,
+  cuff: [0, accent], legs: ({ row }) => (Math.floor(row / 2) % 2 ? accent : 0xf8f4ea), neck: accent, flare: 0.17,
+});
+
 const OUTFITS = {
+  santa: [NATAL_OUTFITS[1]],
+  elfHijau: [elfOutfit('elfHijau', 0x2f8a4a, 0xd9352c)],
+  elfMerah: [elfOutfit('elfMerah', 0xc8303a, 0x2f8a4a)],
   mama: [
+    ...NATAL_OUTFITS,
     {
       id: 'marun', label: 'Marun renda',
       shirt: ({ p, a, row, col }) => (p.y > TOP * 0.56 + Math.sin(a * 12) * 0.008 ? ((row + col) % 3 === 0 ? 0x352329 : 0x161114) : 0x7c1628),
@@ -75,6 +115,7 @@ const OUTFITS = {
     { id: 'gaunBiru', label: 'Gaun biru', shirt: ({ row }) => (row % 7 === 0 ? 0x4c78c9 : 0x2f5cb2), sleeve: 0x2f5cb2, cuff: [0, 0xf8f4ea], skirt: ({ row }) => (row % 7 === 0 ? 0x4c78c9 : 0x2f5cb2), legs: 'skin', neck: 0xf8f4ea, flare: 0.14 },
   ],
   bapak: [
+    ...NATAL_OUTFITS,
     {
       id: 'polo', label: 'Polo cokelat',
       shirt: ({ p }) => {
@@ -97,12 +138,14 @@ const NECK_ITEMS = [
   { id: 'pearl', label: 'Kalung mutiara' },
   { id: 'gold', label: 'Kalung emas' },
   { id: 'scarf', label: 'Syal' },
+  { id: 'scarfNatal', label: 'Syal Natal' },
   { id: 'tie', label: 'Dasi' },
   { id: 'bow', label: 'Dasi kupu-kupu' },
 ];
 
 const STITCH = { w: 0.022, h: 0.0195, depth: 0.016 };
-const HAIR = 0x17130f;
+const BLACK_HAIR = 0x17130f;
+const HAIR = BLACK_HAIR;
 
 const NUMERIC = ['y', 'lean', 'roll', 'twist', 'hp', 'hy', 'hr', 'lf', 'la', 'le', 'rf', 'ra', 're', 'lx', 'ly', 'lz', 'rx', 'ry', 'rz', 'cake', 'lookWeight', 'reach'];
 
@@ -480,7 +523,7 @@ export class Person {
     smile.position.set(0, -0.056, faceZ - 0.014);
     smile.rotation.x = 0.2;
     head.add(smile);
-    const browMaterial = new THREE.MeshStandardMaterial({ color: HAIR, roughness: 0.9 });
+    const browMaterial = new THREE.MeshStandardMaterial({ color: d.hairColor ?? HAIR, roughness: 0.9 });
     [-1, 1].forEach((sign) => {
       const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.03, 3, 6), browMaterial);
       brow.rotation.z = Math.PI / 2 + sign * 0.14;
@@ -494,8 +537,10 @@ export class Person {
     });
 
     this.#buildHair(head, headR, faceZ, isMama);
+    if (d.beard) this.#buildBeard(head, faceZ);
+    if (d.elfEars) this.#buildElfEars(head, headR);
 
-    if (!isMama) {
+    if (!isMama && !d.beard && !d.elfEars) {
       // Kumis
       const mustache = new Loft([
         { p: [-0.038, 0, 0], rx: 0.006, ry: 0.006 },
@@ -536,7 +581,7 @@ export class Person {
       ], { capStart: 0.3, capEnd: 0.8 });
       const thumbGroup = joint(elbow, 0, -b - 0.022, 0);
       this.#part(thumbGroup, thumb, skin, { w: 0.014, h: 0.012, depth: 0.008 });
-      if (side === 1 && isMama) {
+      if (side === 1 && d.id === 'mama') {
         const watch = new THREE.Mesh(new THREE.TorusGeometry(0.033, 0.006, 8, 22), new THREE.MeshStandardMaterial({ color: 0xc9c6bf, metalness: 0.85, roughness: 0.3 }));
         watch.rotation.x = Math.PI / 2;
         watch.position.y = -b * 0.86;
@@ -562,11 +607,40 @@ export class Person {
     });
 
     this.wardrobe = new PersonWardrobe(this, d);
-    this.wardrobe.wear('outfit', OUTFITS[d.id][0].id);
-    this.cake = isMama ? null : this.#buildCake(torso);
+    // Baju Natal ada di urutan pertama lemari, tapi baju sehari-hari tetap yang dari foto.
+    this.everyday = (OUTFITS[d.id].find((o) => !NATAL_OUTFITS.includes(o)) ?? OUTFITS[d.id][0]).id;
+    this.wardrobe.wear('outfit', this.everyday);
+    this.cake = d.id === 'bapak' ? this.#buildCake(torso) : null;
+    if (d.look) this.wardrobe.apply(d.look);
+  }
+
+  #buildBeard(head, faceZ) {
+    const white = ({ rand }) => (rand() > 0.8 ? 0xe6dfd2 : 0xfaf6ee);
+    const fluffy = { stitch: 'curl', scatter: true, w: 0.03, h: 0.026, depth: 0.03 };
+    piece(head, new Loft([
+      { p: [0, -0.066, faceZ - 0.075], rx: 0.15, ry: 0.07 },
+      { p: [0, -0.14, faceZ - 0.05], rx: 0.125, ry: 0.066 },
+      { p: [0, -0.235, faceZ - 0.04], rx: 0.06, ry: 0.04 },
+    ], { capStart: 0.3, capEnd: 0.9, side: [1, 0, 0] }), white, this.quality, fluffy);
+    // Kumis tebal dua sisi
+    [-1, 1].forEach((sign) => piece(head, new Loft([
+      { p: [sign * 0.004, -0.044, faceZ + 0.012], rx: 0.018 },
+      { p: [sign * 0.045, -0.052, faceZ + 0.004], rx: 0.021 },
+      { p: [sign * 0.086, -0.042, faceZ - 0.024], rx: 0.01 },
+    ], { capStart: 0.5, capEnd: 0.9, side: [0, 1, 0] }), white, this.quality, { ...fluffy, w: 0.022, h: 0.02, depth: 0.018 }));
+  }
+
+  #buildElfEars(head, headR) {
+    [-1, 1].forEach((sign) => piece(head, new Loft([
+      { p: [sign * headR[0] * 0.92, 0, 0.01], rx: 0.034, ry: 0.016 },
+      { p: [sign * headR[0] * 1.26, 0.036, 0], rx: 0.026, ry: 0.013 },
+      { p: [sign * headR[0] * 1.56, 0.085, -0.01], rx: 0.006, ry: 0.006 },
+    ], { capStart: 0.2, capEnd: 1, side: [0, 1, 0] }), () => this.data.skin, this.quality, { w: 0.018, h: 0.016, depth: 0.01 }));
   }
 
   #buildHair(head, headR, faceZ, isMama) {
+    const HAIR = this.data.hairColor ?? BLACK_HAIR;
+    const strand = this.data.hairColor ? new THREE.Color(HAIR).multiplyScalar(0.86).getHex() : 0x2a241d;
     // Topi rambut: bola yang lebih besar dari kepala, berporos di ubun-ubun dan dimiringkan
     // sehingga batas rambut berada di dahi dan menutup seluruh kepala bagian belakang.
     // Kepala lebih lonjong ke arah depan-belakang, jadi rambut juga dibuat lonjong dan digeser ke belakang.
@@ -584,7 +658,7 @@ export class Person {
       ],
       { capStart: 0.72, capEnd: 0, side: [1, 0, 0] },
     );
-    const hairColor = ({ rand }) => (rand() > 0.82 ? 0x2a241d : HAIR);
+    const hairColor = ({ rand }) => (rand() > 0.82 ? strand : HAIR);
     crown.add(coreMesh(cap, { paint: () => HAIR, darken: 0.9, rows: 26, sides: 20, inset: 0.002 }));
     crown.add(
       knit(cap, isMama
@@ -812,6 +886,10 @@ class PersonWardrobe {
     this.items = new Map();
   }
 
+  apply(look) {
+    Object.keys(this.state).forEach((slot) => this.wear(slot, look[slot] ?? 'none'));
+  }
+
   wear(slot, id) {
     const previous = this.state[slot];
     if (previous !== 'none') this.#get(slot, previous).forEach((g) => (g.visible = false));
@@ -858,6 +936,21 @@ class PersonWardrobe {
       { p: [0, TOP * 0.82, 0], rx: 0.122, ry: 0.088 },
       { p: [0, TOP, 0], rx: 0.085, ry: 0.07 },
     ], { capStart: 0.2, capEnd: 0.5 }), o.shirt);
+    if (data.belly) {
+      // Perut buncit Santa, lengkap dengan sabuk dan gesper emas.
+      add(person.torso, new Loft([
+        { p: [0, 0.0, 0.03], rx: 0.15, ry: 0.11 },
+        { p: [0, TOP * 0.34, 0.045], rx: 0.168, ry: 0.13 },
+        { p: [0, TOP * 0.74, 0.02], rx: 0.13, ry: 0.098 },
+      ], { capStart: 0.2, capEnd: 0.4 }), o.shirt);
+    }
+    if (data.buckle) {
+      const buckle = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 6, 4), new THREE.MeshPhysicalMaterial({ color: 0xf0b92a, roughness: 0.3, metalness: 0.8 }));
+      buckle.rotation.z = Math.PI / 4;
+      buckle.position.set(0, TOP * 0.34, 0.188);
+      person.torso.add(buckle);
+      groups.push(buckle);
+    }
 
     // Kerah
     if (o.collar) {
@@ -947,8 +1040,9 @@ class PersonWardrobe {
         ? new THREE.MeshPhysicalMaterial({ color: 0xf6efe4, roughness: 0.22, clearcoat: 1 })
         : new THREE.MeshPhysicalMaterial({ color: 0xe8b52c, roughness: 0.3, metalness: 0.85 });
       beadRing(group, new THREE.Vector3(0, TOP + 0.0, 0.006), new THREE.Vector3(0, 1, 0.22).normalize(), 0.078, id === 'pearl' ? 28 : 40, id === 'pearl' ? 0.0098 : 0.0062, material);
-    } else if (id === 'scarf') {
-      const paint = ({ row }) => (Math.floor(row / 3) % 2 ? 0xf0b429 : 0xc8452f);
+    } else if (id === 'scarf' || id === 'scarfNatal') {
+      const [first, second] = id === 'scarf' ? [0xf0b429, 0xc8452f] : [0xf8f4ea, 0x2f8a4a];
+      const paint = ({ row }) => (Math.floor(row / 3) % 2 ? first : second);
       piece(group, ringAt(TOP + 0.03, 0.074, 0.03), paint, q, { w: 0.026, h: 0.02, depth: 0.022 });
       const tail = new THREE.Group();
       tail.position.set(0.045, TOP + 0.0, 0.082);

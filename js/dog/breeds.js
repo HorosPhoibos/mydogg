@@ -138,4 +138,16 @@ export const PHOTO_LOOKS = {
   },
 };
 
+const CHRISTMAS_LOOK = {
+  kitty: { outfit: 'santaSuit', neck: 'none', head: 'santa' },
+  jenges: { outfit: 'natal', neck: 'none', head: 'antlers' },
+  gemoy: { outfit: 'elf', neck: 'jingle', head: 'elf' },
+  pompom: { outfit: 'none', neck: 'jingle', head: 'antlers', back: 'gift' },
+  mama: { outfit: 'natal', neck: 'scarfNatal', head: 'santa' },
+  bapak: { outfit: 'santa', neck: 'none', head: 'santa' },
+};
+
+/** Baju bersama untuk tiap acara, kuncinya id acara di events.js. Dipakai saat masuk dunia acara. */
+export const EVENT_LOOKS = { natal: CHRISTMAS_LOOK };
+
 export const breedById = (id) => BREEDS.find((b) => b.id === id);

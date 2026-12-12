@@ -1,13 +1,15 @@
 // Rumah: ruang tamu luas dengan sofa yang bisa dinaiki, TV yang menyala, mainan, dan foto anjing di dinding.
 
 import * as THREE from 'three';
-import { Loft, knitBall, knitPlane, plush, placed, buildTable, buildBowl, buildPad, buildBush, patchFloor, knitWall, createTasks, wobble, squish, createBurst } from './common.js';
+import { Loft, knitBall, knitPlane, plush, placed, buildTable, buildBowl, buildPad, buildBush, patchFloor, knitWall, createTasks, wobble, squish, createBurst, buildDoor } from './common.js';
+import { currentEvent } from '../events.js';
 import { applyBake, bakeUniforms } from './baked.js';
 
 export const HOUSE = { width: 10, depth: 7.5 };
 const BACK_Z = -HOUSE.depth / 2;
 const LEFT_X = -HOUSE.width / 2;
 const WALL_H = 2.4;
+const DOOR_X = -2.38;
 const TILE = 0.6;
 
 // Sofa menempel di dinding belakang, menghadap kamera.
@@ -456,6 +458,61 @@ const TOYS = [
   { kind: 'ball', x: 0.5, z: 1.9, label: 'bola' },
 ];
 
+/** Papan ajakan di depan pintu: nama acara, panah yang naik turun, dan cahaya dari luar. */
+function buildInvite(event) {
+  const group = new THREE.Group();
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const draw = () => {
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = event?.sign ?? '#1d8a7e';
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.strokeStyle = '#f8f0dd';
+    ctx.lineWidth = 6;
+    ctx.setLineDash([18, 11]);
+    ctx.strokeRect(14, 14, 484, 228);
+    ctx.fillStyle = '#f8f0dd';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '40px Figtree, sans-serif';
+    ctx.fillText(event ? 'Di luar sedang ada' : 'Di luar cerah', 256, 68);
+    let size = 84;
+    const title = event?.label ?? 'Ayo ke taman';
+    do ctx.font = `${size}px Caprasimo, Georgia, serif`;
+    while (ctx.measureText(title).width > 440 && (size -= 4) > 30);
+    ctx.fillStyle = '#ffd95a';
+    ctx.fillText(title, 256, 136);
+    ctx.fillStyle = '#f8f0dd';
+    ctx.font = '36px Figtree, sans-serif';
+    ctx.fillText('Ketuk pintunya, yuk!', 256, 204);
+    texture.needsUpdate = true;
+  };
+  Promise.all(['40px Figtree', '84px Caprasimo'].map((font) => document.fonts?.load(font))).then(draw, draw);
+
+  const board = new THREE.Group();
+  board.position.y = 2.02;
+  group.add(board);
+  board.add(new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.62, 0.05), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0.35 })));
+  const arrow = new THREE.Group();
+  const gold = () => 0xf5c518;
+  plush(arrow, new Loft([{ p: [0, 0.34, 0], rx: 0.05 }, { p: [0, 0.22, 0], rx: 0.05 }, { p: [0, 0.1, 0], rx: 0.05 }], { side: [1, 0, 0], capStart: 0.4, capEnd: 0 }), gold);
+  plush(arrow, new Loft([{ p: [0, 0.12, 0], rx: 0.14, ry: 0.06 }, { p: [0, 0.02, 0], rx: 0.07, ry: 0.05 }, { p: [0, -0.06, 0], rx: 0.012, ry: 0.012 }], { side: [1, 0, 0], capStart: 0.1, capEnd: 0.5 }), gold);
+  arrow.position.set(0.34, 1.05, 0.06);
+  group.add(arrow);
+  const glow = new THREE.PointLight(event ? 0xffc46b : 0xfff2c0, 2.2, 3.2, 1.6);
+  glow.position.set(0, 0.9, 0.3);
+  group.add(glow);
+  group.userData.update = (time) => {
+    board.rotation.z = Math.sin(time * 1.6) * 0.035;
+    arrow.position.y = 1.0 + Math.abs(Math.sin(time * 2.6)) * 0.16;
+    glow.intensity = 2 + Math.sin(time * 2.6) * 0.7;
+  };
+  return group;
+}
+
 export function buildHouse(quality) {
   const group = new THREE.Group();
   const floor = patchFloor({ width: HOUSE.width, depth: HOUSE.depth, size: 2.5, paint: floorPaint, quality, base: 0x6e5a3f });
@@ -489,13 +546,23 @@ export function buildHouse(quality) {
   const picture = buildPicture();
   const windowFrame = buildWindow(3.3);
   const lamp = buildLamp(1.95, -3.3);
-  const shelf = buildShelf(-2.85);
+  const shelf = buildShelf(0);
+  shelf.position.set(LEFT_X + 0.22, 0, 1.75);
+  shelf.rotation.y = Math.PI / 2;
   const plant = buildPlant(4.35, -3.2);
   const bowl = buildBowl(3.9, -0.9);
   const teddy = buildTeddy();
   teddy.position.set(-3.3, 0.01, 2.1);
   teddy.rotation.y = 0.6;
   group.add(sofa, picture, windowFrame, lamp, shelf, plant, teddy, buildTable(0, -1.05), bowl, buildPad(3.6, 0.7));
+  // Pintu keluar. Tujuannya dunia acara yang sedang berlangsung, atau taman kalau tidak ada acara.
+  const event = currentEvent();
+  const door = buildDoor(null, event ? event.door : { leafColor: 0x1d8a7e });
+  door.position.set(DOOR_X, 0, BACK_Z + 0.08);
+  group.add(door);
+  const invite = buildInvite(event);
+  invite.position.set(DOOR_X, 0, BACK_Z + 0.2);
+  group.add(invite);
   const tv = buildTv();
   group.add(tv.group);
   const tasks = createTasks();
@@ -511,8 +578,19 @@ export function buildHouse(quality) {
     return { ...toy, object };
   });
 
+  const goOut = (api) => {
+    door.userData.open(tasks);
+    api.sounds.creak();
+    api.travel(event?.theme ?? 'garden');
+  };
+
   // Benda yang bisa diketuk. Setiap kejutan punya id yang dihitung di penghitung kejutan.
   const interactives = [
+    {
+      id: 'door', object: door,
+      onTap: goOut,
+    },
+    { id: 'door', object: invite, onTap: goOut },
     {
       id: 'tv', object: tv.screen,
       onTap: (api) => {
@@ -632,6 +710,8 @@ export function buildHouse(quality) {
   const walls = [
     { object: backWall, hidden: (camera) => camera.z < BACK_Z + 0.3 },
     { object: leftWall, hidden: (camera) => camera.x < LEFT_X + 0.3 },
+    { object: door, hidden: (camera) => camera.z < BACK_Z + 0.3 },
+    { object: invite, hidden: (camera) => camera.z < BACK_Z + 0.3 },
   ];
 
   return {
@@ -645,7 +725,8 @@ export function buildHouse(quality) {
       ...[-0.6, -0.2, 0.2, 0.6].map((dx) => ({ x: dx, z: -1.05, r: 0.34 })),
       { x: 3.9, z: -0.9, r: 0.24 },
       { x: 1.95, z: -3.3, r: 0.25 },
-      { x: -2.85, z: BACK_Z + 0.2, r: 0.5 },
+      { x: LEFT_X + 0.2, z: 1.4, r: 0.35 },
+      { x: LEFT_X + 0.2, z: 2.1, r: 0.35 },
       { x: 4.35, z: -3.2, r: 0.4 },
       { x: -3.3, z: 2.1, r: 0.25 },
       ...toys.map((toy) => ({ x: toy.x, z: toy.z, r: 0.14 })),
@@ -656,13 +737,14 @@ export function buildHouse(quality) {
       jenges: { x: -0.7, z: 0.1, yaw: 0.2, pose: 'sit' },
       gemoy: { x: 0.6, z: 0.5, yaw: -0.2, pose: 'sploot' },
       pompom: { x: 1.7, z: -0.2, yaw: -0.4, pose: 'sit' },
-      mama: { x: -2.2, z: -0.9, yaw: 0.6, pose: 'idle' },
+      mama: { x: 2.35, z: -1.5, yaw: -0.4, pose: 'idle' },
       bapak: { seat: 2, pose: 'sofa' },
     },
     update(time) {
       const dt = Math.min(Math.max(time - lastTime, 0), 0.1);
       lastTime = time;
       tv.update(time, dt);
+      invite.userData.update(time);
       tasks.update(dt);
       burst.update(dt);
     },

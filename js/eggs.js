@@ -23,6 +23,39 @@ export const EGGS = {
   mama: 'Pelukan Mama',
   bapak: 'Kue kejutan Bapak',
   chorus: 'Paduan suara anjing',
+  door: 'Keluar lewat pintu',
 };
 
-export const EGG_COUNT = Object.keys(EGGS).length;
+/** Kejutan yang hanya bisa ditemukan selama acaranya berlangsung. */
+export const EVENT_EGGS = {
+  natal: {
+    natalStar: 'Bintang Natal bersinar',
+    natalTree: 'Lampu pohon berganti',
+    natalTrain: 'Kereta mainan ngebut',
+    natalGift: 'Kado dibuka',
+    natalSanta: 'Santa bilang ho ho ho',
+    natalElf: 'Elf melompat',
+    natalSack: 'Hadiah dari karung Santa',
+    natalWorkshop: 'Bengkel mainan elf',
+    natalSleigh: 'Santa terbang',
+    natalRudolf: 'Hidung Rudolf menyala',
+    natalDeer: 'Rusa melompat',
+    natalSnowman: 'Manusia salju angkat topi',
+    natalCottage: 'Pintu rumah kue jahe',
+    natalGinger: 'Kue jahe tertangkap',
+    natalSoldier: 'Prajurit kayu hormat',
+    natalBells: 'Lonceng berbunyi',
+    natalSong: 'Lagu Jingle Bells sampai habis',
+    natalIgloo: 'Anak beruang di iglo',
+    natalPenguin: 'Pinguin berputar',
+    natalPond: 'Kolam es',
+    natalFire: 'Marshmallow dipanggang',
+    natalCocoa: 'Cokelat panas',
+    natalMail: 'Surat untuk Santa',
+    natalLamp: 'Lampu jalan',
+    natalCane: 'Permen tongkat berbunyi',
+    natalPine: 'Salju jatuh dari pinus',
+    natalBunny: 'Kelinci salju',
+    natalAurora: 'Aurora di langit',
+  },
+};

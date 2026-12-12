@@ -106,6 +106,12 @@ Tombol **Berhenti** menghentikan permainan kapan saja. Mengganti dunia juga meng
 
 Di luar permainan, anjing juga bermain sendiri: kejar-kejaran, saling mengendus, atau ikut tidur kalau temannya tidur.
 
+## Acara dan hari raya
+
+Saat sebuah acara berlangsung, di Rumah ada pintu dengan papan ajakan. Pintu itu menuju dunia acaranya, dan semua tokoh langsung memakai baju acara. Setelah itu bajunya bebas diganti. Di luar tanggal acara, pintunya menuju Taman.
+
+Tanggalnya ada di `js/events.js`. Natal berlangsung 1 Desember sampai 6 Januari. Untuk mengintip acara di luar tanggalnya, tambahkan `?acara=natal` di belakang alamat situs.
+
 ## Daftar kejutan (jangan bocorkan ke Mama dulu)
 
 Panel menghitung berapa kejutan yang sudah ditemukan, dan hitungannya tersimpan di browser.

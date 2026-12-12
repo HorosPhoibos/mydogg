@@ -1,9 +1,10 @@
-// Tiga dunia: Rumah, Taman, dan Bulan. Tiap dunia baru dirajut saat pertama dibuka.
+// Dunia tetap: Rumah, Taman, dan Bulan, ditambah dunia acara seperti Natal. Tiap dunia baru dirajut saat pertama dibuka.
 
 import * as THREE from 'three';
 import { buildHouse, HOUSE } from './house.js';
 import { buildPark, PARK } from './park.js';
 import { buildMoon, MOON } from './moon.js';
+import { buildChristmas, CHRISTMAS } from './christmas.js';
 
 const worldSize = (size, margin = 0.5) => ({
   halfX: size.width / 2,
@@ -31,6 +32,14 @@ export const THEMES = {
     world: worldSize(MOON),
     build: buildMoon,
     light: { hemiSky: 0x9aa6e8, hemiGround: 0x3a3556, hemi: 1.05, key: 0xf2f0ff, keyI: 2.5, rim: 0xa9c4ff, rimI: 1.4, env: 0.3, fuzz: 0.42 },
+  },
+  // Dunia acara. Tombolnya hanya muncul saat acaranya berlangsung (lihat events.js).
+  natal: {
+    label: 'Natal',
+    event: true,
+    world: worldSize(CHRISTMAS, 0.7),
+    build: buildChristmas,
+    light: { hemiSky: 0xc3d0ff, hemiGround: 0x6a5a78, hemi: 1.05, key: 0xffe6c4, keyI: 2.3, rim: 0x9cc4ff, rimI: 1.3, env: 0.34, fuzz: 0.4 },
   },
 };
 
@@ -75,7 +84,7 @@ export function createRoom({ quality }) {
   // Benda yang menghalangi kamera (pohon, semak, roket, dinding) disembunyikan sementara.
   const update = (time, camera, target) => {
     if (!current) return;
-    current.update?.(time);
+    current.update?.(time, target);
     current.walls?.forEach((wall) => (wall.object.visible = !wall.hidden(camera)));
     if (!current.blockers) return;
     const ax = target.x - camera.x;
@@ -99,5 +108,11 @@ export function createRoom({ quality }) {
     return best;
   };
 
-  return { group, setTheme, update, pick };
+  return {
+    group, setTheme, update, pick,
+    /** Data dunia yang sedang terbuka, untuk tes. */
+    get current() {
+      return current;
+    },
+  };
 }

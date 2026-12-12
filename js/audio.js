@@ -3,7 +3,7 @@
 
 let context = null;
 
-function audio() {
+export function audio() {
   if (!context) {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return null;
@@ -16,7 +16,7 @@ function audio() {
 let master = null;
 let muted = false;
 
-function output(ctx) {
+export function output(ctx) {
   if (!master) {
     master = ctx.createGain();
     master.gain.value = muted ? 0 : 1;
@@ -228,6 +228,55 @@ export const sounds = {
       }
     };
   },
+  /** Satu dentang lonceng. */
+  bell(pitch = 0) {
+    tone({ type: 'sine', from: note(pitch + 12), to: note(pitch + 12), duration: 1.1, gain: 0.16 });
+    tone({ type: 'sine', from: note(pitch + 24) * 1.19, to: note(pitch + 24) * 1.19, duration: 0.5, gain: 0.04 });
+    tone({ type: 'triangle', from: note(pitch + 31), to: note(pitch + 31), duration: 0.25, gain: 0.03 });
+  },
+  sleighBells(seconds = 1.2) {
+    for (let i = 0; i * 0.17 < seconds; i++) {
+      noiseBurst({ start: i * 0.17, duration: 0.09, gain: i % 2 ? 0.05 : 0.09, frequency: 7800 });
+      tone({ type: 'sine', from: 4200, to: 4150, start: i * 0.17, duration: 0.07, gain: i % 2 ? 0.008 : 0.016 });
+    }
+  },
+  hoho() {
+    [0, 0.34, 0.68].forEach((start, i) => {
+      tone({ type: 'sawtooth', from: 178 - i * 12, to: 118 - i * 8, start, duration: 0.26, gain: 0.3, filter: 480, filterQ: 1.4 });
+      noiseBurst({ start, duration: 0.07, gain: 0.05, frequency: 900 });
+    });
+  },
+  toot() {
+    [0, 0.32].forEach((start, i) => [587, 740, 880].forEach((from) => tone({ type: 'triangle', from, to: from * 0.98, start, duration: i ? 0.5 : 0.22, gain: 0.07 })));
+  },
+  gift() {
+    noiseBurst({ duration: 0.12, gain: 0.1, frequency: 3600 });
+    [0, 4, 7, 12, 16].forEach((pitch, i) => tone({ type: 'triangle', from: note(pitch + 12), to: note(pitch + 12), start: 0.1 + i * 0.07, duration: 0.3, gain: 0.08 }));
+  },
+  hammer() {
+    [0, 0.2, 0.4].forEach((start) => {
+      noiseBurst({ start, duration: 0.05, gain: 0.2, frequency: 1500 });
+      tone({ type: 'sine', from: 420, to: 260, start, duration: 0.07, gain: 0.12 });
+    });
+  },
+  drum() {
+    [0, 0.14, 0.28, 0.42, 0.49, 0.56].forEach((start) => {
+      noiseBurst({ start, duration: 0.07, gain: 0.16, frequency: 2100 });
+      tone({ type: 'sine', from: 210, to: 130, start, duration: 0.08, gain: 0.12 });
+    });
+  },
+  creak() {
+    tone({ type: 'sawtooth', from: 190, to: 330, duration: 0.45, gain: 0.05, filter: 900, filterQ: 6 });
+    noiseBurst({ start: 0.5, duration: 0.06, gain: 0.12, frequency: 600 });
+  },
+  crackle() {
+    for (let i = 0; i < 12; i++) noiseBurst({ start: Math.random() * 1.1, duration: 0.02 + Math.random() * 0.03, gain: 0.08 + Math.random() * 0.1, frequency: 1400 + Math.random() * 2600 });
+  },
+  slurp() {
+    tone({ type: 'sawtooth', from: 240, to: 900, duration: 0.42, gain: 0.05, filter: 1500, filterQ: 5 });
+    noiseBurst({ duration: 0.4, gain: 0.06, frequency: 3200 });
+    tone({ type: 'sine', from: 620, to: 440, start: 0.62, duration: 0.3, gain: 0.07 });
+  },
   hello() {
     tone({ type: 'triangle', from: 480, to: 660, duration: 0.14, gain: 0.1 });
     tone({ type: 'triangle', from: 660, to: 820, start: 0.13, duration: 0.18, gain: 0.09 });
@@ -361,53 +410,4 @@ export function createVoiceRepeater({ onStatus, onMouth }) {
 export function setMuted(value) {
   muted = value;
   if (master) master.gain.value = value ? 0 : 1;
-}
-
-/** Musik latar lembut: petikan kotak musik yang berulang. */
-export function createMusic() {
-  const chords = [
-    [0, 4, 7, 12],
-    [-3, 0, 4, 9],
-    [-7, -3, 0, 5],
-    [-5, -1, 2, 7],
-  ];
-  const melody = [16, 14, 12, 14, 16, 19, 16, 14, 12, 9, 12, 14, 12, 7, 9, 12];
-  const stepTime = 0.46;
-  let timer = 0;
-  let step = 0;
-  let nextAt = 0;
-  let wanted = false;
-  let paused = false;
-
-  const pluck = (pitch, at, gain, length = 0.9) => tone({ type: 'sine', from: note(pitch), to: note(pitch), start: at, duration: length, gain });
-
-  function schedule() {
-    const ctx = audio();
-    if (!ctx) return;
-    if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.1;
-    while (nextAt < ctx.currentTime + 0.6) {
-      const at = nextAt - ctx.currentTime;
-      const chord = chords[Math.floor(step / 4) % chords.length];
-      pluck(chord[step % 4] - 12, at, 0.032, 1.1);
-      if (step % 2 === 0) pluck(melody[(step / 2) % melody.length], at, 0.03, 0.8);
-      step += 1;
-      nextAt += stepTime;
-    }
-  }
-
-  const sync = () => {
-    clearInterval(timer);
-    timer = wanted && !paused ? setInterval(schedule, 200) : 0;
-    if (timer) schedule();
-  };
-  return {
-    set(value) {
-      wanted = value;
-      sync();
-    },
-    pause(value) {
-      paused = value;
-      sync();
-    },
-  };
 }

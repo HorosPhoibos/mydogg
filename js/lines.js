@@ -9,4 +9,14 @@ export const LINES = {
   bapak: ['Kuenya buat nanti ya', 'Ayo jalan-jalan', 'Siapa gigit sandal Bapak?', 'Yang nurut dapat kue', 'Pelan-pelan, jangan lari'],
 };
 
+/** Obrolan warga dunia acara. */
+Object.assign(LINES, {
+  santa: ['Ho ho ho!', 'Siapa yang sudah jadi anjing baik?', 'Kuenya enak, boleh minta lagi?', 'Malam ini kita terbang jauh', 'Kadonya sudah kubungkus semua'],
+  elfHijau: ['Tok tok tok, hampir jadi', 'Catnya jangan disentuh dulu', 'Santa, mainannya siap!'],
+  elfMerah: ['Pita merah atau pita emas ya?', 'Satu kado lagi!', 'Dengar, loncengnya bunyi'],
+  rudolf: ['Hidungku terang, kan?', 'Ada wortel?', 'Aku yang paling depan lho'],
+  snowman: ['Jangan dekat-dekat api ya', 'Hari ini dinginnya pas', 'Topiku keren, kan?'],
+  gingerman: ['Kejar aku!', 'Lari, lari, lari!'],
+});
+
 export const pick = (list) => list[Math.floor(Math.random() * list.length)];

@@ -209,6 +209,88 @@ export function knitWall({ length, height, paint, quality }) {
   return group;
 }
 
+function addDoorSign(group, label) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#135f58';
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.strokeStyle = '#f5c518';
+  ctx.setLineDash([9, 6]);
+  ctx.lineWidth = 3;
+  ctx.strokeRect(6, 6, 244, 52);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const write = () => {
+    ctx.fillStyle = '#f8f0dd';
+    ctx.font = "34px Caprasimo, Georgia, serif";
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 128, 34);
+    texture.needsUpdate = true;
+  };
+  // Huruf hiasnya dimuat dulu, supaya papan tidak memakai huruf cadangan.
+  (document.fonts?.load("34px Caprasimo") ?? Promise.resolve()).then(write, write);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.21, 0.04), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9 }));
+  sign.position.set(0, 1.92, 0.03);
+  group.add(sign);
+}
+
+/**
+ * Pintu rajut dengan papan nama dan karangan bunga. Menghadap +z, alas di titik asal.
+ * userData.open(tasks) membuka daun pintu lalu menutupnya lagi.
+ */
+export function buildDoor(label, { leafColor = 0xb8322c, wreath = true } = {}) {
+  const group = new THREE.Group();
+  const cream = () => 0xf6efe0;
+  const bar = (points) => plush(group, new Loft(points.map((p) => ({ p, rx: 0.07 })), { side: [0, 0, 1], capStart: 0.4, capEnd: 0.4 }), cream, { w: 0.05, h: 0.042, depth: 0.028 });
+  bar([[-0.5, 0, 0], [-0.5, 0.85, 0], [-0.5, 1.72, 0]]);
+  bar([[0.5, 0, 0], [0.5, 0.85, 0], [0.5, 1.72, 0]]);
+  bar([[-0.56, 1.72, 0], [0, 1.72, 0], [0.56, 1.72, 0]]);
+  const beyond = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 1.7), new THREE.MeshBasicMaterial({ color: 0xffe7ae, toneMapped: false }));
+  beyond.position.set(0, 0.86, -0.035);
+  group.add(beyond);
+
+  const leaf = new THREE.Group();
+  leaf.position.set(-0.44, 0.03, 0.02);
+  group.add(leaf);
+  plush(leaf, new Loft([0, 0.8, 1.6].map((y) => ({ p: [0.44, y, 0], rx: 0.43, ry: 0.035 })), { side: [1, 0, 0], square: 7, capStart: 0.03, capEnd: 0.03 }),
+    ({ p }) => {
+      const x = Math.abs(p.x - 0.44);
+      const panel = x > 0.27 && x < 0.32 || (x < 0.32 && [0.16, 0.7, 0.86, 1.46].some((y) => Math.abs(p.y - y) < 0.028));
+      return panel ? new THREE.Color(leafColor).multiplyScalar(0.7).getHex() : leafColor;
+    }, { w: 0.05, h: 0.042, depth: 0.028, coreRows: 30 });
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 10), new THREE.MeshPhysicalMaterial({ color: 0xf0b92a, metalness: 0.8, roughness: 0.3 }));
+  knob.position.set(0.78, 0.8, 0.07);
+  leaf.add(knob);
+  if (wreath) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const r = i % 3 === 0 ? 0.04 : 0.058;
+      leaf.add(placed(knitBall(r, { color: i % 3 === 0 ? 0xf5c518 : i % 2 ? 0x2f8a4a : 0x3fa35c, w: 0.026, h: 0.022, depth: 0.018, quality: 'low' }), 0.44 + Math.cos(a) * 0.17, 1.18 + Math.sin(a) * 0.17, 0.07));
+    }
+  }
+
+  // Papan nama di atas pintu
+  if (label) addDoorSign(group, label);
+
+  group.userData.open = (tasks) => {
+    if (group.userData.opening) return;
+    group.userData.opening = true;
+    let t = 0;
+    tasks.add((dt) => {
+      t += dt;
+      const u = Math.min(1, t / 0.5) * (1 - Math.max(0, Math.min(1, (t - 1.6) / 0.5)));
+      leaf.rotation.y = -1.75 * u * u * (3 - 2 * u);
+      if (t < 2.1) return false;
+      group.userData.opening = false;
+      return true;
+    });
+  };
+  return group;
+}
+
 /** Daftar animasi kecil. Tiap tugas mengembalikan true saat selesai. */
 export function createTasks() {
   const list = [];

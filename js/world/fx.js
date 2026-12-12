@@ -90,6 +90,17 @@ export function createFx(scene) {
     speed: 0.5 + Math.random() * 0.7,
   }));
 
+  // Salju yang turun di sekitar kamera
+  const FLAKES = 420;
+  const snow = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), FLAKES);
+  snow.frustumCulled = false;
+  snow.visible = false;
+  scene.add(snow);
+  const flakes = Array.from({ length: FLAKES }, () => ({
+    x: Math.random() * 14, y: Math.random() * 6, z: Math.random() * 12, phase: Math.random() * 6.28, speed: 0.35 + Math.random() * 0.45, size: 0.006 + Math.random() * 0.009,
+  }));
+  const wrap = (value, size) => ((value % size) + size) % size;
+
   // Taman: kupu-kupu dan awan, dibuat saat pertama dibuka.
   let garden = null;
   function buildGarden() {
@@ -155,6 +166,7 @@ export function createFx(scene) {
   return {
     setTheme(id) {
       fireflies.visible = id === 'night';
+      snow.visible = id === 'natal';
       if (id === 'garden' && !garden) garden = buildGarden();
       if (garden) garden.group.visible = id === 'garden';
     },
@@ -190,6 +202,20 @@ export function createFx(scene) {
           fireflies.setMatrixAt(i, m);
         });
         fireflies.instanceMatrix.needsUpdate = true;
+      }
+      if (snow.visible) {
+        flakes.forEach((flake, i) => {
+          flake.y = wrap(flake.y - flake.speed * dt, 6);
+          // Kotak salju mengikuti pusat pandang, tapi tiap butir tetap diam terhadap tanah.
+          p.set(
+            center.x - 7 + wrap(flake.x + Math.sin(time * 0.6 + flake.phase) * 0.3 - center.x, 14),
+            flake.y,
+            center.z - 6 + wrap(flake.z + Math.cos(time * 0.5 + flake.phase) * 0.3 - center.z, 12),
+          );
+          m.compose(p, q.identity(), s.setScalar(flake.size));
+          snow.setMatrixAt(i, m);
+        });
+        snow.instanceMatrix.needsUpdate = true;
       }
       if (garden?.group.visible) {
         garden.butterflies.forEach(({ butterfly, phase, range, dx, dz }) => {

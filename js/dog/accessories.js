@@ -9,7 +9,10 @@ export const HEADWEAR = [
   { id: 'cap', label: 'Topi bisbol' },
   { id: 'straw', label: 'Topi jerami' },
   { id: 'party', label: 'Topi pesta' },
-  { id: 'santa', label: 'Topi santa' },
+  { id: 'santa', label: 'Topi Santa' },
+  { id: 'antlers', label: 'Tanduk rusa' },
+  { id: 'elf', label: 'Topi elf' },
+  { id: 'tree', label: 'Pohon Natal' },
   { id: 'crown', label: 'Mahkota' },
   { id: 'flower', label: 'Bunga' },
   { id: 'bow', label: 'Pita' },
@@ -131,6 +134,71 @@ export function buildHat(id, parent, { hx, hy, hz, quality, fit = 1 }) {
     const pom = knitBall(0.04, { stitch: 'curl', color: 0xf8f4ea, w: 0.026, h: 0.022, depth: 0.024, scatter: true, quality: q });
     pom.position.set(hx * 0.6, 0.075, -0.1);
     group.add(pom);
+  } else if (id === 'elf') {
+    group.position.set(0, hy * 0.56 * fit, -hz * 0.08);
+    group.rotation.x = -0.14;
+    piece(group, new Loft(
+      [
+        { p: [0, 0.02, 0], rx: r * 0.98 },
+        { p: [0, 0.12, -0.01], rx: r * 0.6 },
+        { p: [0, 0.22, -0.04], rx: r * 0.24 },
+        { p: [0, 0.27, -0.1], rx: r * 0.07 },
+      ],
+      { capStart: 0, capEnd: 0.8, side: [1, 0, 0] },
+    ), ({ row }) => (Math.floor(row / 3) % 2 ? 0x2f8a4a : 0x3fa35c), q);
+    piece(group, new Loft(
+      [
+        { p: [0, -0.01, 0], rx: r * 1.04 },
+        { p: [0, 0.014, 0], rx: r * 1.08 },
+        { p: [0, 0.036, 0], rx: r * 1.0 },
+      ],
+      { capStart: 0, capEnd: 0, side: [1, 0, 0] },
+    ), ({ col }) => (col % 4 < 2 ? 0xd9352c : 0xf8f4ea), q, { w: 0.026, h: 0.018, depth: 0.016 });
+    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 12), new THREE.MeshPhysicalMaterial({ color: 0xf0b92a, roughness: 0.25, metalness: 0.8 }));
+    bell.position.set(0, 0.265, -0.13);
+    group.add(bell);
+  } else if (id === 'antlers') {
+    group.position.set(0, hy * 0.78 * fit, -hz * 0.05);
+    const brown = ({ row }) => (row % 5 === 0 ? 0x8a5a30 : 0x74481f);
+    const branch = (from, to, thick) => piece(group, new Loft(
+      [
+        { p: from, rx: thick },
+        { p: from.map((v, i) => (v + to[i]) / 2), rx: thick * 0.95 },
+        { p: to, rx: thick * 0.75 },
+      ],
+      { capStart: 0.4, capEnd: 1, side: [0, 0, 1] },
+    ), brown, q, { w: 0.02, h: 0.018, depth: 0.012 });
+    [-1, 1].forEach((sign) => {
+      const x = hx * 0.36;
+      branch([sign * x, -0.02, 0], [sign * (x + 0.05), 0.1, -0.01], 0.017);
+      branch([sign * (x + 0.05), 0.1, -0.01], [sign * (x + 0.04), 0.2, -0.02], 0.014);
+      branch([sign * (x + 0.035), 0.07, 0], [sign * (x + 0.12), 0.13, 0.02], 0.012);
+      branch([sign * (x + 0.05), 0.14, -0.01], [sign * (x + 0.11), 0.2, -0.01], 0.01);
+    });
+    const berry = knitBall(0.02, { color: 0xd9352c, w: 0.014, h: 0.012, depth: 0.01, quality: q });
+    berry.position.set(0, 0.016, hz * 0.26);
+    group.add(berry);
+    [-1, 1].forEach((sign) => {
+      const leaf = knitBall(0.03, { color: 0x2f8a4a, w: 0.016, h: 0.014, depth: 0.012, quality: q, ry: 0.016 });
+      leaf.position.set(sign * 0.04, 0.012, hz * 0.22);
+      leaf.rotation.z = sign * -0.3;
+      group.add(leaf);
+    });
+  } else if (id === 'tree') {
+    group.position.set(0, hy * 0.8 * fit, -hz * 0.04);
+    [[0, 0.1, 0.075], [0.06, 0.078, 0.07], [0.12, 0.054, 0.07]].forEach(([y, rx, h]) => {
+      piece(group, new Loft(
+        [
+          { p: [0, y, 0], rx },
+          { p: [0, y + h * 0.5, 0], rx: rx * 0.6 },
+          { p: [0, y + h, 0], rx: rx * 0.16 },
+        ],
+        { capStart: 0.1, capEnd: 0.8, side: [1, 0, 0] },
+      ), ({ row, col }) => (row % 4 === 1 && col % 4 === 0 ? [0xd9352c, 0xf5c518, 0xf8f4ea][(row + col) % 3] : 0x2f7d46), q, { w: 0.022, h: 0.018, depth: 0.018 });
+    });
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.026), new THREE.MeshStandardMaterial({ color: 0xf5c518, emissive: 0xd99a10, emissiveIntensity: 0.7 }));
+    star.position.y = 0.21;
+    group.add(star);
   } else if (id === 'crown') {
     group.position.set(0, hy * 0.8 * fit, -hz * 0.02);
     const R = r * 0.64;

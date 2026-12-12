@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import { Dog } from './dog.js';
-import { BREEDS, PHOTO_LOOKS } from './breeds.js';
+import { BREEDS, PHOTO_LOOKS, EVENT_LOOKS } from './breeds.js';
 import { Person, PEOPLE } from '../people/people.js';
 import { THEMES } from '../world/room.js';
 
@@ -114,6 +114,15 @@ export class Squad {
   }
 
   applyLook(key) {
+    if (EVENT_LOOKS[key]) {
+      this.actors.forEach((actor) => actor.wardrobe.apply(EVENT_LOOKS[key][actor.id]));
+      return;
+    }
+    if (key === 'harian') {
+      this.dogs.forEach((dog) => dog.wardrobe.apply(PHOTO_LOOKS.foto2[dog.id]));
+      this.people.forEach((person) => person.wardrobe.apply({ outfit: person.everyday }));
+      return;
+    }
     const look = PHOTO_LOOKS[key];
     this.dogs.forEach((dog) => dog.wardrobe.apply(look[dog.id]));
   }

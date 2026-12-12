@@ -19,6 +19,10 @@ export const OUTFITS = [
   { id: 'batik', label: 'Batik' },
   { id: 'merahPutih', label: 'Merah putih' },
   { id: 'raincoat', label: 'Jas hujan' },
+  { id: 'natal', label: 'Sweter Natal' },
+  { id: 'santaSuit', label: 'Baju Santa' },
+  { id: 'elf', label: 'Baju elf' },
+  { id: 'gingerbread', label: 'Kue jahe' },
 ];
 
 export const NECKWEAR = [
@@ -31,6 +35,7 @@ export const NECKWEAR = [
   { id: 'pearl', label: 'Kalung mutiara' },
   { id: 'gold', label: 'Rantai emas' },
   { id: 'tag', label: 'Kalung tulang' },
+  { id: 'jingle', label: 'Kerincing Natal' },
 ];
 
 export const BACKWEAR = [
@@ -38,6 +43,7 @@ export const BACKWEAR = [
   { id: 'cape', label: 'Jubah merah' },
   { id: 'wings', label: 'Sayap' },
   { id: 'pack', label: 'Tas ransel' },
+  { id: 'gift', label: 'Kado' },
 ];
 
 export { HEADWEAR, EYEWEAR };
@@ -57,6 +63,18 @@ const batikPaint = ({ row, col }) => {
   return (row + col * 2) % 9 === 0 ? 0xf1e0ba : 0x5c3218;
 };
 
+/** Sweter Natal: pohon kecil dan kepingan salju berselang-seling. */
+export const fairIsle = ({ row, col }) => {
+  const r = row % 10;
+  if (r === 0) return col % 2 ? 0xf6f2e8 : 0x2f7d46;
+  if (r === 5) return col % 4 < 2 ? 0xf5c518 : null;
+  const c = col % 8;
+  if (r === 2 && Math.abs(c - 4) < 2) return 0xf6f2e8;
+  if (r === 3 && c === 4) return 0xf6f2e8;
+  if (r === 7 && c % 4 === 0) return 0xf6f2e8;
+  return null;
+};
+
 const SWEATER_STYLES = {
   jersey: { main: 0x1a8a44, trim: 0xd9352c, hem: 0xf4f0e4, crest: 0xd9352c },
   tee: { main: 0xd92a35, trim: 0xf6efe0, hem: 0xb31e2a },
@@ -69,6 +87,10 @@ const SWEATER_STYLES = {
   tuxedo: { main: 0x1b1a20, trim: 0x1b1a20, hem: 0x101014, paint: ({ n }) => (n.y < -0.35 ? 0xf6f2e8 : null) },
   batik: { main: 0x5c3218, trim: 0xe0b56a, hem: 0xe0b56a, paint: batikPaint },
   merahPutih: { main: 0xd92a35, trim: 0xf6f2e8, hem: 0xf6f2e8, paint: ({ n }) => (n.y < 0.02 ? 0xf6f2e8 : null) },
+  natal: { main: 0xb8232f, trim: 0x2f7d46, hem: 0x2f7d46, paint: fairIsle },
+  santaSuit: { main: 0xc8232c, trim: 0xf8f4ea, hem: 0xf8f4ea, ruffle: 0xf8f4ea },
+  elf: { main: 0x2f8a4a, trim: 0xd9352c, hem: 0xd9352c, ruffle: 0xd9352c, paint: ({ col, n }) => (n.y > 0.8 && col % 6 === 0 ? 0xf5c518 : null) },
+  gingerbread: { main: 0xa8652f, trim: 0xf8f4ea, hem: 0xf8f4ea, paint: ({ row, col }) => (row % 6 === 0 && col % 3 !== 0 ? 0xf8f4ea : null) },
   raincoat: { main: 0xf7d21c, trim: 0x2c6e8f, hem: 0x2c6e8f, hood: 0xf7d21c, paint: ({ col, n }) => (n.y > 0.85 && col % 7 === 0 ? 0xe2bc10 : null) },
 };
 
@@ -351,6 +373,12 @@ export class Wardrobe {
         medal.position.copy(ring(collarAt)).add(new THREE.Vector3(0, -0.05, 0.01));
         group.add(medal);
       }
+    } else if (id === 'jingle') {
+      this.#piece(group, this.#ringLoft(collarAt, maneExtra, 0.022), ({ row }) => (row % 4 < 2 ? 0xc8232c : 0x2f8a4a), { w: 0.024, h: 0.016, depth: 0.018 });
+      const gold = new THREE.MeshPhysicalMaterial({ color: 0xf0b92a, roughness: 0.25, metalness: 0.8 });
+      const dir = new THREE.Vector3(0, neckTip[1], neckTip[2]).normalize();
+      const center = new THREE.Vector3(0, neckTip[1] * collarAt, neckTip[2] * collarAt);
+      beadRing(group, center, dir, this.breed.size.neckR * 1.02 + this.gap * 0.7 + maneExtra + 0.026, 10, 0.02, gold);
     } else if (id === 'tag') {
       this.#piece(group, this.#ringLoft(collarAt, maneExtra, 0.016), () => 0x7a4a25, { stitch: 'bar', w: 0.024, h: 0.016, depth: 0.016 });
       const material = new THREE.MeshPhysicalMaterial({ color: 0xe8b52c, roughness: 0.3, metalness: 0.7 });
@@ -409,6 +437,23 @@ export class Wardrobe {
           ],
           { capStart: 0.5, capEnd: 1, side: [0, 0.2, 1] },
         ), paint, { stitch: 'v', w: 0.03, h: 0.028, depth: 0.018 });
+      });
+    } else if (id === 'gift') {
+      // Kado berpita yang digendong di punggung.
+      const wrap = ({ p }) => (Math.abs(p.x) < 0.022 || Math.abs(p.z - L * 0.2) < 0.022 ? 0xf5c518 : 0x2f8a4a);
+      this.#piece(group, new Loft(
+        [
+          { p: [0, top + 0.005, L * 0.2], rx: 0.085, ry: 0.085 },
+          { p: [0, top + 0.07, L * 0.2], rx: 0.085, ry: 0.085 },
+          { p: [0, top + 0.135, L * 0.2], rx: 0.085, ry: 0.085 },
+        ],
+        { capStart: 0.1, capEnd: 0.12, side: [1, 0, 0], square: 4 },
+      ), wrap, { w: 0.022, h: 0.019, depth: 0.012 });
+      [-1, 1].forEach((sign) => {
+        const loop = knitBall(0.034, { color: 0xf5c518, w: 0.018, h: 0.016, depth: 0.012, quality: this.quality, ry: 0.022 });
+        loop.position.set(sign * 0.034, top + 0.165, L * 0.2);
+        loop.rotation.z = sign * 0.5;
+        group.add(loop);
       });
     } else if (id === 'pack') {
       const paint = ({ p }) => (p.y > top + 0.056 ? 0xef6a3c : 0x2c6e8f);

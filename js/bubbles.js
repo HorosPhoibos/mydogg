@@ -68,8 +68,17 @@ export function createBubbles(camera, stage) {
     }
   }
 
+  /** Menutup semua gelembung, dipakai saat pindah dunia. */
+  function clear() {
+    bubbles.forEach((bubble) => {
+      bubble.actor = null;
+      bubble.el.classList.remove('is-on');
+    });
+  }
+
   return {
     say,
+    clear,
     update,
     setEnabled(value) {
       enabled = value;

@@ -121,6 +121,17 @@ export function createUI(app) {
     }
     wearOwner = wardrobe;
     wearPane.replaceChildren();
+    if (app.event) {
+      const row = document.createElement('div');
+      row.className = 'chips event-looks';
+      const all = (label, key) => chip(label, () => {
+        app.applyLook(key);
+        syncWardrobe();
+        say(`${label}. Bajunya tetap bisa diganti satu per satu.`);
+      });
+      row.append(all(app.event.lookLabel, app.event.id), all('Semua pakai baju harian', 'harian'));
+      wearPane.append(row);
+    }
     wardrobe.catalog.forEach(({ slot, title, items }, index) => {
       const heading = document.createElement('h3');
       heading.textContent = title;
@@ -376,6 +387,10 @@ export function createUI(app) {
         fn();
         setTimeout(() => fade.classList.remove('is-on'), 120);
       }, 320);
+    },
+    /** Pindah dunia dengan layar menutup sebentar, sama seperti menekan tombolnya. */
+    travel(id) {
+      themeBar.querySelector(`[data-scene="${id}"]`)?.click();
     },
     syncTheme(id) {
       themeBar.querySelectorAll('.seg').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scene === id)));
