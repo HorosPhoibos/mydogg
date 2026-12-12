@@ -402,7 +402,7 @@ export function buildMerdeka() {
       const u = swell(t, 6.5, 1.3);
       const a = t * 1.9 + i * 2.1;
       const [hx, hz, yaw] = [[-0.2, 0.05, 0.5], [0.2, 0.1, -0.5], [0, -0.18, 2.6]][i];
-      dove.position.set(hx + Math.cos(a) * 2.6 * u, 0.22 + u * (2.6 + i * 0.3), hz + Math.sin(a) * 1.3 * u - u * 1.5);
+      dove.position.set(hx + Math.cos(a) * 2.6 * u, 0.22 + u * (1.7 + i * 0.3), hz + Math.sin(a) * 1.3 * u - u * 1.5);
       dove.rotation.y = u > 0.02 ? -a : yaw;
       dove.userData.wings.forEach((wing, w) => (wing.rotation.z = (w ? 1 : -1) * (u > 0.02 ? Math.sin(t * 17 + i) * 0.8 : -1.2)));
     }), () => doves.forEach((dove, i) => (dove.rotation.y = [0.5, -0.5, 2.6][i])));
@@ -479,7 +479,7 @@ export function buildMerdeka() {
 
   // ---------- Warga ----------
   const jali = person('jali', [8.6, -2.6, -0.7]);
-  greet('merdekaRudi', rudi, ['Selamat datang di lomba tujuh belasan!', 'Peserta balap karung, siap di garis', 'Hadiahnya banyak, semangatnya lebih banyak', 'Merdeka!'], { pose: 'cheer', extra: () => after(0.2, () => sprinkle(SOUND[0], 2.2, SOUND[1], PARTY, 14)) });
+  greet('merdekaRudi', rudi, ['Selamat datang di lomba tujuh belasan!', 'Peserta balap karung, siap di garis', 'Hadiahnya banyak, semangatnya lebih banyak', 'Merdeka!'], { extra: () => after(0.2, () => sprinkle(SOUND[0], 2.2, SOUND[1], PARTY, 14)) });
   greet('merdekaYati', yati, ['Es campurnya manis seperti kamu', 'Gorengan baru diangkat', 'Mama, Bapak, mampir dulu']);
   greet('merdekaJali', jali, ['Becaknya saya hias semalam', 'Ban depan dua, belakang satu', 'Antar Mama keliling kampung? Siap!']);
   greet('merdekaUcok', ucok, ['Tanganku di belakang, janji', 'Kerupuknya lari terus', 'Aku latihan dari kemarin']);
