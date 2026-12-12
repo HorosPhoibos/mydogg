@@ -257,6 +257,7 @@ export function coreMesh(loft, { inset = 0.008, paint = () => white, darken = 0.
  * @param {(ctx)=>boolean} [o.mask] false = lewati jahitan
  * @param {boolean} [o.scatter] putar acak (untuk keriting)
  * @param {number} [o.droop] seberapa jauh jahitan menjorok miring dari permukaan
+ * @param {boolean} [o.inside] jahitan menghadap ke dalam, untuk sisi balik kain yang kelihatan (rumbai)
  */
 export function knit(loft, o) {
   const {
@@ -276,6 +277,7 @@ export function knit(loft, o) {
     seed = 11,
     from = 0,
     to = 1,
+    inside = false,
   } = o;
   const rand = seededRandom(seed);
   const { table, length, steps } = loft.meridian();
@@ -320,6 +322,10 @@ export function knit(loft, o) {
 
       loft.surface(s, a, p);
       loft.normalAt(s, a, n, along, around);
+      if (inside) {
+        n.negate();
+        around.negate();
+      }
       const ctx = { s, a, p, n, row, col, rows: rowCount, rand };
       if (mask && !mask(ctx)) continue;
 
