@@ -486,6 +486,7 @@ function buildFloor({ width, depth }, paint, base, fringeColor) {
 function buildPerson(data) {
   const npc = new Person(data, 'low');
   const joints = [npc.body, npc.hips, npc.torso, npc.head, ...npc.arms.flatMap((arm) => [arm.shoulder, arm.elbow]), ...npc.legs.flatMap((leg) => [leg.hip, leg.knee, leg.ankle])];
+  if (!npc.hair.visible) npc.hair.removeFromParent();
   bake(npc.root, joints, { whole: npc.eyes });
   npc.root.traverse((o) => (o.castShadow = o.isMesh && !o.isInstancedMesh && [npc.torso, npc.head].includes(o.parent)));
   return npc;

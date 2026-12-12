@@ -315,6 +315,24 @@ export const sounds = {
   chime() {
     [0, 2, 4, 7, 9].forEach((pitch, i) => tone({ type: 'sine', from: note(pitch + 12), to: note(pitch + 12), start: i * 0.09, duration: 0.5, gain: 0.06 }));
   },
+  /** Bedug: pukulan rendah dan empuk. */
+  bedug(hits = 1) {
+    for (let i = 0; i < hits; i++) {
+      tone({ type: 'sine', from: 110, to: 44, start: i * 0.32, duration: 0.55, gain: 0.4 });
+      noiseBurst({ start: i * 0.32, duration: 0.05, gain: 0.08, frequency: 420 });
+    }
+  },
+  meow() {
+    tone({ type: 'triangle', from: 520, to: 780, duration: 0.18, gain: 0.07 });
+    tone({ type: 'triangle', from: 780, to: 430, start: 0.17, duration: 0.4, gain: 0.07 });
+  },
+  cluck() {
+    [0, 0.14, 0.28].forEach((start, i) => tone({ type: 'triangle', from: i === 2 ? 620 : 420, to: i === 2 ? 900 : 330, start, duration: i === 2 ? 0.22 : 0.07, gain: 0.07 }));
+  },
+  /** Klakson kecil: tin tin. */
+  honk() {
+    [0, 0.2].forEach((start) => [392, 494].forEach((from) => tone({ type: 'square', from, to: from, start, duration: 0.14, gain: 0.03 })));
+  },
   hello() {
     tone({ type: 'triangle', from: 480, to: 660, duration: 0.14, gain: 0.1 });
     tone({ type: 'triangle', from: 660, to: 820, start: 0.13, duration: 0.18, gain: 0.09 });

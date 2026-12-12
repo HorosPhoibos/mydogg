@@ -8,6 +8,7 @@ import { joint, createEye } from '../dog/rig.js';
 import { solveTwoBone, Spring } from '../dog/ik.js';
 import { fairIsle } from '../dog/wardrobe.js';
 import { EVENT_SUITS, EVENT_FOLK, FOLK_SUITS } from './event-wear.js';
+import { PEOPLE_HEADWEAR } from '../dog/event-wear.js';
 import { HEADWEAR, EYEWEAR, piece as pieceYarn, buildHat, buildGlasses, beadRing, buildHelmet } from '../dog/accessories.js';
 
 // Warga dunia acara dirajut lebih kasar supaya ringan. Nilainya hanya berlaku selama satu orang dirajut.
@@ -317,6 +318,23 @@ const POSES = {
       o.re = 0.85;
       o.y += Math.abs(Math.sin(t * 3.5)) * 0.008;
       o.hp = 0.08;
+    },
+  },
+  // Salaman: kedua tangan ditangkupkan di dada sambil sedikit membungkuk.
+  salam: {
+    duration: 3,
+    fn(o, m, t) {
+      base(o, m, t);
+      const up = smooth(0, 0.35, t) * (1 - smooth(2.6, 3, t));
+      const bow = smooth(0.4, 0.9, t) * (1 - smooth(1.7, 2.3, t));
+      o.lf = 0.04 + 0.68 * up;
+      o.rf = 0.04 + 0.68 * up;
+      o.la = 0.14 - 0.34 * up;
+      o.ra = 0.14 - 0.34 * up;
+      o.le = 0.16 + 1.35 * up;
+      o.re = 0.16 + 1.35 * up;
+      o.lean = 0.16 * bow;
+      o.hp = -0.22 * bow;
     },
   },
   umbrella: {
@@ -894,7 +912,7 @@ class PersonWardrobe {
     this.catalog = [
       { slot: 'outfit', title: 'Baju', items: this.outfits },
       { slot: 'neck', title: 'Leher', items: NECK_ITEMS },
-      { slot: 'head', title: 'Kepala', items: HEADWEAR },
+      { slot: 'head', title: 'Kepala', items: [...HEADWEAR, ...PEOPLE_HEADWEAR] },
       { slot: 'face', title: 'Kacamata', items: EYEWEAR },
     ];
     this.state = { outfit: 'none', neck: 'none', head: 'none', face: 'none' };
@@ -910,6 +928,8 @@ class PersonWardrobe {
     if (previous !== 'none') this.#get(slot, previous).forEach((g) => (g.visible = false));
     this.state[slot] = id;
     if (id !== 'none') this.#get(slot, id).forEach((g) => (g.visible = true));
+    // Kerudung menutup seluruh rambut.
+    if (slot === 'head') this.person.hair.visible = id !== 'kerudung';
   }
 
   #get(slot, id) {
