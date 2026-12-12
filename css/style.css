@@ -1179,6 +1179,19 @@ p {
   background: rgba(20, 28, 72, 0.72);
 }
 
+/* Di Rumah tombolnya sering jatuh di atas dinding krem atau pintu. */
+[data-theme='room'] .segments,
+[data-theme='room'] .seg-solo:not(.seg-hot) {
+  background: rgba(11, 74, 70, 0.72);
+}
+
+/* Ponsel yang dimiringkan: pesan naik ke atas supaya tidak menutupi wajah. */
+@media (max-height: 460px) {
+  .toast {
+    top: 64px;
+  }
+}
+
 /* Di taman tulisannya gelap, jadi alasnya terang supaya terbaca di depan pohon. */
 [data-theme='garden'] .segments,
 [data-theme='garden'] .seg-solo:not(.seg-hot) {
