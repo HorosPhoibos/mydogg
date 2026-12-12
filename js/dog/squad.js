@@ -241,6 +241,14 @@ export class Squad {
     return 'ok';
   }
 
+  /** Kembali santai di tempatnya sekarang. Yang baru mendarat di sofa menghadap ke depan dulu. */
+  #settle(actor, hold) {
+    const { seat } = actor.brain;
+    const pose = seat && !actor.isDog ? 'sofa' : actor.idlePose;
+    if (seat) this.#turnTo(actor, seat.yaw, () => this.#rest(actor, pose, hold));
+    else this.#rest(actor, pose, hold);
+  }
+
   #seatNow(actor, seat) {
     const b = actor.brain;
     seat.occupant = actor;
@@ -613,7 +621,7 @@ export class Squad {
       actor.lookOverride = null;
       if (b.mode === MODE.HOP) {
         // Biarkan mendarat dulu, lalu bebas seperti yang lain.
-        b.then = () => this.#rest(actor, actor.idlePose, 1 + Math.random() * 3);
+        b.queued = () => this.#settle(actor, 1 + Math.random() * 3);
         return;
       }
       this.#interrupt(actor);
@@ -954,7 +962,7 @@ export class Squad {
       focus.lookOverride = null;
       // Kalau ditinggal sebelum selesai berbalik atau mendarat, jangan sampai duduk selamanya.
       b.queued = null;
-      if (b.mode === MODE.HOP) b.then = () => this.#rest(focus, focus.idlePose, 3);
+      if (b.mode === MODE.HOP) b.queued = () => this.#settle(focus, 3);
       else {
         if (b.mode === MODE.TURN) this.#interrupt(focus);
         if (focus.poseName === 'walk') focus.setPose(focus.idlePose);
@@ -1023,7 +1031,7 @@ export class Squad {
     this.people.forEach((person) => {
       const b = person.brain;
       if (b.mode !== MODE.REST || b.seat || b.manual || person === this.focus || Math.random() < 0.35) return;
-      this.#rest(person, oneOf(['clap', 'laugh', 'thumbs']), 3.2);
+      this.#rest(person, oneOf(['clap', 'clap', 'wave', 'thumbs']), 3.2);
       b.next = () => this.#rest(person, person.idlePose, 5 + Math.random() * 4);
     });
   }
@@ -1167,6 +1175,9 @@ export class Squad {
         blocked = !brain.arrive && left < actor.radius + 0.45 && brain.checkLeft - left < 0.04;
         brain.checkLeft = left;
         brain.checkTimer = 0.5;
+        // Berputar-putar tanpa pernah lebih dekat, misalnya terjepit di antara dua benda: sudah cukup.
+        if (left < brain.bestLeft - 0.08) Object.assign(brain, { bestLeft: left, stalled: 0 });
+        else if ((brain.stalled += 0.5) > 3.5) blocked = true;
       }
       if (arrived || blocked || brain.timer <= 0) {
         actor.speed = 0;
@@ -1431,7 +1442,8 @@ export class Squad {
     b.mode = MODE.GO;
     b.timer = Math.hypot(x - actor.position.x, z - actor.position.z) / speed * 2 + 4;
     b.checkTimer = 0.5;
-    b.checkLeft = Infinity;
+    b.checkLeft = b.bestLeft = Infinity;
+    b.stalled = 0;
     actor.setPose('walk');
   }
 
@@ -1462,7 +1474,7 @@ export class Squad {
       const pz = center ? center.z + (Math.random() * 2 - 1) * 3.5 : (Math.random() * 2 - 1) * walkZ;
       if (Math.abs(px) > walkX || Math.abs(pz) > walkZ) continue;
       const clearOfOthers = others.every((d) => dist2(d.position, px, pz) > 0.6);
-      const clearOfProps = this.obstacles.every((o) => (o.x - px) ** 2 + (o.z - pz) ** 2 > (o.r + 0.3) ** 2);
+      const clearOfProps = this.obstacles.every((o) => (o.x - px) ** 2 + (o.z - pz) ** 2 > (o.r + actor.radius + 0.18) ** 2);
       const farEnough = dist2(actor.position, px, pz) > (roomy ? 2 : 0.5);
       if (clearOfOthers && clearOfProps && farEnough) {
         x = px;
@@ -1524,7 +1536,8 @@ export class Squad {
       const d = Math.hypot(ox, oz);
       const range = o.r + actor.radius + 0.14;
       if (d < range && d > 1e-3) {
-        const push = ((range - d) / range) * 2.2;
+        // Makin dekat tujuan makin lemah, supaya titik di samping benda tetap bisa dicapai.
+        const push = ((range - d) / range) * 2.2 * Math.min(1, distance / 0.7);
         dx += (ox / d) * push;
         dz += (oz / d) * push;
         // Benda tepat di depan: berbelok menyusuri sisinya, jangan hanya mundur maju di tempat.
@@ -1583,8 +1596,11 @@ export class Squad {
         solve(other.position.x, other.position.z, minimum);
       }
     }
-    for (const o of this.obstacles) {
-      if (!(o.sofa && actor.brain.toSofa)) solve(o.x, o.z, o.r + actor.radius * 0.7);
+    // Dua kali, karena dorongan dari satu benda bisa masuk ke benda di sebelahnya.
+    for (let pass = 0; pass < 2; pass++) {
+      for (const o of this.obstacles) {
+        if (!(o.sofa && actor.brain.toSofa)) solve(o.x, o.z, o.r + actor.radius * 0.7);
+      }
     }
   }
 }

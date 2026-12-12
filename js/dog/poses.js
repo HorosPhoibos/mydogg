@@ -355,8 +355,8 @@ function poseSniff(o, m, t) {
   const down = smooth(0, 0.6, t) * (1 - smooth(3, 3.6, t));
   o.y -= down * m.hind * 0.04;
   o.pitch = levelPitch(m, o.y, m.fore * (0.95 - 0.16 * down) + m.pawH);
-  o.neck = -0.95 * down;
-  o.look = 0.05 - 0.8 * down;
+  o.neck = -1.12 * down;
+  o.look = 0.05 - 0.92 * down;
   o.headYaw = Math.sin(t * 2.1) * 0.3 * down;
   o.bend = Math.sin(t * 2.1 - 0.5) * 0.07 * down;
   o.jaw = 0.22 * (1 - down) + 0.04 * down;
@@ -415,13 +415,15 @@ function poseStretch(o, m, t) {
 // Menggaruk belakang telinga dengan kaki belakang sambil duduk.
 function poseScratch(o, m, t) {
   poseSit(o, m, t);
-  const up = smooth(0, 0.45, t) * (1 - smooth(2.2, 2.7, t));
+  const up = smooth(0.15, 0.55, t) * (1 - smooth(2.2, 2.7, t));
   const beat = Math.sin(t * 24) * smooth(0.4, 0.6, t) * (1 - smooth(2, 2.25, t));
-  const shoulder = shoulderAt(o, m);
   const hind = o.hr;
-  const toX = m.hipX + m.hind * 0.42;
-  const toY = o.y + m.hind * 0.16 + beat * 0.018;
-  const toZ = Math.min(shoulder.z - 0.02, -m.L / 2 + o.z + m.hind * 0.72) + beat * 0.012;
+  const toX = m.hipX + m.hind * 0.34;
+  // Dihitung menurut miring badan: kaki hampir lurus ke depan, supaya telapaknya keluar di samping bulu.
+  const along = m.hind * (0.84 + beat * 0.05);
+  const below = m.hipDrop + m.hind * (0.16 - beat * 0.2);
+  const toY = o.y + Math.sin(o.pitch) * along - Math.cos(o.pitch) * below;
+  const toZ = -m.L / 2 + o.z + Math.cos(o.pitch) * along + Math.sin(o.pitch) * below;
   set(hind, hind[0] + (toX - hind[0]) * up, (toY - m.pawH) * up, hind[2] + (toZ - hind[2]) * up);
   o.sway = -0.02 * up;
   o.roll = 0.1 * up;
