@@ -1101,7 +1101,7 @@ p {
   }
 
   .dog-tab span {
-    padding: 1px 6px 2px;
+    padding: 1px 4px 2px;
   }
 
   .dog-tab img {
@@ -1177,6 +1177,20 @@ p {
 [data-theme='natal'] .segments,
 [data-theme='natal'] .seg-solo:not(.seg-hot) {
   background: rgba(20, 28, 72, 0.72);
+}
+
+/* Di taman tulisannya gelap, jadi alasnya terang supaya terbaca di depan pohon. */
+[data-theme='garden'] .segments,
+[data-theme='garden'] .seg-solo:not(.seg-hot) {
+  background: rgba(233, 246, 240, 0.72);
+}
+
+/* Saat gelap atau hujan tulisannya terang lagi. */
+[data-theme='garden'][data-game='disco'] .segments,
+[data-theme='garden'][data-weather='rain'] .segments,
+[data-theme='garden'][data-game='disco'] .seg-solo:not(.seg-hot),
+[data-theme='garden'][data-weather='rain'] .seg-solo:not(.seg-hot) {
+  background: rgba(0, 0, 0, 0.35);
 }
 
 .event-looks {
