@@ -170,7 +170,8 @@ export function createMusic() {
     soft.connect(wet);
     wet.connect(delay);
     wet.connect(output(ctx));
-    return gain;
+    // Gema berputar ke dirinya sendiri, jadi harus diputus satu per satu agar tidak menumpuk tiap ganti dunia.
+    return { input: gain, close: () => [gain, delay, soft, wet].forEach((node) => node.disconnect()) };
   }
 
   function voice(ctx, { pitch, at, length, gain, type = 'sine', attack = 0.006, release = null, vibrato = 0 }) {
@@ -193,7 +194,7 @@ export function createMusic() {
       lfo.stop(at + length + 0.05);
     }
     osc.connect(amp);
-    amp.connect(bus);
+    amp.connect(bus.input);
     osc.start(at);
     osc.stop(at + length + 0.05);
   }
@@ -212,7 +213,7 @@ export function createMusic() {
     amp.gain.value = gain;
     source.connect(high);
     high.connect(amp);
-    amp.connect(bus);
+    amp.connect(bus.input);
     source.start(at);
   }
 
@@ -294,8 +295,8 @@ export function createMusic() {
     if (bus) {
       const old = bus;
       const ctx = audio();
-      old.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.18);
-      setTimeout(() => old.disconnect(), 1500);
+      old.input.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.18);
+      setTimeout(old.close, 1500);
       bus = null;
     }
     if (playing) {

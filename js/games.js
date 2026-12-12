@@ -73,9 +73,11 @@ export function createGames(env) {
     key.intensity *= factor;
     rim.intensity *= factor;
     scene.environmentIntensity *= factor;
-    onStop(() => {
+    const restore = () => {
       [hemi.intensity, key.intensity, rim.intensity, scene.environmentIntensity] = saved;
-    });
+    };
+    onStop(restore);
+    return restore;
   }
 
   function addToScene(object) {
@@ -113,8 +115,10 @@ export function createGames(env) {
     ui.gameBar('Tutup mata dulu... anjing-anjing sedang bersembunyi.');
     bubbles.say(squad.byId('mama'), 'Satu... dua... tiga...', 2.5);
     sounds.tick();
+    const mine = game;
     ui.blink(() => {
-      if (!game) return;
+      // Permainan bisa sudah diakhiri, bahkan diganti permainan lain, selama layar menutup.
+      if (game !== mine) return;
       const { walkX, walkZ } = env.bounds();
       const spots = hideSpots();
       squad.arrange([
@@ -367,7 +371,7 @@ export function createGames(env) {
     const s = stage();
     game.rain = buildRain();
     addToScene(game.rain.mesh);
-    dimLights(0.5);
+    game.brighten = dimLights(0.5);
     document.documentElement.dataset.weather = 'rain';
     onStop(() => delete document.documentElement.dataset.weather);
     const stopRain = sounds.rain(12);
@@ -411,6 +415,7 @@ export function createGames(env) {
       after(7, () => {
         game.phase = 'sunny';
         game.rain.mesh.visible = false;
+        game.brighten();
         delete document.documentElement.dataset.weather;
         squad.byId('mama').setUmbrella(false);
         squad.byId('bapak').setUmbrella(false);

@@ -277,6 +277,21 @@ p {
   transform: translateY(-2px);
 }
 
+/* Nama ditulis di label kain, supaya terbaca di atas lantai kayu, rumput, maupun salju. */
+.dog-tab span {
+  max-width: 100%;
+  padding: 1px 7px 2px;
+  line-height: 1.25;
+  color: var(--ink);
+  background: var(--oat);
+  border-radius: 999px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16);
+}
+
+.dog-tab[aria-pressed='true'] span {
+  background: var(--sun);
+}
+
 .dog-tab[aria-pressed='true'] img {
   border-color: var(--sun);
   outline-color: var(--sun);
@@ -1121,7 +1136,12 @@ p {
 
   .dog-tab {
     width: 58px;
-    font-size: 12.5px;
+    gap: 3px;
+    font-size: 12px;
+  }
+
+  .dog-tab span {
+    padding: 1px 4px 2px;
   }
 
   .dog-tab img {
@@ -1193,14 +1213,37 @@ p {
   }
 }
 
-/* Di atas salju yang terang, nama tokoh dan tombol dunia diberi alas supaya tetap terbaca. */
-[data-theme='natal'] .dog-tab span {
-  text-shadow: 0 0 4px #1a2454, 0 1px 3px #1a2454, 0 0 9px #1a2454;
-}
-
+/* Di atas salju yang terang, tombol dunia diberi alas supaya tetap terbaca. */
 [data-theme='natal'] .segments,
 [data-theme='natal'] .seg-solo:not(.seg-hot) {
   background: rgba(20, 28, 72, 0.72);
+}
+
+/* Di Rumah tombolnya sering jatuh di atas dinding krem atau pintu. */
+[data-theme='room'] .segments,
+[data-theme='room'] .seg-solo:not(.seg-hot) {
+  background: rgba(11, 74, 70, 0.72);
+}
+
+/* Ponsel yang dimiringkan: pesan naik ke atas supaya tidak menutupi wajah. */
+@media (max-height: 460px) {
+  .toast {
+    top: 64px;
+  }
+}
+
+/* Di taman tulisannya gelap, jadi alasnya terang supaya terbaca di depan pohon. */
+[data-theme='garden'] .segments,
+[data-theme='garden'] .seg-solo:not(.seg-hot) {
+  background: rgba(233, 246, 240, 0.72);
+}
+
+/* Saat gelap atau hujan tulisannya terang lagi. */
+[data-theme='garden'][data-game='disco'] .segments,
+[data-theme='garden'][data-weather='rain'] .segments,
+[data-theme='garden'][data-game='disco'] .seg-solo:not(.seg-hot),
+[data-theme='garden'][data-weather='rain'] .seg-solo:not(.seg-hot) {
+  background: rgba(0, 0, 0, 0.35);
 }
 
 .event-looks {

@@ -9,9 +9,17 @@ export function audio() {
     if (!Ctx) return null;
     context = new Ctx();
   }
-  if (context.state === 'suspended') context.resume();
+  // Safari iPhone memakai 'interrupted' setelah telepon masuk atau pindah aplikasi.
+  if (context.state !== 'running' && context.state !== 'closed' && !document.hidden) context.resume().catch(() => {});
   return context;
 }
+
+// Saat halaman disembunyikan, semua suara ikut berhenti supaya musik tidak terus berbunyi di kantong.
+document.addEventListener('visibilitychange', () => {
+  if (!context || context.state === 'closed') return;
+  if (document.hidden) context.suspend().catch(() => {});
+  else context.resume().catch(() => {});
+});
 
 let master = null;
 let muted = false;
@@ -414,6 +422,11 @@ export function createVoiceRepeater({ onStatus, onMouth }) {
       onStatus('error');
     }
   }
+
+  // Mikrofon tidak boleh tetap terbuka saat halamannya sedang tidak dilihat.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && recorder?.state === 'recording') recorder.stop();
+  });
 
   return {
     get busy() {
