@@ -110,7 +110,22 @@ Di luar permainan, anjing juga bermain sendiri: kejar-kejaran, saling mengendus,
 
 Saat sebuah acara berlangsung, di Rumah ada pintu dengan papan ajakan. Pintu itu menuju dunia acaranya, dan semua tokoh langsung memakai baju acara. Setelah itu bajunya bebas diganti. Di luar tanggal acara, pintunya menuju Taman.
 
-Tanggalnya ada di `js/events.js`. Natal berlangsung 1 Desember sampai 6 Januari. Untuk mengintip acara di luar tanggalnya, tambahkan `?acara=natal` di belakang alamat situs.
+| Acara | Kapan | Alamat untuk mengintip |
+| --- | --- | --- |
+| Natal | 1 Desember sampai 6 Januari | `?acara=natal` |
+| Imlek | 7 hari sebelum Imlek sampai Cap Go Meh | `?acara=imlek` |
+| Lebaran | 7 hari sebelum sampai 14 hari sesudah 1 Syawal | `?acara=lebaran` |
+| Valentine | 7 sampai 15 Februari | `?acara=valentine` |
+| Paskah | 14 hari sebelum sampai 7 hari sesudah Minggu Paskah | `?acara=paskah` |
+| 17 Agustus | 1 sampai 31 Agustus | `?acara=merdeka` |
+
+Tanggalnya ada di `js/events.js`. Untuk mengintip acara di luar tanggalnya, tambahkan tulisan di kolom terakhir di belakang alamat situs.
+
+Imlek, Lebaran, dan Paskah berpindah tiap tahun, jadi tanggalnya ditulis per tahun dari 2027 sampai 2032. Setelah itu daftarnya perlu ditambah. Tanggal Lebaran masih perkiraan: cocokkan dengan pengumuman pemerintah tiap tahun, lalu ubah angkanya kalau berbeda.
+
+Kalau dua acara bertabrakan, urutannya: acara yang sedang di hari utamanya menang (misalnya hari Imlek mengalahkan Valentine), lalu acara yang masanya lebih pendek, lalu yang hari utamanya paling dekat.
+
+Baju dan aksesori tiap acara tetap ada di lemari sepanjang tahun.
 
 ## Daftar kejutan (jangan bocorkan ke Mama dulu)
 
@@ -135,12 +150,36 @@ Panel menghitung berapa kejutan yang sudah ditemukan, dan hitungannya tersimpan 
 | Bulan | Roket | Meluncur ke langit lalu mendarat lagi |
 | Bulan | Bumi dan Saturnus | Berputar kencang |
 | Bulan | Kawah | Alien kecil mengintip |
+| Imlek | Barongsai, naga, gendang, gong | Menari dan berbunyi bersama |
+| Imlek | Petasan, kembang api, lampion terbang | Langit penuh warna |
+| Imlek | Pohon angpao, kue keranjang, teh, kue keberuntungan | Angpao terbuka, kue dan teh dibagikan, ramalan manis |
+| Imlek | Dua belas shio, kolam koi, panda, pagoda | Shio tahun ini melompat, koi meloncat, panda berguling |
+| Imlek | Engkong, Popo, A Beng, Mei Mei | Memberi salam Imlek |
+| Lebaran | Bedug, obor, masjid di kejauhan | Bedug ditabuh, obor dan lampu menyala |
+| Lebaran | Opor, ketupat, nastar, kastengel, sirup | Hidangan terbuka dan dibagikan |
+| Lebaran | Amplop THR, mobil mudik, motor | Isi THR lucu, mobil membunyikan klakson, motor mengangkat ban |
+| Lebaran | Rumah Nenek, sandal, kucing, ayam | Nenek menyambut, sandal melompat, kucing mengeong |
+| Lebaran | Nenek, Pak RT, Bu Tini, Udin, Siti | Bersalaman dan saling memaafkan |
+| Valentine | Kotak surat | Surat dari tiap anjing untuk Mama dan Bapak |
+| Valentine | Air mancur cokelat, kue, mesin permen | Stroberi dicelup, kue melompat, permen keluar |
+| Valentine | Angsa, beruang cupid, bianglala, balon udara | Angsa membentuk hati, panah hati terbang |
+| Valentine | Kotak musik, cermin, piknik, sarang burung | Waltz kecil dan kejutan manis |
+| Paskah | Sepuluh telur hias | Berburu telur: terkumpul di keranjang, hadiahnya telur emas dan topi |
+| Paskah | Keranjang | Memberi petunjuk, dan menyembunyikan telur lagi kalau sudah lengkap |
+| Paskah | Kelinci, sarang telur, domba, induk ayam | Melompat, menetas, dihitung, berbaris |
+| Paskah | Meja lukis, kebun wortel, ulat, tulip | Motif telur berganti, wortel dicabut, ulat jadi kupu-kupu, tulip bernyanyi |
+| Paskah | Gereja kecil, kincir, pelangi, matahari | Lonceng berdentang, kincir kencang, pelangi berbunyi |
+| 17 Agustus | Tiang bendera | Upacara: Merah Putih naik perlahan |
+| 17 Agustus | Panjat pinang | Melorot dua kali, yang ketiga dapat hadiah |
+| 17 Agustus | Balap karung, tarik tambang, kerupuk, pensil dalam botol | Lomba dimulai, juaranya acak |
+| 17 Agustus | Becak, odong-odong, warung, tumpeng | Becak maju, odong-odong naik turun dengan lagu, jajan di Bu Yati |
+| 17 Agustus | Piala, pengeras suara, pesawat, merpati, Monas | Topi hadiah, semua joget, asap merah putih |
 | Mana saja | Anjing 5 kali cepat | Kebut-kebutan memutar |
 | Mana saja | Mama 3 kali cepat | Mama memanggil semua anjing, hati beterbangan |
 | Mana saja | Bapak 3 kali cepat | Bapak mengeluarkan kue, konfeti turun |
 | Mana saja | Tulisan Jovi Dog | Paduan suara lolongan anjing |
 
-Kalau semua sudah ketemu, ada perayaan kecil. Daftarnya ada di `js/eggs.js`.
+Tabel ini hanya memuat yang utama. Tiap dunia acara punya 26 sampai 30 kejutan, dan hampir semua bendanya bisa diketuk. Kalau semua sudah ketemu, ada perayaan kecil. Daftar lengkapnya ada di `js/eggs.js`.
 
 ## Isi folder
 
@@ -158,7 +197,12 @@ Kalau semua sudah ketemu, ada perayaan kecil. Daftarnya ada di `js/eggs.js`.
 | `js/world/house.js` | Rumah: sofa, TV, mainan, dinding |
 | `js/world/park.js` | Taman |
 | `js/world/moon.js` | Bulan |
-| `js/world/common.js`, `js/world/room.js` | Bahan bersama dan pengatur ketiga dunia |
+| `js/world/christmas.js` | Kampung Natal |
+| `js/world/imlek.js`, `lebaran.js`, `valentine.js`, `paskah.js`, `merdeka.js` | Dunia acara. Benda-bendanya di berkas `-props.js` masing-masing |
+| `js/world/festival.js`, `js/world/festival-props.js` | Bahan bersama dunia acara: rajutan, ketukan, warga, kembang api, pohon, meja |
+| `js/dog/event-wear.js`, `js/people/event-wear.js` | Baju dan aksesori hari raya, serta data warga dunia acara |
+| `js/events.js` | Tanggal acara dan aturan kalau dua acara bertabrakan |
+| `js/world/common.js`, `js/world/room.js` | Bahan bersama dan pengatur semua dunia |
 | `js/audio.js` | Suara, musik, lagu ulang tahun, dan fitur mengulang ucapan |
 | `js/lines.js`, `js/bubbles.js` | Kata-kata tokoh dan gelembung obrolannya |
 | `js/games.js` | Petak umpet, peragaan busana, disko, dan hujan |
