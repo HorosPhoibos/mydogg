@@ -3,7 +3,7 @@
 Kitty, Jenges, Gemoy, Pompom, Mama, dan Bapak dalam wujud boneka rajut 3D yang bisa diajak main langsung di browser.
 Situs ini statis: tidak perlu Node, tidak perlu proses build, dan tidak perlu server khusus.
 
-Alamat situs: <https://jovidog.my.id/> (akan pindah ke jovidog.my.id setelah DNS aktif)
+Alamat situs: <https://jovidog.my.id/>
 
 ## Domain jovidog.my.id
 
