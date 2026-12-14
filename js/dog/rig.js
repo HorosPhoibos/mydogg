@@ -63,6 +63,12 @@ export function buildRig(breed, quality) {
   const earStitch = { ...breed.stitches.ear, quality };
   let seed = breed.id.length * 97 + 5;
 
+  /** Corak khusus dari breeds.js (belang, alis cokelat). Bagian tanpa corak memakai warna biasa. */
+  const marked = (name, plain) => {
+    const mark = breed.markings?.[name];
+    return mark ? (ctx) => mark(ctx) ?? plain(ctx) : plain;
+  };
+
   // Satu bagian boneka: isian + jahitan.
   const part = (parent, loft, paint, style = bodyStitch, extra = {}) => {
     const group = new THREE.Group();
@@ -94,7 +100,7 @@ export function buildRig(breed, quality) {
       ],
       { capStart: 0.8, capEnd: 0.5 },
     ),
-    rumpPaint,
+    marked('body', rumpPaint),
   );
 
   // Dada
@@ -115,7 +121,7 @@ export function buildRig(breed, quality) {
       ],
       { capStart: 0.5, capEnd: 0.82 },
     ),
-    chestPaint,
+    marked('chest', chestPaint),
   );
 
   // Leher dan kepala
@@ -133,7 +139,7 @@ export function buildRig(breed, quality) {
       ],
       { capStart: 0.3, capEnd: 0.5 },
     ),
-    ({ rand, n }) => (breed.chestPatch && n.z > 0.2 + (rand() - 0.5) * 0.2 ? colors.chest : colors.coat),
+    marked('neck', ({ rand, n }) => (breed.chestPatch && n.z > 0.2 + (rand() - 0.5) * 0.2 ? colors.chest : colors.coat)),
   );
 
   if (breed.mane) addMane(neck, part, breed, neckTip, quality);
@@ -153,7 +159,7 @@ export function buildRig(breed, quality) {
     ],
     { capStart: 0.9, capEnd: 0.72 },
   );
-  part(head, headLoft, headPaint);
+  part(head, headLoft, marked('head', headPaint));
 
   if (breed.mane) {
     // Pipi berumbai.
@@ -196,7 +202,7 @@ export function buildRig(breed, quality) {
       ],
       { capStart: 0.2, capEnd: 0.72 },
     ),
-    () => colors.muzzle,
+    marked('snout', () => colors.muzzle),
     bodyStitch,
     breed.stitches.body.stitch === 'v' ? { w: 0.026, h: 0.022, depth: 0.022 } : { w: 0.03, h: 0.026, depth: 0.03, droop: 0 },
   );
@@ -376,7 +382,7 @@ function buildEar(head, part, breed, sideSign, style) {
 }
 
 function buildLeg(id, parent, sideSign, isFore, part, breed, style) {
-  const { size, colors } = breed;
+  const { size, colors, markings } = breed;
   const [a, b] = isFore ? size.fore : size.hind;
   const r = size.legR;
   const paintLeg = ({ rand, n }) =>
@@ -401,7 +407,7 @@ function buildLeg(id, parent, sideSign, isFore, part, breed, style) {
       ],
       { capStart: 0.8, capEnd: 0.9 },
     ),
-    paintLeg,
+    markings?.thigh ? (ctx) => markings.thigh(ctx) ?? paintLeg(ctx) : paintLeg,
     style,
     { flip: true },
   );
@@ -417,7 +423,7 @@ function buildLeg(id, parent, sideSign, isFore, part, breed, style) {
       ],
       { capStart: 0.7, capEnd: 0.5 },
     ),
-    paintLeg,
+    markings?.shin ? (ctx) => markings.shin(ctx) ?? paintLeg(ctx) : paintLeg,
     style,
     { flip: true },
   );
@@ -436,7 +442,7 @@ function buildLeg(id, parent, sideSign, isFore, part, breed, style) {
       ],
       { capStart: 0.8, capEnd: 0.72 },
     ),
-    () => colors.coat,
+    () => colors.paw ?? colors.coat,
     style,
   );
 

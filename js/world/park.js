@@ -1,15 +1,18 @@
 // Taman luas: kolam bebek, pohon, semak, bunga, jalan setapak, dan tikar piknik.
 
 import * as THREE from 'three';
+import { buildGuardPost } from '../dog/guards.js';
 import { Loft, knitBall, knitPlane, seededRandom, plush, placed, scatter, buildBush, patchFloor, noise, createTasks, wobble, createBurst } from './common.js';
 
 export const PARK = { width: 18, depth: 15 };
 
 const POND = { x: 4.2, z: -3, r: 1.7 };
+/** Pos jaga Bervy dan Oklat, di tepi kolam. */
+const POST = { x: 2.9, z: -0.35, yaw: -0.42 };
 const pathZ = (x) => 2.2 * Math.sin(x * 0.35) + 1.5;
 
 function buildMeadowDetails(rand) {
-  const clear = (x, z) => Math.hypot(x - POND.x, z - POND.z) > POND.r + 0.5 && Math.abs(z - pathZ(x)) > 0.42;
+  const clear = (x, z) => Math.hypot(x - POND.x, z - POND.z) > POND.r + 0.5 && Math.hypot(x - POST.x, z - POST.z) > 1.15 && Math.abs(z - pathZ(x)) > 0.42;
   const pick = () => {
     for (;;) {
       const x = (rand() - 0.5) * (PARK.width - 0.6);
@@ -162,6 +165,19 @@ export function buildPark(quality) {
   picnic.mesh.rotation.y = 0.2;
   park.add(picnic.mesh);
 
+  const post = buildGuardPost();
+  post.position.set(POST.x, 0, POST.z);
+  post.rotation.y = POST.yaw;
+  park.add(post);
+  blockers.push({ object: post, x: POST.x, z: POST.z, r: 1 });
+  interactives.push({
+    id: 'guardPost', object: post,
+    onTap: (api) => {
+      wobble(tasks, post, { amp: 0.03, freq: 15, dur: 0.8 });
+      api.alarm();
+    },
+  });
+
   const pond = buildPond();
   park.add(pond);
   pond.userData.ducks.forEach((item) => {
@@ -208,10 +224,14 @@ export function buildPark(quality) {
     interactives,
     obstacles: [
       { x: POND.x, z: POND.z, r: POND.r + 0.08 },
+      ...[-0.5, 0.5].map((side) => ({ x: POST.x + Math.cos(POST.yaw) * side, z: POST.z - Math.sin(POST.yaw) * side, r: 0.52 })),
       ...TREES.map(([x, z, s]) => ({ x, z, r: 0.3 * s })),
       ...BUSHES.map(([x, z, r]) => ({ x, z, r: r + 0.04 })),
     ],
     stage: { x: -1.2, z: -0.4 },
+    guardPost: POST,
+    // Tikar pikniknya sudah ada, tamu tinggal duduk.
+    mat: { x: -2.7, z: -1.7, yaw: 0.2, ready: true },
     layout: {
       kitty: { x: -1.5, z: 0.5, yaw: 0.4, pose: 'sploot' },
       jenges: { x: -0.5, z: 0.1, yaw: 0.1, pose: 'sit' },

@@ -24,6 +24,7 @@ export const EYEWEAR = [
   { id: 'none', label: 'Tanpa kacamata' },
   { id: 'sun', label: 'Kacamata hitam' },
   { id: 'round', label: 'Kacamata bulat' },
+  { id: 'hitam', label: 'Kacamata bingkai hitam' },
   { id: 'heart', label: 'Kacamata hati' },
 ];
 
@@ -276,11 +277,12 @@ export function buildGlasses(id, parent, eyes, eyeR) {
   const halfGap = Math.abs(eyes[0].position.x);
   const R = eyeR * 1.42;
 
-  const frameColor = { sun: 0x15110f, round: 0xd3a43a, heart: 0xe64a7c }[id];
+  const frameColor = { sun: 0x15110f, round: 0xd3a43a, hitam: 0x16141a, heart: 0xe64a7c }[id];
   const frame = new THREE.MeshPhysicalMaterial({ color: frameColor, roughness: 0.35, metalness: id === 'round' ? 0.7 : 0.1 });
   const lens = {
     sun: new THREE.MeshPhysicalMaterial({ color: 0x0b0a0c, roughness: 0.08, clearcoat: 1 }),
     round: new THREE.MeshPhysicalMaterial({ color: 0xdff2f8, roughness: 0.05, transparent: true, opacity: 0.22 }),
+    hitam: new THREE.MeshPhysicalMaterial({ color: 0xeaf4f8, roughness: 0.05, transparent: true, opacity: 0.14 }),
     heart: new THREE.MeshPhysicalMaterial({ color: 0xf0407c, roughness: 0.1, transparent: true, opacity: 0.88 }),
   }[id];
 

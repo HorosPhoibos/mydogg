@@ -125,7 +125,8 @@ export function createRoom({ quality }) {
   };
 
   // Benda yang menghalangi kamera (pohon, semak, roket, dinding) disembunyikan sementara.
-  const update = (time, camera, target) => {
+  // `width` setengah lebar rombongan saat foto: apa pun di depan mereka ikut disembunyikan, bukan hanya yang di tengah.
+  const update = (time, camera, target, width = 0) => {
     if (!current) return;
     current.update?.(time, target);
     current.walls?.forEach((wall) => (wall.object.visible = !wall.hidden(camera)));
@@ -137,7 +138,7 @@ export function createRoom({ quality }) {
       const u = Math.max(0, Math.min(1, ((blocker.x - camera.x) * ax + (blocker.z - camera.z) * az) / lengthSq));
       const distance = Math.hypot(blocker.x - (camera.x + ax * u), blocker.z - (camera.z + az * u));
       // Makin dekat ke kamera makin besar bendanya di layar, jadi yang di samping garis pandang pun ikut disembunyikan.
-      const room = blocker.r + 2 * Math.max(0, 1 - u / 0.6);
+      const room = blocker.r + Math.max(2 * Math.max(0, 1 - u / 0.6), width * u);
       blocker.object.visible = distance > room || u > 0.92;
     }
   };

@@ -120,6 +120,82 @@ export const BREEDS = [
   },
 ];
 
+// Dua penjaga kebun. Mereka hanya ada di Taman, tidak pernah masuk rumah, dan ke mana-mana berdua.
+const TAN = 0xb8743a;
+const COAL = 0x221f22;
+/** Garis loreng gelap yang putus-putus, seperti bulu Oklat. */
+const brindle = (amount) => ({ p, rand }) => {
+  const wave = Math.sin(p.z * 46 + Math.sin(p.x * 19) * 1.6 + p.y * 12);
+  return wave > 1 - amount && rand() > 0.35 ? 0x6b4a30 : null;
+};
+
+export const GUARDS = [
+  {
+    id: 'bervy',
+    name: 'Bervy',
+    breed: 'Penjaga kebun',
+    voice: 0.92,
+    favourites: ['sit', 'stand', 'sploot'],
+    colors: { coat: COAL, chest: TAN, ear: 0x1c1a1d, muzzle: 0x2a2526, tongue: 0xe08090, paw: TAN },
+    stitches: {
+      body: { stitch: 'v', w: 0.04, h: 0.034, depth: 0.036, variance: 0.08 },
+      ear: { stitch: 'v', w: 0.032, h: 0.028, depth: 0.028, variance: 0.08 },
+    },
+    size: {
+      bodyLen: 0.52, chest: [0.17, 0.18], rump: [0.15, 0.158], waist: 0.14,
+      fore: [0.18, 0.16], hind: [0.19, 0.16], legR: 0.05, pawR: 0.058,
+      neckLen: 0.13, neckR: 0.112,
+      head: [0.172, 0.16, 0.168], snoutLen: 0.135, snout: [0.07, 0.06],
+    },
+    ear: { type: 'fold', length: 0.14, width: 0.085, thick: 0.024, x: 0.15, y: 0.1, z: -0.03 },
+    tail: { type: 'plume', length: 0.32, radius: 0.05 },
+    markings: {
+      // Alis dan pipi cokelat di muka hitam.
+      head: ({ p }) => {
+        if (p.z > 0.05 && Math.hypot(Math.abs(p.x) - 0.068, p.y - 0.074) < 0.032) return 0xc98a4a;
+        if (Math.abs(p.x) > 0.07 && p.y < 0 && p.z > -0.06) return TAN;
+        return null;
+      },
+      snout: ({ p }) => (Math.abs(p.x) > 0.045 || p.y < -0.07 ? 0xa8764a : null),
+      chest: ({ n, p }) => (n.z > 0.72 && n.y < 0.1 && Math.abs(p.x) < 0.05 ? 0xd8c4a8 : n.y < -0.72 ? TAN : null),
+      shin: () => TAN,
+    },
+  },
+  {
+    id: 'oklat',
+    name: 'Oklat',
+    breed: 'Asisten penjaga kebun',
+    voice: 1.08,
+    favourites: ['stand', 'sit', 'bow'],
+    colors: { coat: 0xc08a52, chest: 0xd9b487, ear: 0xa8743f, muzzle: 0xd8b48a, tongue: 0xe2808c, paw: 0xeaddc8 },
+    stitches: {
+      body: { stitch: 'v', w: 0.036, h: 0.03, depth: 0.028, variance: 0.06 },
+      ear: { stitch: 'v', w: 0.03, h: 0.026, depth: 0.024, variance: 0.06 },
+    },
+    size: {
+      bodyLen: 0.54, chest: [0.148, 0.165], rump: [0.128, 0.138], waist: 0.112,
+      fore: [0.21, 0.19], hind: [0.22, 0.19], legR: 0.044, pawR: 0.054,
+      neckLen: 0.15, neckR: 0.092,
+      head: [0.158, 0.148, 0.165], snoutLen: 0.15, snout: [0.066, 0.056],
+    },
+    ear: { type: 'fold', length: 0.13, width: 0.08, thick: 0.02, x: 0.138, y: 0.105, z: -0.04 },
+    tail: { type: 'sabre', length: 0.34, radius: 0.034 },
+    markings: {
+      body: brindle(0.34),
+      chest: brindle(0.3),
+      neck: brindle(0.3),
+      thigh: brindle(0.3),
+      shin: brindle(0.2),
+      head: ({ p, rand }) => {
+        // Garis gelap dari dahi ke moncong, dan bintik di sekitar mata.
+        if (Math.abs(p.x) < 0.014 && p.y > -0.01 && p.z > 0) return 0x6b4a30;
+        return Math.abs(p.x) > 0.06 && p.y > 0 && rand() > 0.82 ? 0x7a5636 : null;
+      },
+      snout: ({ p, rand }) => (p.y > -0.02 && Math.abs(p.x) < 0.02 && rand() > 0.3 ? 0x8a6440 : null),
+    },
+  },
+];
+
 // Baju per anjing sesuai foto. "foto2" punya keempatnya, "foto1" hanya tiga (Gemoy tidak ikut di foto itu).
 export const PHOTO_LOOKS = {
   foto2: {

@@ -116,5 +116,7 @@ export const STYLES = {
   kitty: { bounce: 0.8, sway: 1, lift: 0.9, head: 0, tail: 0.05, wag: 0.85, calm: 1.5 },
   jenges: { bounce: 1.6, sway: 0.7, lift: 1.35, head: 0.05, tail: 0.1, wag: 1.2, calm: 0.75 },
   gemoy: { bounce: 0.7, sway: 1.9, lift: 1.1, head: -0.04, tail: 0, wag: 1.1, calm: 1.2 },
+  bervy: { bounce: 0.9, sway: 0.9, lift: 1, head: 0.02, tail: 0.08, wag: 1, calm: 1.1 },
+  oklat: { bounce: 1.5, sway: 1.3, lift: 1.3, head: 0.06, tail: 0.18, wag: 1.5, calm: 0.7 },
   pompom: { bounce: 1, sway: 0.6, lift: 1.1, head: 0.1, tail: 0.2, wag: 0.9, calm: 1 },
 };

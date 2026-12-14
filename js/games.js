@@ -305,8 +305,9 @@ export function createGames(env) {
     const dancers = {
       mama: [-1.3, -0.5, 'dance'], bapak: [1.3, -0.5, 'dance'],
       kitty: [-1.15, 0.45, 'beg'], jenges: [-0.38, 0.8, 'bow'], gemoy: [0.38, 0.8, 'beg'], pompom: [1.15, 0.45, 'jump'],
+      josh: [-2.15, -0.35, 'dance'], muel: [2.15, -0.35, 'dance'], uti: [0, -1.0, 'dance'], bervy: [-2.0, 0.6, 'bow'], oklat: [-1.75, 1.2, 'jump'],
     };
-    squad.arrange(squad.actors.map((actor) => {
+    squad.arrange(squad.crowd.map((actor) => {
       const [dx, dz, pose] = dancers[actor.id];
       return { actor, x: s.x + dx, z: s.z + dz, yaw: 0, pose, loop: true };
     }));
@@ -388,7 +389,11 @@ export function createGames(env) {
       bapak.setUmbrella(false);
     });
     // Dua anjing berteduh di dekat Mama, dua di dekat Bapak.
+    const friends = squad.guests.filter((guest) => !guest.isDog);
+    friends.forEach((friend) => friend.setUmbrella(true));
+    onStop(() => friends.forEach((friend) => friend.setUmbrella(false)));
     const shelter = [
+      ...friends.map((actor, i) => ({ actor, x: s.x + [-2.2, 2.2, 0][i], z: s.z - [0.5, 0.5, 0.95][i], yaw: 0, pose: 'umbrella' })),
       { actor: mama, x: s.x - 0.9, z: s.z - 0.2, yaw: 0, pose: 'umbrella' },
       { actor: bapak, x: s.x + 0.9, z: s.z - 0.2, yaw: 0, pose: 'umbrella' },
       ...squad.dogs.map((dog, i) => {
@@ -419,6 +424,11 @@ export function createGames(env) {
         delete document.documentElement.dataset.weather;
         squad.byId('mama').setUmbrella(false);
         squad.byId('bapak').setUmbrella(false);
+        squad.guests.forEach((guest) => {
+          if (guest.isDog) return;
+          guest.setUmbrella(false);
+          squad.perform(guest, 'wave', { hold: 4 });
+        });
         squad.perform(squad.byId('mama'), 'wave', { hold: 4 });
         squad.perform(squad.byId('bapak'), 'thumbs', { hold: 4 });
         squad.dogs.forEach((dog, i) => {

@@ -75,3 +75,50 @@ Object.assign(LINES, {
   wati: ['Ayo semangat!', 'Lihat topi kertasku', 'Hore!'],
   timAnjing: ['Guk! Siap menarik', 'Jangan lepas talinya'],
 });
+
+// ---------- Tamu di luar rumah ----------
+Object.assign(LINES, {
+  josh: ['Mantap!', 'Siapa mau main bola?', 'Cuacanya enak buat nongkrong', 'Anjing-anjing sehat semua?'],
+  muel: ['Es tehnya segar', 'Sebentar, habiskan minum dulu', 'Nongkrong dulu, santai', 'Ada gorengan nggak ya?'],
+  uti: ['Lucu banget, kufoto ya', 'Anginnya enak', 'Pompom, lihat sini!', 'Nanti fotonya kukirim ke grup'],
+});
+
+/** Obrolan berdua. `who` urutan pembicaranya, kalimatnya bergantian mulai dari yang pertama. */
+export const TALKS = [
+  { who: ['josh', 'muel'], say: ['Muel, es tehnya masih ada?', 'Tinggal esnya, Bang Josh', 'Teh-nya ke mana?', 'Sudah aman di perut'] },
+  { who: ['josh', 'muel'], say: ['Lomba lari yuk', 'Boleh, aku jadi jurinya', 'Curang!', 'Juri juga capek, tahu'] },
+  { who: ['muel', 'josh'], say: ['Gemoy makin panjang ya?', 'Bukan panjang, itu bonus'] },
+  { who: ['josh', 'uti'], say: ['Ka Uti, fotoin aku dong', 'Sudah kok', 'Mana? Kok isinya Kitty semua?', 'Kitty lebih siap difoto'] },
+  { who: ['uti', 'josh'], say: ['Bang Josh, jempolnya turunin dulu', 'Sudah gaya dari lahir'] },
+  { who: ['muel', 'uti'], say: ['Jenges mirip brokoli ya?', 'Brokoli cokelat', 'Jangan keras-keras, dia dengar'] },
+  { who: ['uti', 'muel'], say: ['Bang Muel, kacamatanya berembun', 'Pantesan semua kelihatan ganteng'] },
+  { who: ['uti', 'mama'], say: ['Ma, fotonya bagus nih', 'Mana? Kirim ke grup ya', 'Sudah, Ma'] },
+  { who: ['muel', 'mama'], say: ['Ma, ada makanan?', 'Ada. Cuci tangan dulu', 'Siap, laksanakan!'] },
+  { who: ['josh', 'mama'], say: ['Mama capek? Duduk sini', 'Nggak, Mama senang ramai begini'] },
+  { who: ['josh', 'bapak'], say: ['Pak, kuenya masih?', 'Masih, tapi dijaga Gemoy', 'Berarti sudah habis'] },
+  { who: ['muel', 'bapak'], say: ['Pak, tukar kue sama es teh?', 'Setuju. Es tehnya dulu', 'Kuenya dulu dong, Pak'] },
+  { who: ['uti', 'bapak'], say: ['Pak, senyum! Satu, dua...', 'Bapak sudah senyum dari tadi', 'Oh, kumisnya yang nutupin'] },
+];
+
+/** Jawaban saat tamu diketuk. */
+export const GREETINGS = {
+  josh: ['Mantap!', 'Halo! Bang Josh di sini', 'Bola? Siap, kulempar ya!'],
+  muel: ['Cheers!', 'Halo! Mau es teh?', 'Seger banget, seriusan'],
+  uti: ['Senyum! Satu, dua, tiga', 'Halo! Sini kufoto', 'Bagus! Sekali lagi ya'],
+  bervy: ['Guk! Kebun aman!', 'Guk! Jangan berisik, lagi ngintai', 'Guk guk! Oklat, siaga!'],
+  oklat: ['Guk! Eh, tadi mau apa ya?', 'Guk! Aku juga penjaga lho', 'Guk! Itu ekor siapa?'],
+};
+
+/** Percakapan Bervy dan Oklat. Mereka selalu berdua. */
+export const GUARD_LINES = {
+  patrol: [['Lapor, pagar aman', 'Pagar yang mana?'], ['Bau mencurigakan...', 'Itu bau aku'], ['Semua aman', 'Aman juga! Eh, apanya?']],
+  post: [['Yang fokus jaganya', 'Fokus apa?'], ['Kita penjaga kebun', 'Keren ya kita'], ['Ada yang lewat?', 'Ada, kamu']],
+  tail: [['Kamu ngapain sih?', 'Ekorku ngikutin aku!']],
+  nap: [['Gantian jaga ya', 'Zzz...']],
+  spot: { burung: ['Ssst... ada burung', 'Mana? Mana?'], kucing: ['Ssst... kucing oren', 'Wah, musuh bebuyutan'], tikus: ['Ssst... ada tikus', 'Kecil banget musuhnya'] },
+  caught: [['Dapat!', 'Is dead!'], ['Kena!', 'Is dead, haha'], ['Misi selesai', 'Is dead. Aku yang tangkap!']],
+bored: [['Mau dimakan?', 'Nggak, cuma iseng'], ['Terus ini diapain?', 'Tinggal aja, yuk'], ['Kamu lapar?', 'Nggak. Yuk cari lagi']],
+  /** Protes orang di sekitar yang melihat kejadiannya. */
+  scold: ['Parah! Nggak dimakan pula', 'Astaga, Oklat! Bervy!', 'Ya ampun, kasihan...', 'Kalian ini penjaga atau preman?', 'Sudah dikasih makan juga!'],
+  missed: [['Yah, kabur', 'Besok lagi deh'], ['Awas ya, balik sini!', 'Iya, balik sini dong'], ['Oklat, kamu berisik', 'Aku cuma bilang halo']],
+};

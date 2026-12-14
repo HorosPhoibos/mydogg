@@ -17,6 +17,7 @@ import { composePhoto } from './photo.js';
 import { EGGS as BASE_EGGS, EVENT_EGGS } from './eggs.js';
 import { currentEvent } from './events.js';
 import { createMusic } from './music.js';
+import { createGuests } from './guests.js';
 import { createGames, GAMES } from './games.js';
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -110,6 +111,8 @@ function start() {
   const bubbles = createBubbles(camera, stage, (actor) => squad.hear(actor));
   const music = createMusic();
   squad.say = bubbles.say;
+  // Tamu di luar rumah. Mereka tidak bisa dipilih, jadi tidak ada di squad.actors.
+  const guests = createGuests({ squad, sounds, say: bubbles.say, discover: (id) => discover(id), quality });
 
   let active = squad.byId('kitty');
   squad.active = active;
@@ -257,12 +260,13 @@ function start() {
     themeId = id;
     world = THEMES[id].world;
     const { light } = THEMES[id];
-    worldData = room.setTheme(id);
+    worldData = guests.enter(id, room.setTheme(id), world);
     squad.setTheme(id, worldData);
     fx.setTheme(id);
     music.setWorld(id);
     bubbles.clear();
-    speakers = worldData.npcs ? [...squad.actors, ...worldData.npcs] : squad.actors;
+    mapMeshes();
+    speakers = [...squad.crowd, ...(worldData.npcs ?? [])];
     hemi.color.set(light.hemiSky);
     hemi.groundColor.set(light.hemiGround);
     hemi.intensity = light.hemi;
@@ -308,7 +312,7 @@ function start() {
     }
     if (shot) {
       goalTarget.set(shot.x, 0.68, shot.z);
-      const d = Math.max(5.6, 1.85 / (0.231 * camera.aspect));
+      const d = Math.max(5.6, shot.width / (0.231 * Math.min(camera.aspect, 1.3)));
       tmp.set(shot.x, 1.3, shot.z + d);
       const k = 1 - Math.exp(-3 * dt);
       controls.target.lerp(goalTarget, k);
@@ -376,14 +380,19 @@ function start() {
   let press = null;
 
   const actorMeshes = new Map();
-  squad.actors.forEach((actor) => {
-    const list = [];
-    actor.root.traverse((o) => {
-      if (o.isMesh && !o.isInstancedMesh && o.material === coreMaterial) list.push(o);
+  /** Bagian badan yang bisa disentuh. Dihitung lagi tiap pindah dunia, karena tamunya berganti. */
+  function mapMeshes() {
+    for (const actor of actorMeshes.keys()) if (!squad.crowd.includes(actor)) actorMeshes.delete(actor);
+    squad.crowd.forEach((actor) => {
+      if (actorMeshes.has(actor)) return;
+      const list = [];
+      actor.root.traverse((o) => {
+        if (o.isMesh && !o.isInstancedMesh && o.material === coreMaterial) list.push(o);
+      });
+      if (actor.isDog) list.push(actor.rig.nose);
+      actorMeshes.set(actor, list);
     });
-    if (actor.isDog) list.push(actor.rig.nose);
-    actorMeshes.set(actor, list);
-  });
+  }
 
   function aim(event) {
     const rect = renderer.domElement.getBoundingClientRect();
@@ -536,7 +545,12 @@ function start() {
     if (event.target !== canvas || travelled > 8 || performance.now() - time > 500 || strokes) return;
 
     if (screen === SCREEN.GAME) {
-      if (actor) games.onActorTap(actor);
+      if (actor && !actor.guest) games.onActorTap(actor);
+      return;
+    }
+    if (actor?.guest && !pet) {
+      guests.greet(actor);
+      discover(actor.id);
       return;
     }
     if (actor) {
@@ -684,6 +698,7 @@ function start() {
     },
     // Pintunya sempat terbuka dulu sebelum layar berganti.
     travel: (id) => travel(id, 450),
+    alarm: () => guests.alarm(),
     talk: (actor, text, hold) => bubbles.say(actor, text, hold),
     celebrate: (seconds) => fx.celebrate(seconds),
     carol: () => sounds.sleighBells(8),
@@ -756,7 +771,7 @@ function start() {
     active.lookOverride = petLook.set(active.position.x + Math.sin(yaw) * 3, 0.6, active.position.z + Math.cos(yaw) * 3);
     unlockCamera(true);
     // Selama mode ini hanya ada dia dan kamu, supaya wajahnya tidak tertutup yang lain.
-    squad.actors.forEach((other) => (other.root.visible = other === active));
+    squad.crowd.forEach((other) => (other.root.visible = other === active));
     if (ball.mesh.visible) ball.mesh.visible = false;
     setScreen(SCREEN.PET, active);
   }
@@ -766,7 +781,7 @@ function start() {
     pet.dog.headFollow = 1;
     pet = null;
     squad.leavePet();
-    squad.actors.forEach((other) => (other.root.visible = true));
+    squad.crowd.forEach((other) => (other.root.visible = true));
     unlockCamera(false);
     goalDistance = closeUp ? CLOSE_DISTANCE[active.isDog ? 'dog' : 'person'] : overviewDistance();
     zooming = true;
@@ -776,6 +791,12 @@ function start() {
   // Foto keluarga: semua berkumpul, hitung mundur, lalu jepret.
   const PHOTO_POSES = { kitty: 'sploot', jenges: 'sit', gemoy: 'sploot', pompom: 'sit', mama: 'thumbs', bapak: 'cake' };
   const PHOTO_SPOTS = { kitty: [-1.2, 0.38], jenges: [-0.42, 0.5], gemoy: [0.4, 0.66], pompom: [1.2, 0.3], mama: [-0.52, -0.46], bapak: [0.5, -0.5] };
+  // Di luar rumah semua ikut: lima orang berderet di belakang, Bervy dan Oklat berdua di kiri depan.
+  const GROUP_POSES = { ...PHOTO_POSES, josh: 'thumbs', muel: 'thumbs', uti: 'wave', bervy: 'sit', oklat: 'sit' };
+  const GROUP_SPOTS = {
+    josh: [-1.35, -0.56], mama: [-0.5, -0.5], uti: [0.24, -0.6], bapak: [1.0, -0.5], muel: [1.86, -0.58],
+    bervy: [-2.0, 0.3], oklat: [-1.38, 0.55], kitty: [-0.7, 0.45], jenges: [0.06, 0.5], gemoy: [0.86, 0.66], pompom: [1.64, 0.3],
+  };
   let shot = null;
   let captureNow = false;
 
@@ -786,13 +807,14 @@ function start() {
     const { x, z } = stagePoint();
     setScreen(SCREEN.PHOTO);
     unlockCamera(true);
-    shot = { x, z, phase: 'gather', t: 0, count: 0 };
-    squad.arrange(squad.actors.map((actor) => ({
+    const spots = squad.guests.length ? GROUP_SPOTS : PHOTO_SPOTS;
+    shot = { x, z, phase: 'gather', t: 0, count: 0, width: squad.guests.length ? 2.45 : 1.85 };
+    squad.arrange(squad.crowd.map((actor) => ({
       actor,
-      x: x + PHOTO_SPOTS[actor.id][0],
-      z: z + PHOTO_SPOTS[actor.id][1],
+      x: x + spots[actor.id][0],
+      z: z + spots[actor.id][1],
       yaw: 0,
-      pose: PHOTO_POSES[actor.id],
+      pose: GROUP_POSES[actor.id],
     })));
   }
 
@@ -800,7 +822,7 @@ function start() {
     shot.t += dt;
     if (shot.phase === 'gather' && (squad.allPlaced || shot.t > 6.5)) {
       squad.snapToSpots();
-      squad.actors.forEach((actor) => (actor.lookOverride = camera.position));
+      squad.crowd.forEach((actor) => (actor.lookOverride = camera.position));
       shot.phase = 'count';
       shot.t = 0;
       shot.count = 0;
@@ -847,6 +869,8 @@ function start() {
   const PARTY_SPOTS = {
     bapak: [0, -0.5, 0, 'cake'], mama: [-1, -0.35, 0.3, 'dance'],
     kitty: [-1.15, 0.5, 0.3, 'beg'], jenges: [-0.38, 0.62, 0.1, 'bow'], gemoy: [0.42, 0.72, -0.1, 'beg'], pompom: [1.15, 0.42, -0.3, 'beg'],
+    uti: [0.95, -0.6, -0.2, 'dance'], josh: [-1.85, -0.4, 0.5, 'clap'], muel: [1.8, -0.5, -0.45, 'clap'],
+    bervy: [-2.2, 0.75, 0.8, 'sit'], oklat: [-1.9, 1.35, 0.9, 'beg'],
   };
   let party = null;
 
@@ -854,14 +878,14 @@ function start() {
     if (!canStart()) return;
     const { x, z } = stagePoint();
     party = { t: 0, length: 0, posed: false, hats: new Map() };
-    squad.actors.forEach((actor) => {
+    squad.crowd.forEach((actor) => {
       party.hats.set(actor, actor.wardrobe.state.head);
       actor.wardrobe.wear('head', 'party');
     });
     setScreen(SCREEN.PARTY);
-    squad.arrange(squad.actors.map((actor) => {
+    squad.arrange(squad.crowd.map((actor) => {
       const [dx, dz, yaw, pose] = PARTY_SPOTS[actor.id];
-      return { actor, x: x + dx, z: z + dz, yaw, pose, loop: actor.id === 'mama' };
+      return { actor, x: x + dx, z: z + dz, yaw, pose, loop: pose === 'dance' };
     }));
   }
 
@@ -1091,7 +1115,7 @@ function start() {
     const away = 1.5 * (person.data.height / 1.25);
     portrait.position.set(tmp.x + Math.sin(person.yaw) * away, tmp.y + 0.05, tmp.z + Math.cos(person.yaw) * away);
     portrait.lookAt(tmp);
-    const others = squad.actors.filter((a) => a !== person && a.root.visible);
+    const others = squad.crowd.filter((a) => a !== person && a.root.visible);
     const shown = person.root.visible;
     person.root.visible = true;
     others.forEach((a) => (a.root.visible = false));
@@ -1123,7 +1147,7 @@ function start() {
   // Untuk pengujian dan agen: buka situs dengan ?debug. state() memberi gambaran lengkap yang mudah dibaca.
   if (location.search.includes('debug')) {
     window.mydogg = {
-      app, renderer, camera, controls, squad, scene, room, worldApi,
+      app, renderer, camera, controls, squad, scene, room, worldApi, guests,
       get pet() {
         return pet;
       },
@@ -1134,7 +1158,7 @@ function start() {
         active: active.id,
         closeUp,
         found: found.size,
-        actors: squad.actors.map((a) => ({
+        actors: squad.crowd.map((a) => ({
           id: a.id,
           mode: a.brain.mode,
           pose: a.poseName,
@@ -1178,6 +1202,7 @@ function start() {
     games.update(dt);
     lookPoint.lerp(lookGoal, 1 - Math.exp(-6 * dt));
     updateSteer();
+    guests.update(dt);
     squad.update(dt, time, lookPoint);
     ball.update(dt);
     ui.syncPose(active.poseName);
@@ -1192,14 +1217,14 @@ function start() {
     }
 
     updateCamera(dt);
-    room.update(time, camera.position, controls.target);
+    room.update(time, camera.position, controls.target, shot?.width);
     updateShadowCenter();
     if (!avatarsReady) avatarsReady = squad.people.every(snapshot);
     fx.update(dt, time, active, controls.target, screen === SCREEN.FREE);
     renderer.render(scene, camera);
     // Jepret menunggu sampai layar benar-benar tampil (misalnya setelah kembali dari aplikasi lain).
     if (captureNow && renderer.domElement.width && renderer.domElement.height) capture();
-    bubbles.update(dt, screen === SCREEN.FREE ? speakers : squad.actors);
+    bubbles.update(dt, screen === SCREEN.FREE ? speakers : squad.crowd);
   }
 
   // Satu error tidak boleh menghentikan putaran animasi, karena situs akan membeku selamanya.

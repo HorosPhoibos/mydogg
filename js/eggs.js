@@ -24,6 +24,13 @@ export const EGGS = {
   bapak: 'Kue kejutan Bapak',
   chorus: 'Paduan suara anjing',
   door: 'Keluar lewat pintu',
+  josh: 'Sapaan Bang Josh',
+  muel: 'Es teh Bang Muel',
+  uti: 'Jepretan Ka Uti',
+  bervy: 'Laporan Bervy',
+  oklat: 'Laporan Oklat',
+  guardPost: 'Alarm pos jaga',
+  rescue: 'Hewan buruan selamat',
 };
 
 /** Kejutan yang hanya bisa ditemukan selama acaranya berlangsung. */

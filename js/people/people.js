@@ -9,6 +9,7 @@ import { Steps } from '../dog/steps.js';
 import { solveTwoBone, Spring } from '../dog/ik.js';
 import { fairIsle } from '../dog/wardrobe.js';
 import { EVENT_SUITS, EVENT_FOLK, FOLK_SUITS } from './event-wear.js';
+import { GUEST_SUITS } from './guests.js';
 import { PEOPLE_HEADWEAR } from '../dog/event-wear.js';
 import { HEADWEAR, EYEWEAR, piece as pieceYarn, buildHat, buildGlasses, beadRing, buildHelmet } from '../dog/accessories.js';
 
@@ -108,6 +109,7 @@ const elfOutfit = (id, main, accent) => ({
 });
 
 const OUTFITS = {
+  ...GUEST_SUITS,
   ...Object.fromEntries(Object.entries(FOLK_SUITS).map(([id, suit]) => [id, [suit]])),
   santa: [NATAL_OUTFITS[1]],
   elfHijau: [elfOutfit('elfHijau', 0x2f8a4a, 0xd9352c)],
@@ -145,6 +147,12 @@ const OUTFITS = {
     ...EVENT_SUITS.bapak,
   ],
 };
+
+/**
+ * Bentuk badan, dikalikan ke ukuran biasa: torso lebar badan, belly tebal perut, limb tebal lengan dan kaki,
+ * face lebar muka. Tokoh tanpa `build` memakai ukuran biasa.
+ */
+const NORMAL_BUILD = { torso: 1, belly: 1, limb: 1, face: 1 };
 
 const NECK_ITEMS = [
   { id: 'none', label: 'Tanpa kalung' },
@@ -193,6 +201,62 @@ function base(o, m, t) {
   o.lookWeight = 1;
   o.reach = 0;
   o.sway = 0;
+}
+
+/** Duduk di tikar seperti boneka: lutut ditekuk, tangan di atas lutut. */
+function seated(o, m, t) {
+  base(o, m, t);
+  o.y = m.seatY + Math.sin(t * 1.9) * 0.002;
+  o.lean = -0.1;
+  o.hp = 0.04;
+  o.lx = -m.footX - 0.02;
+  o.rx = m.footX + 0.02;
+  o.lz = 0.235;
+  o.rz = 0.255;
+  o.lf = 0.72;
+  o.rf = 0.72;
+  o.la = 0.12;
+  o.ra = 0.12;
+  o.le = 0.42;
+  o.re = 0.42;
+}
+
+/** Bercerita sambil menggerakkan tangan bergantian. */
+function tell(from, o, m, t) {
+  from(o, m, t);
+  const left = 0.5 + 0.5 * Math.sin(t * 2.3);
+  const right = 0.5 + 0.5 * Math.sin(t * 2.3 + 2.4);
+  o.lf = 0.4 + 0.3 * left;
+  o.rf = 0.4 + 0.35 * right;
+  o.la = 0.16 + 0.2 * left;
+  o.ra = 0.16 + 0.22 * right;
+  o.le = 1.0 + 0.45 * left;
+  o.re = 1.0 + 0.45 * right;
+  o.hp += Math.sin(t * 4.1) * 0.05;
+  o.hr = Math.sin(t * 1.7) * 0.06;
+}
+
+/** Gelas dipegang di depan dada, lalu diminum. */
+function sip(from, o, m, t) {
+  from(o, m, t);
+  const hold = smooth(0, 0.4, t);
+  const drink = smooth(1, 1.5, t % 5.2) * (1 - smooth(2.7, 3.2, t % 5.2));
+  o.rf = o.rf * (1 - hold) + (0.42 + 0.7 * drink) * hold;
+  o.ra = 0.14 - 0.24 * drink * hold;
+  o.re = o.re * (1 - hold) + (1.15 + 0.62 * drink) * hold;
+  o.hp += 0.16 * drink;
+}
+
+/** Tertawa: bahu berguncang, kepala menengadah. */
+function laugh(from, o, m, t) {
+  from(o, m, t);
+  o.y += Math.abs(Math.sin(t * 11)) * 0.006;
+  o.lean -= 0.06;
+  o.hp += 0.18 + Math.sin(t * 11) * 0.035;
+  o.hr = Math.sin(t * 2.6) * 0.06;
+  o.lf = 0.5;
+  o.le = 1.3;
+  o.la = 0.05;
 }
 
 const POSES = {
@@ -306,6 +370,54 @@ const POSES = {
       o.re = 0.55;
     },
   },
+  // ---------- Duduk lesehan dan kegiatan santai di luar rumah (hangout.js) ----------
+  lesehan: {
+    fn(o, m, t) {
+      seated(o, m, t);
+      o.hr = Math.sin(t * 0.7) * 0.03;
+    },
+  },
+  lesehanCerita: { fn: (o, m, t) => tell(seated, o, m, t) },
+  cerita: { fn: (o, m, t) => tell(base, o, m, t) },
+  lesehanMinum: { prop: 'cup', fn: (o, m, t) => sip(seated, o, m, t) },
+  minum: { prop: 'cup', duration: 5.2, fn: (o, m, t) => sip(base, o, m, t) },
+  ketawa: { fn: (o, m, t) => laugh(base, o, m, t) },
+  lesehanKetawa: { fn: (o, m, t) => laugh(seated, o, m, t) },
+  // Mengangkat HP di depan muka dengan dua tangan.
+  foto: {
+    prop: 'phone',
+    duration: 3.4,
+    fn(o, m, t) {
+      base(o, m, t);
+      const up = smooth(0, 0.45, t) * (1 - smooth(2.9, 3.4, t));
+      o.lf = 0.04 + 1.0 * up;
+      o.rf = 0.04 + 1.0 * up;
+      o.la = 0.14 - 0.3 * up;
+      o.ra = 0.14 - 0.3 * up;
+      o.le = 0.16 + 1.0 * up;
+      o.re = 0.16 + 1.0 * up;
+      o.lean = 0.06 * up;
+      o.hr = Math.sin(t * 2.2) * 0.04 * up;
+      o.rz = -0.06 * up;
+    },
+  },
+  // Ancang-ancang ke belakang, lalu melempar dari atas bahu. Bola lepas di detik 0.75.
+  lempar: {
+    duration: 1.5,
+    fn(o, m, t) {
+      base(o, m, t);
+      const wind = smooth(0, 0.5, t) * (1 - smooth(0.58, 0.78, t));
+      const swing = smooth(0.58, 0.78, t) * (1 - smooth(1.05, 1.5, t));
+      o.rf = 0.04 + 2.6 * wind + 1.5 * swing;
+      o.re = 0.16 + 1.5 * wind + 0.1 * swing;
+      o.lf = 0.04 + 0.7 * wind - 0.3 * swing;
+      o.twist = -0.3 * wind + 0.3 * swing;
+      o.lean = -0.1 * wind + 0.14 * swing;
+      o.lz = 0.06 * (wind + swing);
+      o.rz = -0.09 * (wind + swing);
+      o.y -= 0.012 * (wind + swing);
+    },
+  },
   clap: {
     fn(o, m, t) {
       base(o, m, t);
@@ -408,10 +520,12 @@ export class Person {
     this.position = this.root.position;
     this.yaw = 0;
     this.speed = 0;
-    this.radius = data.height * 0.17;
+    this.build = { ...NORMAL_BUILD, ...data.build };
+    this.radius = data.height * 0.17 * Math.min(this.build.torso, 1.15);
     this.walkSpeed = 0.74;
     this.runSpeed = 1.25;
-    this.m = { hipY: 0.425, footX: 0.07, footH: 0.04 };
+    const { torso, limb } = this.build;
+    this.m = { hipY: 0.425, footX: 0.07 * torso, footH: 0.04, seatY: 0.058 * limb + 0.018 };
     // Langkah dihitung dari perpindahan yang sebenarnya, sama seperti anjing (dog/steps.js).
     this.steps = new Steps([{ x: -this.m.footX, z: 0 }, { x: this.m.footX, z: 0 }], Math.random());
     this.gait = { touch: [0, 0.5], duty: 0.58, reach: 0.11, lift: 0.04 };
@@ -469,7 +583,7 @@ export class Person {
 
   /** Semua bagian yang bisa bergerak sendiri, untuk menyatukan sisanya (yarn/fuse.js) pada tokoh figuran. */
   get joints() {
-    return { body: this.body, hips: this.hips, torso: this.torso, head: this.head, eyes: this.eyes, arms: this.arms, legs: this.legs, cake: this.cake, flames: this.flames };
+    return { body: this.body, hips: this.hips, torso: this.torso, head: this.head, eyes: this.eyes, arms: this.arms, legs: this.legs, cake: this.cake, flames: this.flames, props: this.props };
   }
 
   /** Payung rajut belang-belang untuk permainan Hujan. */
@@ -529,6 +643,7 @@ export class Person {
     this.torso = torso;
 
     const skin = () => d.skin;
+    const { limb } = this.build;
     const top = TOP;
 
     // Leher dan kepala
@@ -540,6 +655,7 @@ export class Person {
     const headR = [0.175, 0.178, 0.165];
     const head = joint(torso, 0, top + 0.215, 0.008);
     this.head = head;
+    head.scale.x = this.build.face;
     const faceBlush = ({ p, rand }) => {
       if (p.z > headR[2] * 0.42 && p.y < -0.018 && p.y > -0.064 && Math.abs(p.x) > 0.082 && Math.abs(p.x) < 0.128 && rand() > 0.2) return isMama ? 0xdc8c84 : 0xdb9a84;
       return d.skin;
@@ -564,7 +680,7 @@ export class Person {
       new THREE.MeshStandardMaterial({ color: 0x6e2430, roughness: 0.85 }),
     );
     smile.rotation.z = Math.PI + Math.PI * 0.05;
-    smile.position.set(0, -0.056, faceZ - 0.014);
+    smile.position.set(0, -0.056, faceZ + 0.002);
     smile.rotation.x = 0.2;
     head.add(smile);
     const browMaterial = new THREE.MeshStandardMaterial({ color: d.hairColor ?? HAIR, roughness: 0.9 });
@@ -601,20 +717,20 @@ export class Person {
 
     // Lengan
     this.arms = [-1, 1].map((side) => {
-      const shoulder = joint(torso, side * 0.14, top * 0.82, 0);
+      const shoulder = joint(torso, side * (0.14 * this.build.torso), top * 0.82, 0);
       shoulder.rotation.order = 'ZXY';
       const a = 0.14;
       const b = 0.13;
       this.#part(shoulder, new Loft([
-        { p: [0, -a * 0.6, 0], rx: 0.036 },
-        { p: [0, -a, 0], rx: 0.036 },
-        { p: [0, -a - 0.008, 0], rx: 0.035 },
+        { p: [0, -a * 0.6, 0], rx: 0.036 * limb },
+        { p: [0, -a, 0], rx: 0.036 * limb },
+        { p: [0, -a - 0.008, 0], rx: 0.035 * limb },
       ], { capStart: 0, capEnd: 0.6 }), skin, { w: 0.02, h: 0.02, depth: 0.012, flip: true });
       const elbow = joint(shoulder, 0, -a, 0);
       this.#part(elbow, new Loft([
-        { p: [0, 0.01, 0], rx: 0.034 },
-        { p: [0, -b * 0.5, 0], rx: 0.032 },
-        { p: [0, -b, 0], rx: 0.03 },
+        { p: [0, 0.01, 0], rx: 0.034 * limb },
+        { p: [0, -b * 0.5, 0], rx: 0.032 * limb },
+        { p: [0, -b, 0], rx: 0.03 * limb },
       ], { capStart: 0.6, capEnd: 0.4 }), skin, { w: 0.02, h: 0.02, depth: 0.012, flip: true });
       const hand = knitBall(0.04, { color: d.skin, w: 0.018, h: 0.016, depth: 0.011, quality: this.quality, darken: 0.8 });
       hand.position.set(0, -b - 0.022, 0);
@@ -633,6 +749,14 @@ export class Person {
         watch.position.y = -b * 0.86;
         elbow.add(watch);
       }
+      if (side === 1 && d.watch) {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.034 * limb, 0.0085, 8, 20), new THREE.MeshStandardMaterial({ color: d.watch.band, roughness: 0.7 }));
+        band.rotation.x = Math.PI / 2;
+        band.position.y = -b * 0.84;
+        const face = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.034, 0.034), new THREE.MeshPhysicalMaterial({ color: d.watch.face, roughness: 0.2, clearcoat: 1 }));
+        face.position.set(0.036 * limb, -b * 0.84, 0);
+        elbow.add(band, face);
+      }
       return { shoulder, elbow, side };
     });
 
@@ -640,7 +764,7 @@ export class Person {
     this.legs = [-1, 1].map((side) => {
       const a = 0.19;
       const b = 0.19;
-      const hip = joint(hips, side * 0.067, -0.015, 0);
+      const hip = joint(hips, side * 0.067 * this.build.torso, -0.015, 0);
       hip.rotation.order = 'ZXY';
       const knee = joint(hip, 0, -a, 0);
       const ankle = joint(knee, 0, -b, 0);
@@ -648,16 +772,46 @@ export class Person {
         { p: [0, -0.016, -0.03], rx: 0.044, ry: 0.024 },
         { p: [0, -0.016, 0.016], rx: 0.046, ry: 0.026 },
         { p: [0, -0.018, 0.058], rx: 0.04, ry: 0.022 },
-      ], { capStart: 0.8, capEnd: 0.8 }), () => d.shoes, { w: 0.02, h: 0.018, depth: 0.012 });
+      ], { capStart: 0.8, capEnd: 0.8 }), typeof d.shoes === 'function' ? d.shoes : () => d.shoes, { w: 0.02, h: 0.018, depth: 0.012 });
       return { hip, knee, ankle, a, b, bend: 1, side };
     });
 
+    this.#buildProps();
     this.wardrobe = new PersonWardrobe(this, d);
     // Baju hari raya (event: true) boleh di urutan mana saja; baju sehari-hari tetap yang dari foto.
     this.everyday = (OUTFITS[d.id].find((o) => !o.event) ?? OUTFITS[d.id][0]).id;
     this.wardrobe.wear('outfit', this.everyday);
     this.cake = d.id === 'bapak' ? this.#buildCake(torso) : null;
     if (d.look) this.wardrobe.apply(d.look);
+  }
+
+  /** Benda di tangan kanan yang hanya terlihat saat dipakai: gelas es teh dan HP. */
+  #buildProps() {
+    this.props = null;
+    if (!GUEST_SUITS[this.id]) return;
+    const hand = this.arms[1].elbow;
+    // Saat dipegang, lengannya sudah terangkat sebesar ini, jadi bendanya diputar balik supaya tegak.
+    const cup = joint(hand, 0, -0.165, 0.03);
+    cup.rotation.x = 1.5;
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 0.088, 14), new THREE.MeshPhysicalMaterial({ color: 0xf2f8fa, roughness: 0.08, transparent: true, opacity: 0.38 }));
+    const tea = new THREE.Mesh(new THREE.CylinderGeometry(0.0275, 0.023, 0.058, 14), new THREE.MeshPhysicalMaterial({ color: 0xc26a1e, roughness: 0.2 }));
+    tea.position.y = -0.011;
+    const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.13, 6), new THREE.MeshStandardMaterial({ color: 0xd9352c, roughness: 0.6 }));
+    straw.position.set(0.008, 0.032, 0);
+    straw.rotation.z = -0.2;
+    cup.add(glass, tea, straw);
+
+    const phone = joint(hand, -0.03, -0.18, 0.03);
+    phone.rotation.x = 2.05;
+    const shell = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.118, 0.012), new THREE.MeshStandardMaterial({ color: this.data.phone ?? 0x2a2a30, roughness: 0.4 }));
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.006, 12), new THREE.MeshPhysicalMaterial({ color: 0x101014, roughness: 0.1, clearcoat: 1 }));
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(0.018, 0.042, 0.008);
+    const flash = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, toneMapped: false }));
+    flash.position.set(0, 0.03, 0.03);
+    phone.add(shell, lens, flash);
+    this.props = { cup, phone, flash };
+    Object.values(this.props).forEach((prop) => (prop.visible = false));
   }
 
   #buildBeard(head, faceZ) {
@@ -690,6 +844,7 @@ export class Person {
     // Topi rambut: bola yang lebih besar dari kepala, berporos di ubun-ubun dan dimiringkan
     // sehingga batas rambut berada di dahi dan menutup seluruh kepala bagian belakang.
     // Kepala lebih lonjong ke arah depan-belakang, jadi rambut juga dibuat lonjong dan digeser ke belakang.
+    const { bob, fringe } = this.data;
     const R = headR[0] * 1.08;
     const D = R * 1.26;
     const k = this.data.look ? 1.45 : 1;
@@ -734,13 +889,13 @@ export class Person {
       };
       longHair([
         { p: [0, 0.07, -0.16], rx: 0.175, ry: 0.085 },
-        { p: [0, -0.15, -0.178], rx: 0.175, ry: 0.06 },
-        { p: [0, -0.34, -0.135], rx: 0.135, ry: 0.03 },
+        { p: [0, bob ? -0.09 : -0.15, -0.178], rx: 0.175, ry: 0.06 },
+        { p: [0, bob ? -0.215 : -0.34, bob ? -0.15 : -0.135], rx: bob ? 0.155 : 0.135, ry: bob ? 0.042 : 0.03 },
       ], 43);
       [-1, 1].forEach((sign) => longHair([
         { p: [sign * 0.156, 0.09, 0.05], rx: 0.036, ry: 0.06 },
         { p: [sign * 0.176, -0.08, 0.03], rx: 0.04, ry: 0.058 },
-        { p: [sign * 0.15, -0.25, -0.005], rx: 0.03, ry: 0.04 },
+        { p: [sign * (bob ? 0.166 : 0.15), bob ? -0.2 : -0.25, bob ? 0.012 : -0.005], rx: bob ? 0.036 : 0.03, ry: bob ? 0.05 : 0.04 },
       ], 47 + sign));
       [-1, 1].forEach((sign) => {
         // Poni belah tengah, turun ke pelipis.
@@ -752,10 +907,21 @@ export class Person {
         head.add(coreMesh(bang, { paint: () => HAIR, darken: 0.9, rows: 14, sides: 10 }));
         head.add(knit(bang, { stitch: 'bar', w: 0.024, h: 0.012, depth: 0.012, quality: this.hairQuality, seed: 53 + sign, variance: 0.1, paint: hairColor }));
       });
+      if (bob) return;
       const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.0065, 8, 40, Math.PI), new THREE.MeshStandardMaterial({ color: 0x4a4347, roughness: 0.45 }));
       band.position.set(0, 0.03, 0.03);
       band.rotation.x = -0.3;
       head.add(band);
+    } else if (fringe) {
+      // 'up' disisir naik dan rapi, 'messy' jatuh berantakan ke dahi. Tiap gumpal dirajut sendiri.
+      const locks = fringe === 'up'
+        ? [-0.1, -0.05, 0, 0.05, 0.1].map((x, i) => ({ from: [x, 0.1, faceZ - 0.075], mid: [x * 1.04, 0.158, faceZ - 0.05 - Math.abs(x) * 0.25], to: [x * 0.9 + 0.012, 0.196 - Math.abs(x) * 0.22, faceZ - 0.105], r: 0.032, seed: 59 + i }))
+        : [-0.125, -0.075, -0.028, 0.026, 0.078, 0.126].map((x, i) => ({ from: [x * 0.8, 0.165, faceZ - 0.1], mid: [x, 0.132, faceZ - 0.036 - Math.abs(x) * 0.3], to: [x + [0.02, -0.016, 0.022, 0.028, -0.012, 0.012][i], [0.07, 0.084, 0.07, 0.09, 0.074, 0.06][i], faceZ - 0.028 - Math.abs(x) * 0.46], r: 0.031, seed: 59 + i }));
+      locks.forEach(({ from, mid, to, r, seed }) => {
+        const lock = new Loft([{ p: from, rx: r, ry: r * 0.66 }, { p: mid, rx: r * 0.96, ry: r * 0.6 }, { p: to, rx: r * 0.5, ry: r * 0.34 }], { capStart: 0.7, capEnd: 1, side: [1, 0, 0] });
+        head.add(coreMesh(lock, { paint: () => HAIR, darken: 0.9, rows: 12, sides: 8 }));
+        head.add(knit(lock, { stitch: 'tuft', w: 0.022, h: 0.022, depth: 0.014, droop: 0.1, flip: fringe === 'messy', quality: this.hairQuality, seed, variance: 0.1, paint: hairColor }));
+      });
     } else {
       // Poni pendek agar dahi tertutup rapi.
       const bang = new Loft([
@@ -802,6 +968,12 @@ export class Person {
   }
 
   update(dt, time) {
+    if (this.props) {
+      const { prop } = POSES[this.poseName];
+      this.props.cup.visible = prop === 'cup';
+      this.props.phone.visible = prop === 'phone';
+      this.props.flash.visible = prop === 'phone' && this.poseTime > 1.7 && this.poseTime < 1.84;
+    }
     this.poseTime += dt;
     this.prevTime += dt;
     this.blend = Math.min(1, this.blend + dt / 0.45);
@@ -983,6 +1155,7 @@ class PersonWardrobe {
     const { person, data } = this;
     const q = person.quality;
     const groups = [];
+    const { torso: wide, belly: deep, limb } = person.build;
     const paintOf = (value) => (typeof value === 'function' ? value : () => (value === 'skin' ? data.skin : value));
     const add = (parent, loft, paint, extra = {}) => {
       groups.push(piece(parent, loft, paint, q, { ...person.stitch, variance: 0.04, ...extra }));
@@ -991,18 +1164,20 @@ class PersonWardrobe {
     // Pinggul
     const legs = paintOf(o.legs);
     add(person.hips, new Loft([
-      { p: [0, -0.05, 0], rx: 0.112, ry: 0.082 },
-      { p: [0, 0, 0], rx: 0.12, ry: 0.088 },
-      { p: [0, 0.05, 0], rx: 0.118, ry: 0.086 },
+      { p: [0, -0.05, 0], rx: 0.112 * wide, ry: 0.082 * deep },
+      { p: [0, 0, 0], rx: 0.12 * wide, ry: 0.088 * deep },
+      { p: [0, 0.05, 0], rx: 0.118 * wide, ry: 0.086 * deep },
     ], { capStart: 0.5, capEnd: 0.1 }), o.skirt ? paintOf(o.skirt) : legs);
 
     // Atasan
     const flare = o.flare ?? 0.14;
+    // Perut yang lebih tebal digeser ke depan, supaya punggungnya tetap rata.
+    const front = (deep - 1) * 0.045;
     add(person.torso, new Loft([
-      { p: [0, 0.02, 0], rx: flare, ry: flare * 0.76 },
-      { p: [0, TOP * 0.5, 0], rx: 0.128, ry: 0.092 },
-      { p: [0, TOP * 0.82, 0], rx: 0.122, ry: 0.088 },
-      { p: [0, TOP, 0], rx: 0.085, ry: 0.07 },
+      { p: [0, 0.02, front], rx: flare * wide, ry: flare * 0.76 * deep },
+      { p: [0, TOP * 0.5, front], rx: 0.128 * wide, ry: 0.092 * (1 + (deep - 1) * 0.7) },
+      { p: [0, TOP * 0.82, 0], rx: 0.122 * wide, ry: 0.088 * (1 + (deep - 1) * 0.35) },
+      { p: [0, TOP, 0], rx: 0.085 * (1 + (wide - 1) * 0.6), ry: 0.07 },
     ], { capStart: 0.2, capEnd: 0.5 }), o.shirt);
     if (data.belly) {
       // Perut buncit Santa, lengkap dengan sabuk dan gesper emas.
@@ -1049,20 +1224,20 @@ class PersonWardrobe {
       const b = 0.13;
       if (o.long) {
         add(shoulder, new Loft([
-          { p: [0, 0.01, 0], rx: 0.05 },
-          { p: [0, -a * 0.5, 0], rx: 0.05 },
-          { p: [0, -a, 0], rx: 0.044 },
+          { p: [0, 0.01, 0], rx: 0.05 * limb },
+          { p: [0, -a * 0.5, 0], rx: 0.05 * limb },
+          { p: [0, -a, 0], rx: 0.044 * limb },
         ], { capStart: 0.8, capEnd: 0.6 }), sleeve, { flip: true });
         add(elbow, new Loft([
-          { p: [0, 0.008, 0], rx: 0.043 },
-          { p: [0, -b * 0.5, 0], rx: 0.04 },
-          { p: [0, -b * 0.92, 0], rx: 0.038 },
+          { p: [0, 0.008, 0], rx: 0.043 * limb },
+          { p: [0, -b * 0.5, 0], rx: 0.04 * limb },
+          { p: [0, -b * 0.92, 0], rx: 0.038 * limb },
         ], { capStart: 0.6, capEnd: 0 }), cuffed, { flip: true });
       } else {
         add(shoulder, new Loft([
-          { p: [0, 0.01, 0], rx: 0.05 },
-          { p: [0, -a * 0.35, 0], rx: 0.052 },
-          { p: [0, -a * 0.72, 0], rx: 0.05 },
+          { p: [0, 0.01, 0], rx: 0.05 * limb },
+          { p: [0, -a * 0.35, 0], rx: 0.052 * limb },
+          { p: [0, -a * 0.72, 0], rx: 0.05 * limb },
         ], { capStart: 0.8, capEnd: 0 }), cuffed, { flip: true });
       }
     });
@@ -1071,22 +1246,35 @@ class PersonWardrobe {
     const shin = paintOf(o.shin ?? o.legs);
     person.legs.forEach(({ hip, knee, a, b }) => {
       add(hip, new Loft([
-        { p: [0, 0.01, 0], rx: 0.058 },
-        { p: [0, -a * 0.5, 0], rx: 0.054 },
-        { p: [0, -a, 0], rx: 0.048 },
+        { p: [0, 0.01, 0], rx: 0.058 * limb },
+        { p: [0, -a * 0.5, 0], rx: 0.054 * limb },
+        { p: [0, -a, 0], rx: 0.048 * limb },
       ], { capStart: 0.5, capEnd: 0.6 }), legs, { flip: true });
       add(knee, new Loft([
-        { p: [0, 0.01, 0], rx: 0.048 },
-        { p: [0, -b * 0.6, 0], rx: 0.046 },
-        { p: [0, -b, 0], rx: 0.046 },
+        { p: [0, 0.01, 0], rx: 0.048 * limb },
+        { p: [0, -b * 0.6, 0], rx: 0.046 * limb },
+        { p: [0, -b, 0], rx: 0.046 * limb },
       ], { capStart: 0.5, capEnd: 0.3 }), shin, { flip: true });
     });
     if (o.skirt) {
       add(person.hips, new Loft([
-        { p: [0, 0.03, 0], rx: 0.12, ry: 0.092 },
+        { p: [0, 0.03, 0], rx: 0.12 * wide, ry: 0.092 * deep },
         { p: [0, -0.15, 0], rx: 0.146, ry: 0.122 },
         { p: [0, -0.33, 0], rx: 0.172, ry: 0.146 },
       ], { capStart: 0, capEnd: 0 }), paintOf(o.skirt), { flip: true });
+    }
+    if (o.bag) {
+      // Tas selempang hitam: tali menyilang dari bahu, kantongnya di depan dada.
+      const strap = new THREE.Mesh(new THREE.TorusGeometry(0.172 * wide, 0.011, 8, 40), new THREE.MeshStandardMaterial({ color: 0x6a5a4c, roughness: 0.9 }));
+      strap.scale.set(1, 1, 1);
+      strap.rotation.set(Math.PI / 2, 0.86, 0);
+      strap.position.set(0, TOP * 0.56, 0);
+      person.torso.add(strap);
+      groups.push(strap);
+      const pouch = joint(person.torso, 0.005, TOP * 0.5, 0.135 * deep);
+      pouch.rotation.z = -0.32;
+      piece(pouch, new Loft([{ p: [-0.085, 0, 0], rx: 0.048, ry: 0.034 }, { p: [0, 0, 0.006], rx: 0.056, ry: 0.04 }, { p: [0.085, 0, 0], rx: 0.048, ry: 0.034 }], { side: [0, 1, 0], capStart: 0.4, capEnd: 0.4 }), ({ row }) => (row % 9 === 4 ? 0x4a474e : 0x1e1c20), q, { ...person.stitch });
+      groups.push(pouch);
     }
     return groups;
   }

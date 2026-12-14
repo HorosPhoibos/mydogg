@@ -88,7 +88,15 @@ Judul, deskripsi, dan gambar pratinjau diatur di bagian `<head>` pada `index.htm
 - **Main di ruangan:** ketuk selimut untuk melempar bola benang, lalu anjing terdekat akan mengejarnya.
 - **Tingkah dan baju:** semua tokoh punya lemari sendiri: baju, kalung, topi, dan kacamata. Anjing juga bisa memakai jubah, sayap, atau ransel.
 - **Bicara:** tekan **Bicara**, lalu ucapkan sesuatu. Anjing mengulanginya dengan nada lebih tinggi. Rekaman hanya diproses di browser dan tidak dikirim ke mana pun.
-- **Foto asli:** lihat foto anjing dan pakai baju yang sama seperti di foto. Foto Mama dan Bapak tidak ikut terunggah, yang tampil hanya boneka rajutnya.
+- **Foto asli:** lihat foto anjing dan pakai baju yang sama seperti di foto. Foto Mama, Bapak, Bang Josh, Bang Muel, Ka Uti, Bervy, dan Oklat tidak ikut terunggah, yang tampil hanya boneka rajutnya.
+
+## Tamu di luar rumah
+
+Bang Josh, Bang Muel, dan Ka Uti hanya muncul di luar Rumah: Taman, Bulan, dan semua dunia acara. Mereka tidak bisa dipilih dan beraktivitas sendiri: duduk di tikar, ngobrol, minum es teh, melempar bola, mengelus anjing, memotret, dan joget. Bajunya mengikuti dunianya. Ketuk mereka untuk menyapa. Mereka ikut foto keluarga, pesta, dan disko.
+
+Bervy dan Oklat adalah penjaga kebun. Mereka hanya ada di Taman, selalu berdua, tidak masuk rumah, dan tidak ikut main dengan empat anjing lain. Hobinya berburu burung, kucing, dan tikus. Yang tertangkap rebah bermata X dan arwah kecilnya terbang. Tidak dimakan, cuma ditinggal, jadi orang di sekitar protes. Ketuk hewannya sebelum tertangkap untuk menyelamatkannya.
+
+Peluang tertangkapnya ada di `CATCH` pada `js/dog/guards.js`, dan obrolan semua tamu ada di `js/lines.js`.
 
 ## Permainan (tombol Main)
 
@@ -145,6 +153,8 @@ Panel menghitung berapa kejutan yang sudah ditemukan, dan hitungannya tersimpan 
 | Taman | Semak | Kupu-kupu beterbangan |
 | Taman | Bebek | Melompat berputar sambil berkwek |
 | Taman | Kolam | Cipratan dan riak air |
+| Taman | Pos Jaga | Bervy dan Oklat lari pulang dan melapor |
+| Taman | Hewan yang sedang diburu | Kabur dan selamat |
 | Bulan | Roket | Meluncur ke langit lalu mendarat lagi |
 | Bulan | Bumi dan Saturnus | Berputar kencang |
 | Bulan | Kawah | Alien kecil mengintip |
@@ -184,14 +194,18 @@ Tabel ini hanya memuat yang utama. Tiap dunia acara punya 26 sampai 30 kejutan, 
 | Lokasi | Isi |
 | --- | --- |
 | `js/yarn/` | Mesin rajut: bentuk jahitan, material benang, dan penyusunan baris. `fuse.js` menyatukan bagian yang diam supaya ringan digambar |
-| `js/dog/breeds.js` | Data keempat anjing: warna, ukuran, dan teks |
+| `js/dog/breeds.js` | Data keempat anjing dan dua penjaga kebun: warna, ukuran, dan teks |
 | `js/dog/rig.js` | Merakit badan anjing dari bagian-bagian boneka |
 | `js/dog/poses.js` | Semua pose dan ekspresi |
 | `js/dog/steps.js` | Langkah kaki: jalan, derap, kebut, titik pijak, dan pembawaan tiap anjing (`STYLES`) |
 | `js/dog/ik.js` | Tekukan dua ruas kaki dan lengan, serta pegas |
 | `js/dog/dog.js` | Perpaduan gerak, kaki, telinga, dan ekor |
 | `js/dog/squad.js` | Perilaku keluarga: jalan, kejar bola, dipanggil, istirahat |
-| `js/people/people.js` | Boneka Mama dan Bapak beserta gerakannya |
+| `js/dog/guards.js` | Bervy dan Oklat: pos jaga, patroli, dan berburu |
+| `js/people/people.js` | Boneka orang beserta gerakannya |
+| `js/people/guests.js` | Data Bang Josh, Bang Muel, dan Ka Uti: badan, rambut, dan baju tiap dunia |
+| `js/people/hangout.js` | Kegiatan mereka di luar rumah |
+| `js/guests.js`, `js/story.js` | Mengatur kapan tamu hadir, dan penjalan naskah kegiatannya |
 | `js/dog/wardrobe.js` | Baju dan aksesori anjing |
 | `js/dog/accessories.js` | Topi, kacamata, dan kalung yang dipakai bersama |
 | `js/world/house.js` | Rumah: sofa, TV, mainan, dinding |
