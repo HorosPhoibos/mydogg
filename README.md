@@ -3,19 +3,17 @@
 Kitty, Jenges, Gemoy, Pompom, Mama, dan Bapak dalam wujud boneka rajut 3D yang bisa diajak main langsung di browser.
 Situs ini statis: tidak perlu Node, tidak perlu proses build, dan tidak perlu server khusus.
 
-Alamat situs: <https://horosphoibos.github.io/mydogg/> (akan pindah ke jovidog.my.id setelah DNS aktif)
+Alamat situs: <https://jovidog.my.id/> (akan pindah ke jovidog.my.id setelah DNS aktif)
 
 ## Domain jovidog.my.id
 
-Setelah DNS aktif: buat berkas `CNAME` berisi `jovidog.my.id`, lalu ganti alamat `horosphoibos.github.io/mydogg` di `<head>` `index.html`. Record DNS di IDCloudHost, semuanya dengan **Proxy mati** dan TTL minimal 15 menit:
+Situs memakai domain sendiri. Berkas `CNAME` berisi nama domainnya, jangan dihapus. Record DNS di IDCloudHost, semuanya dengan **Proxy mati** dan TTL 15 menit:
 
 | Tipe | Nama | Nilai |
 | --- | --- | --- |
-| A | @ | 185.199.108.153 |
-| A | @ | 185.199.109.153 |
-| A | @ | 185.199.110.153 |
-| A | @ | 185.199.111.153 |
-| CNAME | www | horosphoibos.github.io |
+| A | @ dan www | 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153 |
+
+Alamat lama di `github.io` otomatis mengarah ke domain ini. Domain perlu diperpanjang setiap 12 Desember di portal IDCloudHost.
 
 ## Menerbitkan ke GitHub Pages
 
