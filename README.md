@@ -67,7 +67,7 @@ Setelah itu buka <http://localhost:4173>.
 
 ## Biar cantik saat dibagikan di WhatsApp
 
-Judul, deskripsi, dan gambar pratinjau diatur di bagian `<head>` pada `index.html`. Gambarnya `photos/jovi-dog.jpg` (1200 x 630) dan harus ditulis dengan alamat lengkap, karena WhatsApp hanya bisa menampilkan gambar dari alamat seperti itu.
+Judul, deskripsi, dan gambar pratinjau diatur di bagian `<head>` pada `index.html`. Gambarnya `photos/jovi-dog-pratinjau.jpg` (1200 x 630, sebaiknya di bawah 300 KB) dan harus ditulis dengan alamat lengkap, karena WhatsApp hanya bisa menampilkan gambar dari alamat seperti itu. WhatsApp menyimpan pratinjau lama di HP pengirim; kalau pratinjaunya belum berubah, kirim alamatnya dengan tambahan `?v=2` di belakang.
 
 ## Yang bisa dilakukan
 
