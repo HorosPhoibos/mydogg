@@ -473,6 +473,10 @@ export function buildChristmas(quality) {
   const cottage = put(P.buildGingerHouse(), { ...HOUSE_AT, yaw: 0.28 }, { r: 1.35, hide: 1.3 });
   const gingerman = fuse(P.buildGingerman());
   gingerman.visible = false;
+  // Larinya kencang, jadi bidang ketuknya dibuat lebih besar dari badannya.
+  const reach = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+  reach.position.y = 0.35;
+  gingerman.add(reach);
   group.add(gingerman);
   const gingerTalk = speaker('gingerman', gingerman, 0.6);
   const runner = new THREE.CatmullRomCurve3([[-5.75, -4.05], [-5.3, -2.9], [-3.4, -0.2], [-0.8, 2.2], [1.7, 1.9], [1.6, 0.1], [-0.6, -0.6], [-3.3, 0.4], [-6, -1.6]].map(([x, z]) => new THREE.Vector3(x, 0, z)), true);

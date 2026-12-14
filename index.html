@@ -208,6 +208,25 @@
 
   <noscript><p class="no-webgl">Situs ini butuh JavaScript untuk menampilkan anjing rajut.</p></noscript>
 
-  <script type="module" src="js/main.js"></script>
+  <script>
+    // Satu file kode yang gagal diunduh (sinyal putus sebentar) membuat situs diam di layar pembuka.
+    // Coba muat ulang sendiri dua kali, lalu serahkan ke tombol.
+    function retryLoad() {
+      let tries = 2;
+      try {
+        tries = Number(sessionStorage.getItem('mydogg-muat-ulang')) || 0;
+        sessionStorage.setItem('mydogg-muat-ulang', tries + 1);
+      } catch { /* penyimpanan ditutup: langsung pakai tombol */ }
+      if (tries < 2) return setTimeout(() => location.reload(), 800 * (tries + 1));
+      const button = document.getElementById('intro-go');
+      button.textContent = 'Sinyal putus. Coba lagi';
+      button.disabled = false;
+      button.onclick = () => location.reload();
+    }
+    function loaded() {
+      try { sessionStorage.removeItem('mydogg-muat-ulang'); } catch { /* tidak apa-apa */ }
+    }
+  </script>
+  <script type="module" src="js/main.js" onerror="retryLoad()" onload="loaded()"></script>
 </body>
 </html>
