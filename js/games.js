@@ -9,10 +9,10 @@ import { OUTFITS, NECKWEAR, HEADWEAR, EYEWEAR, BACKWEAR } from './dog/wardrobe.j
 
 export const GAMES = [
   { id: 'hide', label: 'Petak umpet', about: 'Anjing-anjing bersembunyi. Temukan dan ketuk mereka secepat mungkin.' },
-  { id: 'show', label: 'Peragaan busana', about: 'Satu per satu berlenggak-lenggok dengan baju acak, Mama dan Bapak bertepuk tangan.' },
+  { id: 'show', label: 'Peragaan busana', about: 'Anjing tampil satu per satu dengan baju acak. Mama dan Bapak bertepuk tangan.' },
   { id: 'disco', label: 'Joget disko', about: 'Lampu warna-warni, bola disko, dan semua berjoget.' },
   { id: 'rain', label: 'Hujan di taman', about: 'Berteduh di bawah payung, lalu mengibaskan badan dan melihat pelangi.' },
-  { id: 'party', label: 'Pesta ulang tahun', about: 'Topi pesta, kue berlilin, konfeti, dan lagu ulang tahun.' },
+  { id: 'party', label: 'Pesta ulang tahun', about: 'Topi pesta, kue berlilin, konfeti, dan lagu ulang tahun. Pilih siapa yang dirayakan:' },
 ];
 
 const HIDE_RECORD_KEY = 'mydogg-petak-umpet';
@@ -216,7 +216,7 @@ export function createGames(env) {
     }
     game.turn = i;
     const label = dressUp(dog);
-    ui.gameBar(`${dog.name} memakai ${label.toLowerCase()}`);
+    ui.gameBar(`${dog.name} memakai ${label[0].toLowerCase()}${label.slice(1)}`);
     bubbles.say(dog, pick(['Lihat gayaku!', 'Cantik kan?', 'Ini baju baru!', 'Model papan atas!']), 2.4);
     squad.moveTo(dog, s.x, s.z + 1.3, {
       speed: dog.walkSpeed * 1.05,

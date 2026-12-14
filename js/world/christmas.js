@@ -632,7 +632,7 @@ export function buildChristmas(quality) {
   });
 
   // ---------- Lampu jalan, permen tongkat, pinus, dan gundukan salju ----------
-  [[-2.7, 1.65], [2.9, 1.75], [-7.1, -2.3], [7.4, -1.05]].forEach(([x, z]) => {
+  [[-4.5, 1.9], [2.9, 1.75], [-7.1, -2.3], [7.4, -1.05]].forEach(([x, z]) => {
     const lamp = put(P.buildLamp(), { x, z }, { r: 0.16 });
     tap('natalLamp', lamp, (api) => {
       lamp.userData.lit = !lamp.userData.lit;

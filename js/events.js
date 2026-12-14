@@ -130,7 +130,7 @@ export function eventOn(date) {
   const year = date.getFullYear();
   const today = dayNumber(year, [date.getMonth() + 1, date.getDate()]);
   const running = EVENTS.flatMap((event) => {
-    const span = [year, year - 1].map((y) => spanIn(event, y)).find((s) => s && today >= s.start && today <= s.end);
+    const span = [year, year - 1, year + 1].map((y) => spanIn(event, y)).find((s) => s && today >= s.start && today <= s.end);
     if (!span) return [];
     const [first, last] = span.peak;
     return [{ event, length: span.end - span.start, distance: Math.max(first - today, today - last, 0) }];

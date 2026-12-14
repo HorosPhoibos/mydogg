@@ -13,9 +13,12 @@ import { sounds, createVoiceRepeater, setMuted } from './audio.js';
 import { createUI } from './ui.js';
 import { createFx } from './world/fx.js';
 import { createBubbles } from './bubbles.js';
-import { composePhoto } from './photo.js';
+import { composePhoto, PHOTO_SIZE } from './photo.js';
 import { EGGS as BASE_EGGS, EVENT_EGGS } from './eggs.js';
 import { currentEvent } from './events.js';
+import { BIRTHDAYS, birthdayDate, birthdayToday, nextBirthday } from './birthdays.js';
+import { PHOTO_STYLES } from './people/people.js';
+import { textBoard } from './world/festival.js';
 import { createMusic } from './music.js';
 import { createGuests } from './guests.js';
 import { createGames, GAMES } from './games.js';
@@ -117,6 +120,7 @@ function start() {
   let active = squad.byId('kitty');
   squad.active = active;
   const event = currentEvent();
+  const birthday = birthdayToday(new Date(), new URLSearchParams(location.search).get('ultah'));
   // Kejutan dunia acara hanya dihitung selama acaranya berlangsung.
   const EGGS = { ...BASE_EGGS, ...(event ? EVENT_EGGS[event.id] : {}) };
   const EGG_COUNT = Object.keys(EGGS).length;
@@ -245,7 +249,7 @@ function start() {
     const tips = {
       ...(event ? { [event.theme]: event.welcome } : {}),
       room: 'Ketuk TV untuk ganti saluran, ketuk mainan supaya anjing datang bermain.',
-      garden: 'Taman ini luas. Ketuk rumput untuk mengajak jalan, atau pakai tombol panah.',
+      garden: `Taman ini luas. Ketuk rumput untuk mengajak jalan${matchMedia('(pointer: fine)').matches ? ', atau pakai tombol panah' : ''}.`,
       night: 'Selamat datang di bulan! Di sini gravitasinya rendah, coba Lompat putar.',
     };
     if (tips[id]) ui.say(tips[id], 5500);
@@ -310,10 +314,13 @@ function start() {
       goalDistance = cinemaDistance;
       zooming = true;
     }
-    if (shot) {
-      goalTarget.set(shot.x, 0.68, shot.z);
-      const d = Math.max(5.6, shot.width / (0.231 * Math.min(camera.aspect, 1.3)));
-      tmp.set(shot.x, 1.3, shot.z + d);
+    const lineup = shot ?? party;
+    if (lineup) {
+      // Foto dan pesta: semua barisan masuk layar. Saat pesta kamera sedikit naik supaya papan ucapannya terlihat.
+      const lift = shot ? 0 : 0.55;
+      goalTarget.set(lineup.x, 0.68 + lift, lineup.z);
+      const d = Math.max(5.6 + lift * 3, lineup.width / (0.231 * Math.min(camera.aspect, 1.3)));
+      tmp.set(lineup.x, 1.3 + lift, lineup.z + d);
       const k = 1 - Math.exp(-3 * dt);
       controls.target.lerp(goalTarget, k);
       camera.position.lerp(tmp, k);
@@ -520,14 +527,14 @@ function start() {
     }
     aim(event);
     // Saat petak umpet, ketukan hanya mencari anjing, jadi Mama dan Bapak tidak menghalangi.
-    const actor = actorUnderPointer(screen === SCREEN.GAME && games.id === 'hide' ? (a) => a.isDog : null);
+    const actor = actorUnderPointer(screen === SCREEN.GAME && games.id === 'hide' ? (a) => a.isDog && !a.guest : null);
     // Saat foto dan pesta tokoh sedang ditata, jadi ketukan di kanvas diabaikan (kamera tetap bisa diputar).
     if (screen === SCREEN.PHOTO || screen === SCREEN.PARTY) {
       press = null;
       return;
     }
     // Tokoh yang disentuh langsung diam, supaya enak dielus atau diajak main.
-    if (actor && screen === SCREEN.FREE) squad.hold(actor);
+    if (actor && !actor.guest && screen === SCREEN.FREE) squad.hold(actor);
     // Saat mengelus, kamera tidak ikut berputar.
     if (actor?.isDog || pet) controls.enableRotate = false;
     press = { actor, moved: 0, strokes: 0, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, time: performance.now() };
@@ -633,7 +640,7 @@ function start() {
     if (screen !== SCREEN.FREE) return false;
     if (actor.isDog && count === 5) {
       // Kitty dan Gemoy satu tim: kalau temannya bebas, mereka lari-larian berdua.
-      if (!squad.teamZoomies(actor)) squad.zoomies(actor);
+      if (!squad.teamZoomies(actor, { asked: true })) squad.zoomies(actor);
       sounds.whimper(actor.breed.voice);
       discover('zoomies');
       return true;
@@ -789,10 +796,11 @@ function start() {
   }
 
   // Foto keluarga: semua berkumpul, hitung mundur, lalu jepret.
-  const PHOTO_POSES = { kitty: 'sploot', jenges: 'sit', gemoy: 'sploot', pompom: 'sit', mama: 'thumbs', bapak: 'cake' };
+  // Gayanya diacak tiap foto: gagah untuk laki-laki, imut untuk perempuan, dan anjing punya gaya sendiri.
+  const STYLE_OF = { bapak: PHOTO_STYLES.gagah, josh: PHOTO_STYLES.gagah, muel: PHOTO_STYLES.gagah, mama: PHOTO_STYLES.imut, uti: PHOTO_STYLES.imut };
+  const DOG_STYLES = ['sit', 'sploot', 'shake'];
   const PHOTO_SPOTS = { kitty: [-1.2, 0.38], jenges: [-0.42, 0.5], gemoy: [0.4, 0.66], pompom: [1.2, 0.3], mama: [-0.52, -0.46], bapak: [0.5, -0.5] };
   // Di luar rumah semua ikut: lima orang berderet di belakang, Bervy dan Oklat berdua di kiri depan.
-  const GROUP_POSES = { ...PHOTO_POSES, josh: 'thumbs', muel: 'thumbs', uti: 'wave', bervy: 'sit', oklat: 'sit' };
   const GROUP_SPOTS = {
     josh: [-1.35, -0.56], mama: [-0.5, -0.5], uti: [0.24, -0.6], bapak: [1.0, -0.5], muel: [1.86, -0.58],
     bervy: [-2.0, 0.3], oklat: [-1.38, 0.55], kitty: [-0.7, 0.45], jenges: [0.06, 0.5], gemoy: [0.86, 0.66], pompom: [1.64, 0.3],
@@ -802,6 +810,35 @@ function start() {
 
   const stagePoint = () => worldData.stage;
 
+  let lastStyles = {};
+
+  /** Satu gaya acak untuk tiap tokoh. Orang tidak mengulang gaya fotonya yang terakhir dan tidak saling meniru. */
+  function drawStyles() {
+    const taken = new Set();
+    const styles = {};
+    squad.crowd.forEach(({ id, isDog }) => {
+      const pool = STYLE_OF[id] ?? DOG_STYLES;
+      const fresh = pool.filter((name) => name !== lastStyles[id] && (isDog || !taken.has(name)));
+      styles[id] = fresh[Math.floor(Math.random() * fresh.length)];
+      if (!isDog) taken.add(styles[id]);
+    });
+    lastStyles = styles;
+    return styles;
+  }
+
+  /** Tombol Ganti gaya: semua tetap di tempat, ganti pose, lalu hitung mundur lagi. */
+  function restylePhoto() {
+    if (screen !== SCREEN.PHOTO || !shot) return;
+    squad.restyle(drawStyles());
+    sounds.pop();
+    if (shot.phase === 'gather') return;
+    ui.countdown('');
+    captureNow = false;
+    squad.strikePoses();
+    // Objek baru, supaya foto lama yang masih diproses tidak ikut dibuka.
+    shot = { ...shot, phase: 'count', t: 0, count: 0 };
+  }
+
   function takePhoto() {
     if (!canStart()) return;
     const { x, z } = stagePoint();
@@ -809,12 +846,13 @@ function start() {
     unlockCamera(true);
     const spots = squad.guests.length ? GROUP_SPOTS : PHOTO_SPOTS;
     shot = { x, z, phase: 'gather', t: 0, count: 0, width: squad.guests.length ? 2.45 : 1.85 };
+    const styles = drawStyles();
     squad.arrange(squad.crowd.map((actor) => ({
       actor,
       x: x + spots[actor.id][0],
       z: z + spots[actor.id][1],
       yaw: 0,
-      pose: GROUP_POSES[actor.id],
+      pose: styles[actor.id],
     })));
   }
 
@@ -842,10 +880,51 @@ function start() {
     }
   }
 
+  /** Benda dunia yang berdiri di antara kamera foto dan rombongan, supaya tidak menutupi wajah siapa pun. */
+  function inTheWay(view, { x, z, width }) {
+    const reach = view.position.z - z;
+    const found = [];
+    const box = new THREE.Box3();
+    const look = (node) => node.children.forEach((child) => {
+      if (!child.visible || child.isLight) return;
+      box.setFromObject(child);
+      if (box.isEmpty() || box.max.z < z + 1.1) return;
+      // Tanah dan kumpulan benda besar: periksa isinya satu per satu.
+      if (box.max.x - box.min.x > 4 || box.max.z - box.min.z > 4) {
+        look(child);
+        return;
+      }
+      const depth = (view.position.z - (box.min.z + box.max.z) / 2) / reach;
+      const half = width * depth * 1.15;
+      if (depth > 0 && box.min.x < x + half && box.max.x > x - half && box.max.y > view.position.y * (1 - depth) + 0.15) found.push(child);
+    });
+    look(worldData.group);
+    return found;
+  }
+
+  /** Foto dirender sekali dengan ukuran bingkainya sendiri, jadi tetap tajam dan pas di layar HP yang sempit. */
+  function photograph() {
+    const view = new THREE.PerspectiveCamera(camera.fov, PHOTO_SIZE.width / PHOTO_SIZE.height, 0.1, 200);
+    view.position.set(shot.x, 1.3, shot.z + Math.max(5.6, shot.width / (0.231 * 1.3)));
+    view.lookAt(shot.x, 0.98, shot.z);
+    view.updateMatrixWorld();
+    const hidden = inTheWay(view, shot);
+    hidden.forEach((object) => (object.visible = false));
+    renderer.setPixelRatio(1);
+    renderer.setSize(PHOTO_SIZE.width, PHOTO_SIZE.height, false);
+    renderer.render(scene, view);
+    const picture = composePhoto(renderer.domElement, birthday ? `Selamat ulang tahun, ${birthday.name}!` : 'Keluarga Jovi Dog');
+    hidden.forEach((object) => (object.visible = true));
+    renderer.setPixelRatio(pixelRatio);
+    resize();
+    renderer.render(scene, camera);
+    return picture;
+  }
+
   function capture() {
     captureNow = false;
     const mine = shot;
-    const picture = composePhoto(renderer.domElement, 'Keluarga Jovi Dog');
+    const picture = photograph();
     sounds.shutter();
     ui.flash();
     // Fotonya baru siap sesudah kilat; kalau mode Foto keburu ditinggal, dialognya tidak dibuka lagi.
@@ -865,27 +944,60 @@ function start() {
     zooming = true;
   }
 
-  // Pesta: semua pakai topi pesta, Bapak membawa kue, konfeti turun, lagu ulang tahun berbunyi.
+  // Pesta: semua pakai topi pesta, yang ulang tahun di tengah membawa kue, konfeti turun, lagu ulang tahun berbunyi.
   const PARTY_SPOTS = {
-    bapak: [0, -0.5, 0, 'cake'], mama: [-1, -0.35, 0.3, 'dance'],
+    bapak: [0, -0.5, 0, 'clap'], mama: [-1, -0.35, 0.3, 'dance'],
     kitty: [-1.15, 0.5, 0.3, 'beg'], jenges: [-0.38, 0.62, 0.1, 'bow'], gemoy: [0.42, 0.72, -0.1, 'beg'], pompom: [1.15, 0.42, -0.3, 'beg'],
     uti: [0.95, -0.6, -0.2, 'dance'], josh: [-1.85, -0.4, 0.5, 'clap'], muel: [1.8, -0.5, -0.45, 'clap'],
-    bervy: [-2.2, 0.75, 0.8, 'sit'], oklat: [-1.9, 1.35, 0.9, 'beg'],
+    bervy: [-2.35, 0.4, 0.5, 'sit'], oklat: [-1.8, 1.0, 0.4, 'beg'],
   };
   let party = null;
 
-  function startParty() {
+  /** Papan ucapan yang digantung di belakang barisan. */
+  function hangBanner({ x, z }, name) {
+    const banner = new THREE.Group();
+    const board = textBoard(['Selamat Ulang Tahun', name], { width: 2.5, height: 0.74, back: '#1f6f66', ink: '#ffe08a' });
+    board.position.y = 2.66;
+    banner.add(board);
+    const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a34, roughness: 0.8 });
+    [-1.18, 1.18].forEach((side) => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 3, 10), wood);
+      pole.position.set(side, 1.5, -0.06);
+      banner.add(pole);
+    });
+    banner.position.set(x, 0, z - 1.25);
+    scene.add(banner);
+    return banner;
+  }
+
+  function dropBanner(banner) {
+    scene.remove(banner);
+    banner.traverse((o) => {
+      o.geometry?.dispose();
+      o.material?.map?.dispose();
+      o.material?.dispose();
+    });
+  }
+
+  /** `id` siapa yang dirayakan. Kosong berarti yang ulang tahun hari ini, atau yang paling dekat. */
+  function startParty(id) {
     if (!canStart()) return;
+    const star = BIRTHDAYS.find((b) => b.id === id) ?? birthday ?? nextBirthday();
+    // Tamu tidak masuk rumah, jadi pestanya pindah ke Taman.
+    if (!squad.crowd.some((actor) => actor.id === star.id)) setTheme('garden');
     const { x, z } = stagePoint();
-    party = { t: 0, length: 0, posed: false, hats: new Map() };
+    unlockCamera(true);
+    party = { x, z, width: squad.guests.length ? 2.4 : 1.85, t: 0, length: 0, posed: false, hats: new Map(), star, banner: hangBanner({ x, z }, star.name) };
     squad.crowd.forEach((actor) => {
       party.hats.set(actor, actor.wardrobe.state.head);
       actor.wardrobe.wear('head', 'party');
     });
     setScreen(SCREEN.PARTY);
     squad.arrange(squad.crowd.map((actor) => {
-      const [dx, dz, yaw, pose] = PARTY_SPOTS[actor.id];
-      return { actor, x: x + dx, z: z + dz, yaw, pose, loop: pose === 'dance' };
+      // Yang dirayakan berdiri di tengah membawa kue, dan Bapak menempati tempatnya.
+      const isStar = actor.id === star.id;
+      const [dx, dz, yaw, pose] = PARTY_SPOTS[isStar ? 'bapak' : actor.id === 'bapak' ? star.id : actor.id];
+      return { actor, x: x + dx, z: z + dz, yaw, pose: isStar ? 'tiupLilin' : pose, loop: !isStar && ['dance', 'clap'].includes(pose) };
     }));
   }
 
@@ -898,8 +1010,10 @@ function start() {
       music.pause(true);
       party.length = party.t + sounds.birthday() + 1;
       fx.celebrate(party.length - party.t);
-      bubbles.say(squad.byId('mama'), 'Hore, tiup lilinnya!', 4);
-      bubbles.say(squad.byId('bapak'), 'Ayo makan kue!', 4);
+      const { id } = party.star;
+      bubbles.say(squad.byId(id), 'Terima kasih semuanya!', 4);
+      if (id !== 'mama') bubbles.say(squad.byId('mama'), 'Hore, tiup lilinnya!', 4);
+      if (id !== 'bapak') bubbles.say(squad.byId('bapak'), 'Ayo makan kue!', 4);
       bubbles.say(squad.byId('jenges'), 'Guk guk guk!', 3);
     }
     if (party.posed && party.t > party.length) endParty();
@@ -909,13 +1023,17 @@ function start() {
   function endParty() {
     if (screen !== SCREEN.PARTY) return;
     // Kalau selama pesta bajunya sudah diganti (misalnya dari Foto asli), topi barunya yang dipakai.
+    dropBanner(party.banner);
     party.hats.forEach((hat, actor) => actor.wardrobe.state.head === 'party' && actor.wardrobe.wear('head', hat));
     party = null;
     fx.stopCelebrate();
     sounds.stopSong();
     squad.release();
     music.pause(false);
+    unlockCamera(false);
     setScreen(SCREEN.FREE);
+    goalDistance = closeUp ? CLOSE_DISTANCE[active.isDog ? 'dog' : 'person'] : overviewDistance();
+    zooming = true;
     ui.showActor(active);
   }
 
@@ -938,9 +1056,9 @@ function start() {
     },
   });
 
-  function play(id) {
+  function play(id, who) {
     if (id === 'party') {
-      startParty();
+      startParty(who);
       return;
     }
     if (!GAMES.some((g) => g.id === id) || !canStart()) return;
@@ -972,6 +1090,8 @@ function start() {
       discover('chorus');
     },
     takePhoto,
+    restylePhoto,
+    birthdays: BIRTHDAYS.map((b) => ({ ...b, date: birthdayDate(b), today: b === birthday })),
     endPhoto,
     party: startParty,
     setMusic: (value) => music.set(value),
@@ -996,6 +1116,12 @@ function start() {
       });
       setTimeout(() => {
         bubbles.say(squad.byId('mama'), 'Halo, sini masuk!', 3);
+        if (birthday) {
+          // Hari ulang tahun: pestanya mulai sendiri, kecuali pengguna sudah keburu bermain.
+          ui.say(`Hari ini ${birthday.name} ulang tahun! Pestanya segera mulai.`, 3500);
+          setTimeout(() => screen === SCREEN.FREE && !trip && startParty(birthday.id), 3600);
+          return;
+        }
         ui.say(event?.invite ?? 'Ketuk lantai untuk mengajak jalan. Ketuk TV atau mainan, dan coba suruh anjing naik sofa.', 6500);
       }, 1900);
     },
@@ -1055,13 +1181,7 @@ function start() {
     },
     personAction: (id) => {
       const person = active;
-      if (id === 'call') {
-        squad.command(person, 'wave');
-        squad.callDogs(person);
-        sounds.hello();
-        bubbles.say(person, 'Sini, semua!');
-        ui.say(`${person.name} memanggil. Semua anjing datang!`);
-      } else if (id === 'sofa') {
+      if (id === 'sofa') {
         const result = squad.climbSofa(person);
         if (result === 'none') ui.say('Sofanya ada di Rumah.', 2400);
         if (result === 'full') ui.say('Sofanya sudah penuh.', 2400);
@@ -1191,6 +1311,8 @@ function start() {
 
   const clock = new THREE.Clock();
   let time = 0;
+  let shadowTurn = false;
+  renderer.shadowMap.autoUpdate = false;
 
   /** Satu langkah dunia. Putaran animasi memanggilnya setiap gambar; tes bisa memanggilnya langsung. */
   function frame(raw) {
@@ -1217,8 +1339,11 @@ function start() {
     }
 
     updateCamera(dt);
-    room.update(time, camera.position, controls.target, shot?.width);
+    room.update(time, camera.position, controls.target, (shot ?? party)?.width);
     updateShadowCenter();
+    // Bayangan cukup dihitung tiap dua gambar: tidak kelihatan bedanya, tapi jauh lebih ringan di HP.
+    shadowTurn = !shadowTurn;
+    renderer.shadowMap.needsUpdate = shadowTurn;
     if (!avatarsReady) avatarsReady = squad.people.every(snapshot);
     fx.update(dt, time, active, controls.target, screen === SCREEN.FREE);
     renderer.render(scene, camera);

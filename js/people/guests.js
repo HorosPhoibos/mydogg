@@ -73,22 +73,22 @@ export const GUEST_SUITS = {
 };
 
 /** Sandal jepit: sol dan talinya hitam, sisanya kulit. */
-const sandal = (skin) => ({ p }) => (p.y < -0.026 || (p.z > 0.02 && p.z < 0.05 && p.y > -0.004) ? 0x1c1a1e : skin);
+const sandal = (skin) => ({ p }) => (p.y < -0.026 || (p.z > 0.05 && p.z < 0.078 && p.y > -0.006) ? 0x1c1a1e : skin);
 
 const MUEL_SKIN = 0xc8946c;
 export const GUESTS = [
   {
-    id: 'josh', name: 'Bang Josh', signature: 'thumbs', height: 1.64, skin: 0xd0a07a, shoes: BLACK, hair: 'short', fringe: 'up',
+    id: 'josh', name: 'Bang Josh', signature: 'thumbs', height: 1.72, skin: 0xd0a07a, shoes: BLACK, hair: 'short', fringe: 'up',
     build: { torso: 1.1, belly: 1.12, limb: 1.1, face: 1.03 }, watch: { band: 0x2a2320, face: 0x101014 },
     looks: { harian: {}, night: { outfit: 'jalan', face: 'sun' }, garden: {} },
   },
   {
-    id: 'muel', name: 'Bang Muel', signature: 'minum', height: 1.7, skin: MUEL_SKIN, shoes: sandal(MUEL_SKIN), hair: 'short', fringe: 'messy', smooth: true,
+    id: 'muel', name: 'Bang Muel', signature: 'minum', height: 1.71, skin: MUEL_SKIN, shoes: sandal(MUEL_SKIN), hair: 'short', fringe: 'messy', smooth: true,
     build: { torso: 1.26, belly: 1.42, limb: 1.2, face: 1.08 }, watch: { band: 0x24406a, face: 0xd9a441 }, phone: 0xc8232c,
     glasses: 'hitam', looks: {},
   },
   {
-    id: 'uti', name: 'Ka Uti', signature: 'foto', height: 1.58, skin: 0xc99573, shoes: 0xf4f2ee, hair: 'long', bob: true,
+    id: 'uti', name: 'Ka Uti', signature: 'foto', height: 1.77, skin: 0xc99573, shoes: 0xf4f2ee, hair: 'long', bob: true,
     build: { torso: 0.92, belly: 0.9, limb: 0.9, face: 0.97 }, phone: 0x2f6a4c,
     looks: { night: { outfit: 'jalan' } },
   },

@@ -4,6 +4,8 @@ const WIDTH = 1200;
 const HEIGHT = 1060;
 const MARGIN = 44;
 const PHOTO_H = 840;
+/** Ukuran gambar di dalam bingkai. */
+export const PHOTO_SIZE = { width: WIDTH - MARGIN * 2, height: PHOTO_H };
 
 export function composePhoto(source, title) {
   const canvas = document.createElement('canvas');

@@ -78,18 +78,18 @@ Object.assign(LINES, {
 
 // ---------- Tamu di luar rumah ----------
 Object.assign(LINES, {
-  josh: ['Mantap!', 'Siapa mau main bola?', 'Cuacanya enak buat nongkrong', 'Anjing-anjing sehat semua?'],
+  josh: ['Mantap!', 'Siapa mau main bola?', 'Enak ya nongkrong ramai-ramai', 'Anjing-anjing sehat semua?'],
   muel: ['Es tehnya segar', 'Sebentar, habiskan minum dulu', 'Nongkrong dulu, santai', 'Ada gorengan nggak ya?'],
-  uti: ['Lucu banget, kufoto ya', 'Anginnya enak', 'Pompom, lihat sini!', 'Nanti fotonya kukirim ke grup'],
+  uti: ['Lucu banget, kufoto ya', 'Betah deh di sini', 'Pompom, lihat sini!', 'Nanti fotonya kukirim ke grup'],
 });
 
 /** Obrolan berdua. `who` urutan pembicaranya, kalimatnya bergantian mulai dari yang pertama. */
 export const TALKS = [
-  { who: ['josh', 'muel'], say: ['Muel, es tehnya masih ada?', 'Tinggal esnya, Bang Josh', 'Teh-nya ke mana?', 'Sudah aman di perut'] },
+  { who: ['josh', 'muel'], say: ['Muel, es tehnya masih ada?', 'Tinggal esnya, Bang Josh', 'Tehnya ke mana?', 'Sudah aman di perut'] },
   { who: ['josh', 'muel'], say: ['Lomba lari yuk', 'Boleh, aku jadi jurinya', 'Curang!', 'Juri juga capek, tahu'] },
   { who: ['muel', 'josh'], say: ['Gemoy makin panjang ya?', 'Bukan panjang, itu bonus'] },
   { who: ['josh', 'uti'], say: ['Ka Uti, fotoin aku dong', 'Sudah kok', 'Mana? Kok isinya Kitty semua?', 'Kitty lebih siap difoto'] },
-  { who: ['uti', 'josh'], say: ['Bang Josh, jempolnya turunin dulu', 'Sudah gaya dari lahir'] },
+  { who: ['uti', 'josh'], say: ['Bang Josh, gaya fotonya jempol terus', 'Sudah dari lahir'] },
   { who: ['muel', 'uti'], say: ['Jenges mirip brokoli ya?', 'Brokoli cokelat', 'Jangan keras-keras, dia dengar'] },
   { who: ['uti', 'muel'], say: ['Bang Muel, kacamatanya berembun', 'Pantesan semua kelihatan ganteng'] },
   { who: ['uti', 'mama'], say: ['Ma, fotonya bagus nih', 'Mana? Kirim ke grup ya', 'Sudah, Ma'] },
@@ -103,7 +103,7 @@ export const TALKS = [
 /** Jawaban saat tamu diketuk. */
 export const GREETINGS = {
   josh: ['Mantap!', 'Halo! Bang Josh di sini', 'Bola? Siap, kulempar ya!'],
-  muel: ['Cheers!', 'Halo! Mau es teh?', 'Seger banget, seriusan'],
+  muel: ['Tos dulu!', 'Halo! Mau es teh?', 'Seger banget, seriusan'],
   uti: ['Senyum! Satu, dua, tiga', 'Halo! Sini kufoto', 'Bagus! Sekali lagi ya'],
   bervy: ['Guk! Kebun aman!', 'Guk! Jangan berisik, lagi ngintai', 'Guk guk! Oklat, siaga!'],
   oklat: ['Guk! Eh, tadi mau apa ya?', 'Guk! Aku juga penjaga lho', 'Guk! Itu ekor siapa?'],

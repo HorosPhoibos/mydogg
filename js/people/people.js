@@ -24,10 +24,11 @@ export const PEOPLE = [
     id: 'mama',
     name: 'Mama',
     role: 'Selalu kasih jempol',
-    about: 'Rambut hitam panjang dan atasan marun berenda. Panggil Mama, semua anjing akan datang.',
+    about: 'Rambut hitam panjang dan atasan marun berenda. Tekan Datang, semua anjing akan mendekat.',
     signature: 'thumbs',
     signatureLabel: 'Kasih jempol',
-    height: 1.56,
+    // Tinggi dihitung dari Bapak (1,70 m): Mama -2 cm, Bang Josh +2 cm, Ka Uti 5 cm di atas Bang Josh.
+    height: 1.68,
     skin: 0xc99a78,
     shoes: 0x201c20,
     hair: 'long',
@@ -170,7 +171,7 @@ const FIGURE_STITCH = { w: 0.027, h: 0.024, depth: 0.018 };
 const BLACK_HAIR = 0x17130f;
 const HAIR = BLACK_HAIR;
 
-const NUMERIC = ['y', 'lean', 'roll', 'twist', 'hp', 'hy', 'hr', 'lf', 'la', 'le', 'rf', 'ra', 're', 'lx', 'ly', 'lz', 'rx', 'ry', 'rz', 'cake', 'lookWeight', 'reach', 'sway'];
+const NUMERIC = ['y', 'lean', 'roll', 'twist', 'hp', 'hy', 'hr', 'lf', 'la', 'lt', 'le', 'rf', 'ra', 'rt', 're', 'lx', 'ly', 'lz', 'rx', 'ry', 'rz', 'cake', 'lookWeight', 'reach', 'sway'];
 
 const smooth = (a, b, t) => {
   const u = Math.max(0, Math.min(1, (t - a) / (b - a)));
@@ -187,9 +188,11 @@ function base(o, m, t) {
   o.hr = 0;
   o.lf = 0.04;
   o.la = 0.14;
+  o.lt = 0;
   o.le = 0.16;
   o.rf = 0.04;
   o.ra = 0.14;
+  o.rt = 0;
   o.re = 0.16;
   o.lx = -m.footX;
   o.ly = 0;
@@ -236,15 +239,12 @@ function tell(from, o, m, t) {
   o.hr = Math.sin(t * 1.7) * 0.06;
 }
 
-/** Gelas dipegang di depan dada, lalu diminum. */
+/** Gelas dipegang di depan dada, lalu diangkat sampai sedotannya ke mulut. */
 function sip(from, o, m, t) {
   from(o, m, t);
-  const hold = smooth(0, 0.4, t);
   const drink = smooth(1, 1.5, t % 5.2) * (1 - smooth(2.7, 3.2, t % 5.2));
-  o.rf = o.rf * (1 - hold) + (0.42 + 0.7 * drink) * hold;
-  o.ra = 0.14 - 0.24 * drink * hold;
-  o.re = o.re * (1 - hold) + (1.15 + 0.62 * drink) * hold;
-  o.hp += 0.16 * drink;
+  raise(o, smooth(0, 0.4, t), () => place(o, m, 'r', [0.1 - 0.055 * drink, -0.13 + 0.115 * drink, 0.23 + 0.02 * drink], [0.8, -1, 0]));
+  o.hp -= 0.1 * drink;
 }
 
 /** Tertawa: bahu berguncang, kepala menengadah. */
@@ -259,7 +259,207 @@ function laugh(from, o, m, t) {
   o.la = 0.05;
 }
 
+// ---------- Gaya foto ----------
+
+/** Siapa yang punya jari, hati, dan kue: keluarga dan tamu, bukan warga dunia acara. */
+const CAKE_HOLDERS = ['mama', 'bapak', 'josh', 'muel', 'uti'];
+const DEFAULT_HANDS = ['jempol', 'jempol'];
+
+const poseBasis = new THREE.Matrix4();
+const poseEuler = new THREE.Euler();
+const toHand = new THREE.Vector3();
+const toPole = new THREE.Vector3();
+const upperArm = new THREE.Vector3();
+const foreArm = new THREE.Vector3();
+const hinge = new THREE.Vector3();
+
+/**
+ * Menaruh tangan di satu titik. x dihitung ke luar dari tengah badan (negatif berarti menyilang),
+ * y dari puncak bahu, z ke depan. `pole` arah siku menonjol. Hasilnya sudut bahu, putaran lengan, dan siku.
+ */
+function place(o, m, side, [x, y, z], pole) {
+  const a = 0.14;
+  const b = 0.152;
+  toHand.set(x - m.shoulderX, TOP + y - TOP * 0.82, z);
+  const d = Math.min(toHand.length(), a + b - 0.002);
+  toHand.normalize();
+  const along = (a * a - b * b + d * d) / (2 * d);
+  toPole.set(...pole).addScaledVector(toHand, -toHand.dot(toPole)).normalize();
+  upperArm.copy(toHand).multiplyScalar(along).addScaledVector(toPole, Math.sqrt(Math.max(0, a * a - along * along)));
+  foreArm.copy(toHand).multiplyScalar(d).sub(upperArm).normalize();
+  upperArm.normalize();
+  const bend = Math.acos(THREE.MathUtils.clamp(upperArm.dot(foreArm), -1, 1));
+  foreArm.addScaledVector(upperArm, -foreArm.dot(upperArm)).normalize();
+  upperArm.negate();
+  hinge.crossVectors(upperArm, foreArm);
+  poseEuler.setFromRotationMatrix(poseBasis.makeBasis(hinge, upperArm, foreArm), 'ZXY');
+  o[`${side}f`] = -poseEuler.x;
+  o[`${side}t`] = poseEuler.y;
+  o[`${side}a`] = poseEuler.z;
+  o[`${side}e`] = bend;
+}
+
+const ARM_KEYS = ['lf', 'la', 'lt', 'le', 'rf', 'ra', 'rt', 're'];
+const restArms = {};
+/** Menjalankan `pose` lalu mencampurnya dengan posisi lengan semula: 0 belum terangkat, 1 penuh. */
+function raise(o, amount, pose) {
+  ARM_KEYS.forEach((k) => (restArms[k] = o[k]));
+  pose();
+  ARM_KEYS.forEach((k) => (o[k] = restArms[k] + (o[k] - restArms[k]) * amount));
+}
+
+const onHip = (o, m, side) => place(o, m, side, [0.135 * m.torso, -0.235, 0.07], [1, 0.1, -0.35]);
+/** Berdiri gagah: kaki sedikit lebar, dada maju. */
+function firm(o, m, t) {
+  base(o, m, t);
+  o.lx -= 0.02;
+  o.rx += 0.02;
+  o.lean = -0.03;
+  o.hp = -0.02;
+}
+/** Berdiri imut: kepala miring, satu kaki terangkat ke belakang. */
+function sweet(o, m, t, side = 1) {
+  base(o, m, t);
+  o.hr = -0.15 * side + Math.sin(t * 2.2) * 0.02;
+  o.roll = -0.02 * side;
+  const foot = side > 0 ? 'l' : 'r';
+  o[`${foot}y`] = 0.07;
+  o[`${foot}z`] = -0.09;
+}
+const bothHands = (o, m, point, pole) => ['l', 'r'].forEach((side) => place(o, m, side, point, pole));
+const overHand = (m) => [0.1 + m.shoulderX, TOP + 0.15, 0.16];
+
+/** Gaya foto. Tanpa durasi, jadi ditahan sampai fotonya jadi. */
+const PHOTO_POSES = {
+  // Gagah
+  gayaJempol: {
+    hands: ['kepal', 'jempol'],
+    fn(o, m, t) {
+      firm(o, m, t);
+      onHip(o, m, 'l');
+      place(o, m, 'r', [0.2 * m.torso, -0.1, 0.27], [0.5, -1, 0]);
+    },
+  },
+  gayaDuaJempol: {
+    fn(o, m, t) {
+      firm(o, m, t);
+      bothHands(o, m, [0.17 * m.torso, -0.08, 0.27], [0.6, -1, 0]);
+    },
+  },
+  gayaDuaJari: {
+    hands: ['kepal', 'dua'],
+    fn(o, m, t) {
+      firm(o, m, t);
+      onHip(o, m, 'l');
+      place(o, m, 'r', [0.09 + 0.14 * m.torso, 0.05, 0.17], [0.3, -1, -0.25]);
+    },
+  },
+  gayaSilang: {
+    hands: ['kepal', 'kepal'],
+    fn(o, m, t) {
+      firm(o, m, t);
+      place(o, m, 'l', [-0.06, -0.13, 0.15 * m.belly], [1, -0.5, 0.1]);
+      place(o, m, 'r', [-0.05, -0.1, 0.18 * m.belly], [1, -0.5, 0.1]);
+      o.hp = 0.03;
+    },
+  },
+  gayaOtot: {
+    hands: ['kepal', 'kepal'],
+    fn(o, m, t) {
+      firm(o, m, t);
+      const flex = Math.sin(t * 5) * 0.008;
+      bothHands(o, m, [0.12 + 0.14 * m.torso, 0.1 + flex, 0.04], [1, -0.35, 0]);
+    },
+  },
+  gayaPinggang: {
+    hands: ['kepal', 'kepal'],
+    fn(o, m, t) {
+      firm(o, m, t);
+      onHip(o, m, 'l');
+      onHip(o, m, 'r');
+      o.hp = 0.05;
+    },
+  },
+  gayaMikir: {
+    hands: ['kepal', 'kepal'],
+    fn(o, m, t) {
+      firm(o, m, t);
+      place(o, m, 'l', [-0.05, -0.17, 0.15 * m.belly], [1, -0.5, 0.1]);
+      place(o, m, 'r', [0.05, 0.015, 0.2], [0.5, -1, 0.1]);
+      o.hr = -0.07;
+    },
+  },
+  // Imut
+  imutDuaJari: {
+    hands: ['kepal', 'dua'],
+    wink: 1,
+    fn(o, m, t) {
+      sweet(o, m, t);
+      onHip(o, m, 'l');
+      place(o, m, 'r', [0.215, 0.07, 0.16], [0.6, -1, 0]);
+    },
+  },
+  imutEmpatJari: {
+    hands: ['dua', 'dua'],
+    fn(o, m, t) {
+      sweet(o, m, t);
+      bothHands(o, m, [0.215, 0.07, 0.16], [0.6, -1, 0]);
+    },
+  },
+  imutPipi: {
+    hands: ['kepal', 'kepal'],
+    fn(o, m, t) {
+      sweet(o, m, t, -1);
+      bothHands(o, m, [0.12, 0.085, 0.2], [0.7, -1, 0]);
+    },
+  },
+  imutHati: {
+    hands: ['kepal', 'kepal'],
+    heart: () => [0, TOP - 0.02, 0.27],
+    fn(o, m, t) {
+      sweet(o, m, t);
+      bothHands(o, m, [0.065, -0.07, 0.23], [1, -0.6, 0]);
+    },
+  },
+  imutSaranghae: {
+    hands: ['kepal', 'kepal'],
+    heart: overHand,
+    fn(o, m, t) {
+      sweet(o, m, t, -1);
+      onHip(o, m, 'l');
+      place(o, m, 'r', [0.1 + m.shoulderX, 0.05, 0.15], [0.6, -1, 0]);
+    },
+  },
+  imutDagu: {
+    hands: ['kepal', 'kepal'],
+    fn(o, m, t) {
+      sweet(o, m, t);
+      bothHands(o, m, [0.045, 0.02, 0.2], [0.8, -1, 0]);
+    },
+  },
+  imutLambai: {
+    hands: ['kepal', 'kepal'],
+    fn(o, m, t) {
+      sweet(o, m, t, -1);
+      onHip(o, m, 'l');
+      place(o, m, 'r', [0.25 + Math.sin(t * 8) * 0.03, 0.11, 0.08], [1, -0.6, 0]);
+    },
+  },
+};
+
+const styleNames = (prefix) => Object.keys(PHOTO_POSES).filter((name) => name.startsWith(prefix));
+/** Pilihan gaya foto: gagah untuk laki-laki, imut untuk perempuan. */
+export const PHOTO_STYLES = { gagah: styleNames('gaya'), imut: styleNames('imut') };
+
 const POSES = {
+  ...PHOTO_POSES,
+  /** Memegang kue sepanjang pesta. */
+  tiupLilin: {
+    fn(o, m, t) {
+      POSES.cake.fn(o, m, Math.min(t, 3));
+      o.y += Math.sin(t * 1.9) * 0.002;
+    },
+  },
   idle: { fn: base },
   walk: {
     fn(o, m, t, ctx) {
@@ -386,16 +586,12 @@ const POSES = {
   // Mengangkat HP di depan muka dengan dua tangan.
   foto: {
     prop: 'phone',
+    hands: ['kepal', 'kepal'],
     duration: 3.4,
     fn(o, m, t) {
       base(o, m, t);
       const up = smooth(0, 0.45, t) * (1 - smooth(2.9, 3.4, t));
-      o.lf = 0.04 + 1.0 * up;
-      o.rf = 0.04 + 1.0 * up;
-      o.la = 0.14 - 0.3 * up;
-      o.ra = 0.14 - 0.3 * up;
-      o.le = 0.16 + 1.0 * up;
-      o.re = 0.16 + 1.0 * up;
+      raise(o, up, () => bothHands(o, m, [0.06, 0.085, 0.245], [0.8, -1, 0]));
       o.lean = 0.06 * up;
       o.hr = Math.sin(t * 2.2) * 0.04 * up;
       o.rz = -0.06 * up;
@@ -408,8 +604,10 @@ const POSES = {
       base(o, m, t);
       const wind = smooth(0, 0.5, t) * (1 - smooth(0.58, 0.78, t));
       const swing = smooth(0.58, 0.78, t) * (1 - smooth(1.05, 1.5, t));
-      o.rf = 0.04 + 2.6 * wind + 1.5 * swing;
-      o.re = 0.16 + 1.5 * wind + 0.1 * swing;
+      o.rf = 0.04 + 1.5 * swing;
+      o.re = 0.16 + 0.1 * swing;
+      // Tangan ditarik ke samping belakang kepala, sikunya keluar.
+      raise(o, wind, () => place(o, m, 'r', [m.shoulderX + 0.17, 0.12, -0.04], [1, -0.4, -0.2]));
       o.lf = 0.04 + 0.7 * wind - 0.3 * swing;
       o.twist = -0.3 * wind + 0.3 * swing;
       o.lean = -0.1 * wind + 0.14 * swing;
@@ -419,42 +617,33 @@ const POSES = {
     },
   },
   clap: {
+    hands: ['kepal', 'kepal'],
     fn(o, m, t) {
       base(o, m, t);
-      const clap = Math.abs(Math.sin(t * 7));
-      o.lf = 0.95;
-      o.rf = 0.95;
-      o.la = 0.12 - clap * 0.22;
-      o.ra = 0.12 - clap * 0.22;
-      o.le = 0.85;
-      o.re = 0.85;
+      const open = Math.abs(Math.sin(t * 7));
+      bothHands(o, m, [0.036 + open * 0.1, -0.08, 0.235], [1, -0.7, 0]);
       o.y += Math.abs(Math.sin(t * 3.5)) * 0.008;
       o.hp = 0.08;
     },
   },
   // Salaman: kedua tangan ditangkupkan di dada sambil sedikit membungkuk.
   salam: {
+    hands: ['kepal', 'kepal'],
     duration: 3,
     fn(o, m, t) {
       base(o, m, t);
       const up = smooth(0, 0.35, t) * (1 - smooth(2.6, 3, t));
       const bow = smooth(0.4, 0.9, t) * (1 - smooth(1.7, 2.3, t));
-      o.lf = 0.04 + 0.68 * up;
-      o.rf = 0.04 + 0.68 * up;
-      o.la = 0.14 - 0.34 * up;
-      o.ra = 0.14 - 0.34 * up;
-      o.le = 0.16 + 1.35 * up;
-      o.re = 0.16 + 1.35 * up;
+      raise(o, up, () => bothHands(o, m, [0.034, -0.07, 0.22], [1, -0.7, 0]));
       o.lean = 0.16 * bow;
       o.hp = -0.22 * bow;
     },
   },
   umbrella: {
+    hands: ['kepal', 'kepal'],
     fn(o, m, t) {
       base(o, m, t);
-      o.rf = 0.62;
-      o.ra = 0.22;
-      o.re = 1.25;
+      place(o, m, 'r', [m.shoulderX + 0.07, -0.02, 0.2], [0.5, -1, 0]);
       o.hp = 0.06 + Math.sin(t * 1.4) * 0.02;
     },
   },
@@ -525,7 +714,7 @@ export class Person {
     this.walkSpeed = 0.74;
     this.runSpeed = 1.25;
     const { torso, limb } = this.build;
-    this.m = { hipY: 0.425, footX: 0.07 * torso, footH: 0.04, seatY: 0.058 * limb + 0.018 };
+    this.m = { hipY: 0.425, footX: 0.07 * torso, footH: 0.04, seatY: 0.058 * limb + 0.018, shoulderX: 0.14 * torso, torso, belly: this.build.belly };
     // Langkah dihitung dari perpindahan yang sebenarnya, sama seperti anjing (dog/steps.js).
     this.steps = new Steps([{ x: -this.m.footX, z: 0 }, { x: this.m.footX, z: 0 }], Math.random());
     this.gait = { touch: [0, 0.5], duty: 0.58, reach: 0.11, lift: 0.04 };
@@ -583,22 +772,25 @@ export class Person {
 
   /** Semua bagian yang bisa bergerak sendiri, untuk menyatukan sisanya (yarn/fuse.js) pada tokoh figuran. */
   get joints() {
-    return { body: this.body, hips: this.hips, torso: this.torso, head: this.head, eyes: this.eyes, arms: this.arms, legs: this.legs, cake: this.cake, flames: this.flames, props: this.props };
+    return { body: this.body, hips: this.hips, torso: this.torso, head: this.head, eyes: this.eyes, arms: this.arms, legs: this.legs, cake: this.cake, flames: this.flames, props: this.props, hands: this.arms.map(({ thumb, fingers }) => [thumb, fingers]), heart: this.heart, watch: this.watch, skirts: this.skirts };
   }
 
   /** Payung rajut belang-belang untuk permainan Hujan. */
   setUmbrella(on) {
     if (on && !this.umbrella) {
-      const group = joint(this.torso, 0.1, 0.62, 0.12);
+      const group = joint(this.torso, this.m.shoulderX + 0.07, TOP - 0.02, 0.2);
+      // Gagangnya digenggam tangan kanan, miring sedikit supaya kepala tetap terlindung.
+      group.rotation.z = 0.2;
+      group.rotation.x = -0.1;
       const colors = [0xd9403b, 0xf5c518, 0x1d8a7e, 0xf0aeb4];
       const canopy = new Loft([
-        { p: [0, 0.06, 0], rx: 0.36 },
-        { p: [0, 0.16, 0], rx: 0.24 },
-        { p: [0, 0.24, 0], rx: 0.04 },
+        { p: [0, 0.54, 0], rx: 0.4 },
+        { p: [0, 0.64, 0], rx: 0.27 },
+        { p: [0, 0.72, 0], rx: 0.04 },
       ], { capStart: 0, capEnd: 0.8, side: [1, 0, 0], bump: (s, a) => Math.abs(Math.sin(a * 4)) * 0.06 * (1 - s) });
       piece(group, canopy, ({ a }) => colors[Math.floor(((a + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 2)) % 4], this.quality, { w: 0.03, h: 0.026, depth: 0.016 });
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), new THREE.MeshStandardMaterial({ color: 0x5e3218, roughness: 0.6 }));
-      pole.position.y = -0.04;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.8, 6), new THREE.MeshStandardMaterial({ color: 0x5e3218, roughness: 0.6 }));
+      pole.position.y = 0.28;
       group.add(pole);
       this.umbrella = group;
     }
@@ -607,7 +799,7 @@ export class Person {
 
   /** Helm astronaut untuk dunia bulan. */
   setHelmet(on) {
-    if (on && !this.helmet) this.helmet = buildHelmet(this.head, 0.27, new THREE.Vector3(0, 0.02, 0.01));
+    if (on && !this.helmet) this.helmet = buildHelmet(this.head, 0.3, new THREE.Vector3(0, 0.02, 0.01));
     if (this.helmet) this.helmet.visible = on;
   }
 
@@ -633,6 +825,8 @@ export class Person {
   }
 
   #build() {
+    /** Rok berdiri dan kain di pangkuan, dari semua baju yang pernah dipakai. */
+    this.skirts = { standing: [], lap: [] };
     const d = this.data;
     const isMama = d.hair === 'long';
     const body = joint(this.root);
@@ -710,7 +904,7 @@ export class Person {
         { p: [0.038, 0, 0], rx: 0.006, ry: 0.006 },
       ], { side: [0, 1, 0], capStart: 0.7, capEnd: 0.7 });
       const lip = new THREE.Group();
-      lip.position.set(0, -0.04, faceZ - 0.002);
+      lip.position.set(0, -0.0435, faceZ + 0.008);
       lip.add(coreMesh(mustache, { paint: () => HAIR, darken: 1, rows: 16, sides: 8, castShadow: false, inset: 0 }));
       head.add(lip);
     }
@@ -743,6 +937,16 @@ export class Person {
       ], { capStart: 0.3, capEnd: 0.8 });
       const thumbGroup = joint(elbow, 0, -b - 0.022, 0);
       this.#part(thumbGroup, thumb, skin, { w: 0.014, h: 0.012, depth: 0.008 });
+      // Telunjuk dan jari tengah, hanya terlihat saat bergaya dua jari.
+      const fingers = joint(elbow, 0, -b - 0.022, 0);
+      if (CAKE_HOLDERS.includes(d.id)) {
+        [-1, 1].forEach((way) => this.#part(fingers, new Loft([
+          { p: [way * 0.012, -0.02, 0], rx: 0.0125 },
+          { p: [way * 0.023, -0.055, 0], rx: 0.0125 },
+          { p: [way * 0.035, -0.09, 0], rx: 0.011 },
+        ], { capStart: 0.3, capEnd: 0.8 }), skin, { w: 0.012, h: 0.011, depth: 0.007 }));
+      }
+      fingers.visible = false;
       if (side === 1 && d.id === 'mama') {
         const watch = new THREE.Mesh(new THREE.TorusGeometry(0.033, 0.006, 8, 22), new THREE.MeshStandardMaterial({ color: 0xc9c6bf, metalness: 0.85, roughness: 0.3 }));
         watch.rotation.x = Math.PI / 2;
@@ -756,8 +960,9 @@ export class Person {
         const face = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.034, 0.034), new THREE.MeshPhysicalMaterial({ color: d.watch.face, roughness: 0.2, clearcoat: 1 }));
         face.position.set(0.036 * limb, -b * 0.84, 0);
         elbow.add(band, face);
+        this.watch = [band, face];
       }
-      return { shoulder, elbow, side };
+      return { shoulder, elbow, side, thumb: thumbGroup, fingers };
     });
 
     // Kaki
@@ -781,7 +986,8 @@ export class Person {
     // Baju hari raya (event: true) boleh di urutan mana saja; baju sehari-hari tetap yang dari foto.
     this.everyday = (OUTFITS[d.id].find((o) => !o.event) ?? OUTFITS[d.id][0]).id;
     this.wardrobe.wear('outfit', this.everyday);
-    this.cake = d.id === 'bapak' ? this.#buildCake(torso) : null;
+    this.cake = CAKE_HOLDERS.includes(d.id) ? this.#buildCake(torso) : null;
+    this.heart = CAKE_HOLDERS.includes(d.id) ? this.#buildHeart(torso) : null;
     if (d.look) this.wardrobe.apply(d.look);
   }
 
@@ -789,20 +995,17 @@ export class Person {
   #buildProps() {
     this.props = null;
     if (!GUEST_SUITS[this.id]) return;
-    const hand = this.arms[1].elbow;
-    // Saat dipegang, lengannya sudah terangkat sebesar ini, jadi bendanya diputar balik supaya tegak.
-    const cup = joint(hand, 0, -0.165, 0.03);
-    cup.rotation.x = 1.5;
+    // Menempel di badan dan mengikuti tangan (lihat #holdProps), supaya gelas dan HP-nya selalu tegak.
+    const cup = joint(this.torso);
     const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 0.088, 14), new THREE.MeshPhysicalMaterial({ color: 0xf2f8fa, roughness: 0.08, transparent: true, opacity: 0.38 }));
     const tea = new THREE.Mesh(new THREE.CylinderGeometry(0.0275, 0.023, 0.058, 14), new THREE.MeshPhysicalMaterial({ color: 0xc26a1e, roughness: 0.2 }));
     tea.position.y = -0.011;
-    const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.13, 6), new THREE.MeshStandardMaterial({ color: 0xd9352c, roughness: 0.6 }));
-    straw.position.set(0.008, 0.032, 0);
-    straw.rotation.z = -0.2;
+    const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.17, 6), new THREE.MeshStandardMaterial({ color: 0xd9352c, roughness: 0.6 }));
+    straw.position.set(0, 0.046, -0.012);
+    straw.rotation.x = -0.3;
     cup.add(glass, tea, straw);
 
-    const phone = joint(hand, -0.03, -0.18, 0.03);
-    phone.rotation.x = 2.05;
+    const phone = joint(this.torso);
     const shell = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.118, 0.012), new THREE.MeshStandardMaterial({ color: this.data.phone ?? 0x2a2a30, roughness: 0.4 }));
     const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.006, 12), new THREE.MeshPhysicalMaterial({ color: 0x101014, roughness: 0.1, clearcoat: 1 }));
     lens.rotation.x = Math.PI / 2;
@@ -812,6 +1015,17 @@ export class Person {
     phone.add(shell, lens, flash);
     this.props = { cup, phone, flash };
     Object.values(this.props).forEach((prop) => (prop.visible = false));
+  }
+
+  /** Gelas dan HP mengikuti kepalan tangan kanan tanpa ikut berputar. */
+  #holdProps() {
+    if (!this.props) return;
+    const { cup, phone } = this.props;
+    if (!cup.visible && !phone.visible) return;
+    const { shoulder, elbow } = this.arms[1];
+    v1.set(0, -0.152, 0).applyEuler(elbow.rotation).add(elbow.position).applyEuler(shoulder.rotation).add(shoulder.position);
+    cup.position.set(v1.x - 0.05, v1.y + 0.03, v1.z + 0.018);
+    phone.position.set(v1.x - 0.06, v1.y + 0.045, v1.z + 0.02);
   }
 
   #buildBeard(head, faceZ) {
@@ -883,7 +1097,7 @@ export class Person {
     if (isMama) {
       // Rambut panjang di belakang dan di kedua sisi wajah, dengan belahan tengah.
       const longHair = (stations, seed) => {
-        const loft = new Loft(stations, { capStart: 0.5, capEnd: 0.8 });
+        const loft = new Loft(stations, { capStart: 0, capEnd: 0.8 });
         head.add(coreMesh(loft, { paint: () => HAIR, darken: 0.85, rows: 16, sides: 12 }));
         head.add(knit(loft, { stitch: 'tuft', w: 0.032, h: 0.04, depth: 0.013, flip: true, quality: this.hairQuality, seed, variance: 0.1, paint: hairColor }));
       };
@@ -934,8 +1148,21 @@ export class Person {
     }
   }
 
+  /** Hati kecil untuk gaya foto. */
+  #buildHeart(torso) {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -0.05);
+    shape.bezierCurveTo(-0.075, 0.005, -0.045, 0.06, 0, 0.026);
+    shape.bezierCurveTo(0.045, 0.06, 0.075, 0.005, 0, -0.05);
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.014, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 3, curveSegments: 10 });
+    const heart = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xe0455e, roughness: 0.55 }));
+    heart.visible = false;
+    torso.add(heart);
+    return heart;
+  }
+
   #buildCake(torso) {
-    const group = joint(torso, 0, 0.13, 0.25);
+    const group = joint(torso, 0, 0.13, 0.25 + (this.build.belly - 1) * 0.1);
     const plate = new THREE.Mesh(
       new THREE.CylinderGeometry(0.135, 0.125, 0.012, 4),
       new THREE.MeshStandardMaterial({ color: 0x3a2517, roughness: 0.8 }),
@@ -973,6 +1200,22 @@ export class Person {
       this.props.cup.visible = prop === 'cup';
       this.props.phone.visible = prop === 'phone';
       this.props.flash.visible = prop === 'phone' && this.poseTime > 1.7 && this.poseTime < 1.84;
+    }
+    const { hands = DEFAULT_HANDS, heart } = POSES[this.poseName];
+    // Rok yang kaku hanya untuk berdiri. Saat duduk diganti kain yang mengikuti paha.
+    const seated = this.poseName === 'sofa' || this.poseName.startsWith('lesehan');
+    this.skirts.standing.forEach((skirt) => (skirt.visible = !seated));
+    this.skirts.lap.forEach((skirt) => (skirt.visible = seated));
+    this.arms.forEach(({ thumb, fingers }, i) => {
+      thumb.visible = hands[i] === 'jempol';
+      fingers.visible = hands[i] === 'dua';
+    });
+    if (this.heart) {
+      this.heart.visible = Boolean(heart) && this.poseTime > 0.3;
+      if (heart) {
+        this.heart.position.set(...heart(this.m));
+        this.heart.scale.setScalar((heart === overHand ? 0.62 : 1) * (1 + Math.sin(this.poseTime * 5) * 0.08) * smooth(0.3, 0.6, this.poseTime));
+      }
     }
     this.poseTime += dt;
     this.prevTime += dt;
@@ -1050,17 +1293,19 @@ export class Person {
     }
     const ex = this.eyeYaw.step(eyeX, dt);
     const ey = this.eyePitch.step(eyeY, dt);
-    this.eyes.forEach((eye) => {
-      eye.scale.y = lid;
+    const { wink } = POSES[this.poseName];
+    this.eyes.forEach((eye, i) => {
+      eye.scale.y = i === wink && this.poseTime > 0.4 ? 0.08 : lid;
       eye.userData.iris.rotation.set(-ey, ex, 0, 'YXZ');
     });
 
     // Lengan
     const [left, right] = this.arms;
-    left.shoulder.rotation.set(-o.lf, 0, -o.la);
+    left.shoulder.rotation.set(-o.lf, -o.lt, -o.la);
     left.elbow.rotation.x = -o.le;
-    right.shoulder.rotation.set(-o.rf, 0, o.ra);
+    right.shoulder.rotation.set(-o.rf, o.rt, o.ra);
     right.elbow.rotation.x = -o.re;
+    this.#holdProps();
 
     // Kue
     if (this.cake) {
@@ -1108,6 +1353,16 @@ export class Person {
 const v1 = new THREE.Vector3();
 const v2 = new THREE.Vector3();
 
+/** Isi tiap grup dipindah ke pembungkus, jadi bisa disembunyikan tanpa mengganggu ganti baju. */
+function wrap(list, groups) {
+  groups.forEach((group) => {
+    const inner = new THREE.Group();
+    inner.add(...group.children);
+    group.add(inner);
+    list.push(inner);
+  });
+}
+
 /** Lemari Mama dan Bapak. Pakaian dibuat saat pertama dipakai lalu disimpan. */
 class PersonWardrobe {
   constructor(person, data) {
@@ -1135,6 +1390,8 @@ class PersonWardrobe {
     if (id !== 'none') this.#get(slot, id).forEach((g) => (g.visible = true));
     // Kerudung menutup seluruh rambut.
     if (slot === 'head') this.person.hair.visible = id !== 'kerudung';
+    // Manset lengan panjang menutup jam tangan.
+    if (slot === 'outfit') this.person.watch?.forEach((part) => (part.visible = !this.outfits.find((o) => o.id === id).long));
   }
 
   #get(slot, id) {
@@ -1257,16 +1514,31 @@ class PersonWardrobe {
       ], { capStart: 0.5, capEnd: 0.3 }), shin, { flip: true });
     });
     if (o.skirt) {
+      const bare = groups.length;
+      person.legs.forEach(({ hip, knee, a, b }) => {
+        add(hip, new Loft([
+          { p: [0, 0.02, 0], rx: 0.068 * limb },
+          { p: [0, -a * 0.5, 0], rx: 0.067 * limb },
+          { p: [0, -a, 0], rx: 0.064 * limb },
+        ], { capStart: 0.5, capEnd: 0.6 }), paintOf(o.skirt), { flip: true });
+        add(knee, new Loft([
+          { p: [0, 0.01, 0], rx: 0.062 * limb },
+          { p: [0, -b * 0.25, 0], rx: 0.063 * limb },
+          { p: [0, -b * 0.5, 0], rx: 0.065 * limb },
+        ], { capStart: 0.6, capEnd: 0 }), paintOf(o.skirt), { flip: true });
+      });
+      wrap(person.skirts.lap, groups.slice(bare));
       add(person.hips, new Loft([
         { p: [0, 0.03, 0], rx: 0.12 * wide, ry: 0.092 * deep },
         { p: [0, -0.15, 0], rx: 0.146, ry: 0.122 },
         { p: [0, -0.33, 0], rx: 0.172, ry: 0.146 },
       ], { capStart: 0, capEnd: 0 }), paintOf(o.skirt), { flip: true });
+      wrap(person.skirts.standing, groups.slice(-1));
     }
     if (o.bag) {
       // Tas selempang hitam: tali menyilang dari bahu, kantongnya di depan dada.
       const strap = new THREE.Mesh(new THREE.TorusGeometry(0.172 * wide, 0.011, 8, 40), new THREE.MeshStandardMaterial({ color: 0x6a5a4c, roughness: 0.9 }));
-      strap.scale.set(1, 1, 1);
+      strap.scale.set(1, 0.74 * deep, 1);
       strap.rotation.set(Math.PI / 2, 0.86, 0);
       strap.position.set(0, TOP * 0.56, 0);
       person.torso.add(strap);

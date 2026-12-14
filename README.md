@@ -67,7 +67,7 @@ Setelah itu buka <http://localhost:4173>.
 
 ## Biar cantik saat dibagikan di WhatsApp
 
-Judul, deskripsi, dan gambar pratinjau diatur di bagian `<head>` pada `index.html`. Gambarnya `photos/jovi-dog-pratinjau.jpg` (1200 x 630, sebaiknya di bawah 300 KB) dan harus ditulis dengan alamat lengkap, karena WhatsApp hanya bisa menampilkan gambar dari alamat seperti itu. WhatsApp menyimpan pratinjau lama di HP pengirim; kalau pratinjaunya belum berubah, kirim alamatnya dengan tambahan `?v=2` di belakang.
+Judul, deskripsi, dan gambar pratinjau diatur di bagian `<head>` pada `index.html`. Gambarnya `photos/jovi-dog-keluarga.jpg` (1200 x 630, sebaiknya di bawah 300 KB) dan harus ditulis dengan alamat lengkap, karena WhatsApp hanya bisa menampilkan gambar dari alamat seperti itu. WhatsApp menyimpan pratinjau lama di HP pengirim; kalau pratinjaunya belum berubah, kirim alamatnya dengan tambahan `?v=2` di belakang.
 
 ## Yang bisa dilakukan
 
@@ -75,8 +75,9 @@ Judul, deskripsi, dan gambar pratinjau diatur di bagian `<head>` pada `index.htm
 - **Bulan:** dataran luas berkawah dengan roket, bumi, dan Saturnus di langit. Semua tokoh memakai helm astronaut, dan karena gravitasinya rendah, lompatannya jauh lebih tinggi.
 - **Tokoh terpilih diam:** tokoh yang sedang dipilih atau disentuh langsung berhenti dan hanya bergerak kalau disuruh. Tokoh lain tetap jalan-jalan sendiri dengan santai.
 
-- **Foto keluarga:** semua berkumpul dan melihat ke kamera, ada hitung mundur, lalu fotonya bisa disimpan atau dibagikan. Baju yang sedang dipakai ikut terfoto.
-- **Pesta:** semua pakai topi pesta, Bapak membawa kue, konfeti turun, dan lagu ulang tahun berbunyi.
+- **Foto keluarga:** semua berkumpul dan melihat ke kamera, ada hitung mundur, lalu fotonya bisa disimpan atau dibagikan. Gayanya acak: gagah untuk laki-laki (jempol, dua jari, tangan bersilang, pamer otot), imut untuk perempuan (dua jari, hati, pegang pipi). Tombol **Ganti gaya** mengacak lagi, saat hitung mundur maupun dari hasil fotonya. Daftar gayanya `PHOTO_POSES` di `js/people/people.js`. Baju yang sedang dipakai ikut terfoto.
+- **Pesta:** pilih siapa yang dirayakan. Yang ulang tahun berdiri di tengah membawa kue di bawah papan namanya, semua pakai topi pesta, konfeti turun, dan lagu ulang tahun berbunyi. Pesta untuk Bang Josh, Bang Muel, dan Ka Uti diadakan di Taman.
+- **Hari ulang tahun:** di tanggalnya, pesta mulai sendiri begitu situs dibuka, dan judul foto keluarganya jadi ucapan selamat. Tanggalnya ada di `js/birthdays.js`, hanya tanggal dan bulan karena kode ini bisa dilihat umum. Mencobanya: `?ultah=mama` (atau `bapak`, `josh`, `muel`, `uti`).
 - **Gelembung obrolan:** tokoh berceloteh sendiri. Kata-katanya bisa diubah di `js/lines.js`.
 - **Musik dan suara:** bisa dimatikan di bagian bawah panel.
 
@@ -105,8 +106,8 @@ Peluang tertangkapnya ada di `CATCH` pada `js/dog/guards.js`, dan obrolan semua 
 | Petak umpet | Layar menutup sebentar, anjing bersembunyi di balik meja, pohon, roket, dan lainnya. Ketuk mereka secepat mungkin. Kalau lama, salah satu menggonggong memberi petunjuk. Rekor tercepat tersimpan. |
 | Peragaan busana | Anjing tampil satu per satu dengan baju dan aksesori acak di bawah sorot lampu, Mama dan Bapak bertepuk tangan. Baju dari peragaan tetap dipakai sesudahnya. |
 | Joget disko | Ruangan meredup, bola disko berputar, lampu warna-warni menyapu lantai, semua berjoget. |
-| Hujan di taman | Pindah ke Taman, hujan turun, Mama dan Bapak membuka payung, anjing berteduh, lalu mengibaskan badan dan pelangi muncul. |
-| Pesta ulang tahun | Topi pesta, kue berlilin, konfeti, dan lagu ulang tahun. |
+| Hujan di taman | Pindah ke Taman, hujan turun, semua orang membuka payung, anjing berteduh, lalu mengibaskan badan dan pelangi muncul. |
+| Pesta ulang tahun | Pilih siapa yang dirayakan. Topi pesta, kue berlilin, konfeti, dan lagu ulang tahun. |
 
 Tombol **Berhenti** menghentikan permainan kapan saja. Mengganti dunia juga menghentikannya dengan rapi.
 
@@ -211,10 +212,11 @@ Tabel ini hanya memuat yang utama. Tiap dunia acara punya 26 sampai 30 kejutan, 
 | `js/world/house.js` | Rumah: sofa, TV, mainan, dinding |
 | `js/world/park.js` | Taman |
 | `js/world/moon.js` | Bulan |
-| `js/world/christmas.js` | Kampung Natal |
+| `js/world/christmas.js` | Desa Natal |
 | `js/world/imlek.js`, `lebaran.js`, `valentine.js`, `paskah.js`, `merdeka.js` | Dunia acara. Benda-bendanya di berkas `-props.js` masing-masing |
 | `js/world/festival.js`, `js/world/festival-props.js` | Bahan bersama dunia acara: rajutan, ketukan, warga, kembang api, pohon, meja |
 | `js/dog/event-wear.js`, `js/people/event-wear.js` | Baju dan aksesori hari raya, serta data warga dunia acara |
+| `js/birthdays.js` | Tanggal ulang tahun keluarga |
 | `js/events.js` | Tanggal acara dan aturan kalau dua acara bertabrakan |
 | `js/world/common.js`, `js/world/room.js` | Bahan bersama dan pengatur semua dunia |
 | `js/audio.js` | Suara, musik, lagu ulang tahun, dan fitur mengulang ucapan |
@@ -247,7 +249,7 @@ Aturannya: mode Elus boleh ditinggal kapan saja. Foto dan pesta harus selesai du
 
 - Setiap aksi baru selalu membersihkan penanda aksi sebelumnya lewat `#interrupt`.
 - Lompatan naik dan turun sofa (`hop`) tidak bisa dipotong. Perintah yang datang di tengah lompatan diantre dan dijalankan setelah mendarat, jadi tidak ada tokoh yang melayang.
-- Tokoh yang sedang dipilih tidak pernah pergi sendiri.
+- Tokoh yang dipilih pengguna tidak pernah pergi sendiri. Sebelum ada yang dipilih, Kitty hanya terpilih bawaan, jadi masih bisa zoomies dengan Gemoy (`squad.chosen`).
 - Kegiatan bebas tiap anjing dipilih menurut watak (`NATURE` di `squad.js`): Kitty sering rebahan, Jenges mengajak main, Gemoy mengendus, Pompom mengejar. Kegiatan berurutan dirangkai lewat `brain.next`.
 - Arah pandang diatur `#lookAt`: bola, yang sedang bicara (`hear`), benda yang diketuk (`notice`), teman, lalu kursor.
 

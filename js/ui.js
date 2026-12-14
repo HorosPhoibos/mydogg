@@ -207,6 +207,24 @@ export function createUI(app) {
       app.play(game.id);
     });
     gameList.appendChild(button);
+    if (game.id !== 'party') return;
+    // Pestanya bisa dirayakan untuk siapa saja; tanpa memilih, untuk yang paling dekat ulang tahunnya.
+    const row = document.createElement('div');
+    row.className = 'honorees';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Pilih siapa yang ulang tahun');
+    app.birthdays.forEach(({ id, name, date, today }) => {
+      const choice = document.createElement('button');
+      choice.type = 'button';
+      choice.classList.toggle('is-today', today);
+      choice.innerHTML = `<strong>${name}</strong><span>${today ? 'Hari ini!' : date}</span>`;
+      choice.addEventListener('click', () => {
+        gamesDialog.close();
+        app.play('party', id);
+      });
+      row.appendChild(choice);
+    });
+    gameList.appendChild(row);
   });
   $('#do-games').addEventListener('click', () => gamesDialog.showModal());
   $('#close-games').addEventListener('click', () => gamesDialog.close());
@@ -218,10 +236,17 @@ export function createUI(app) {
   let resultBlob = null;
   let resultUrl = '';
   $('#close-result').addEventListener('click', () => result.close());
-  result.addEventListener('close', () => app.endPhoto());
+  // Ganti gaya dari hasil foto: dialognya ditutup, tapi semua tetap di tempat untuk foto berikutnya.
+  let restyling = false;
+  result.addEventListener('close', () => {
+    if (!restyling) app.endPhoto();
+    restyling = false;
+  });
+  $('#restyle').addEventListener('click', () => app.restylePhoto());
   $('#result-again').addEventListener('click', () => {
+    restyling = true;
     result.close();
-    setTimeout(() => app.takePhoto(), 60);
+    app.restylePhoto();
   });
   const share = $('#result-share');
   share.addEventListener('click', async () => {
@@ -406,7 +431,7 @@ export function createUI(app) {
       if (name === 'pet') {
         $('#pet-name').textContent = `Elus ${dog.name}`;
         hearts.forEach((h) => h.classList.remove('is-full'));
-        say('Gosok untuk mengelus. Matanya mengikuti kursor. Awas, jangan pencet hidungnya 3 kali.', 6000);
+        say(`Gosok untuk mengelus. Matanya mengikuti ${matchMedia('(pointer: fine)').matches ? 'kursor' : 'jarimu'}. Awas, jangan pencet hidungnya 3 kali.`, 6000);
       } else if (shownScreen === 'pet') {
         toast.classList.remove('is-on');
       }

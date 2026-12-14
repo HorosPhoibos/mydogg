@@ -50,7 +50,7 @@ export function buildLebaran() {
     api.sounds.chime();
     api.say('Selamat Idul Fitri! Mohon maaf lahir dan batin.', 3000);
   });
-  const line = put(P.buildKetupatLine(6.6, 2.75, 9), [0, -2.95]);
+  const line = put(P.buildKetupatLine(6.6, 3.25, 9), [0, -2.95]);
   [-3.3, 3.3].forEach((x) => W.obstacles.push({ x, z: -2.95, r: 0.18 }));
   every((dt, now) => {
     if (!line.userData.line.userData.wobbling) line.userData.line.rotation.x = Math.sin(now * 0.9) * 0.05;

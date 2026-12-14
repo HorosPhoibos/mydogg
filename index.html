@@ -14,12 +14,12 @@
   <meta property="og:title" content="Jovi Dog: main bareng anjing rajut">
   <meta property="og:description" content="Main bareng Kitty, Jenges, Gemoy, dan Pompom, empat anjing rajut 3D. Elus, dandani, ajak main, dan foto bareng Mama dan Bapak.">
   <meta property="og:url" content="https://jovidog.my.id/">
-  <meta property="og:image" content="https://jovidog.my.id/photos/jovi-dog-pratinjau.jpg">
-  <meta property="og:image:secure_url" content="https://jovidog.my.id/photos/jovi-dog-pratinjau.jpg">
+  <meta property="og:image" content="https://jovidog.my.id/photos/jovi-dog-keluarga.jpg">
+  <meta property="og:image:secure_url" content="https://jovidog.my.id/photos/jovi-dog-keluarga.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Mama, Bapak, dan empat anjing rajut berfoto bersama di taman.">
+  <meta property="og:image:alt" content="Keluarga Jovi Dog: lima orang dan enam anjing rajut berfoto bersama di taman.">
   <meta name="twitter:card" content="summary_large_image">
 
   <meta name="theme-color" content="#0f5e58">
@@ -42,7 +42,7 @@
   </script>
 </head>
 <body>
-  <div id="stage" aria-label="Keluarga boneka rajut. Ketuk anjing untuk menyapa, ketuk lantai untuk melempar bola atau mengajak jalan, gosok anjing untuk mengelus."></div>
+  <div id="stage" role="application" aria-label="Keluarga boneka rajut. Ketuk anjing untuk menyapa, ketuk lantai untuk melempar bola atau mengajak jalan, gosok anjing untuk mengelus."></div>
 
   <header class="top">
     <h1 class="wordmark">Jovi Dog</h1>
@@ -142,11 +142,11 @@
   <div id="flash" class="flash"></div>
   <div id="fade" class="fade"></div>
   <div id="gamebar" class="gamebar">
-    <span id="game-text"></span>
+    <span id="game-text" role="status"></span>
     <button id="game-stop" class="big big-soft" type="button">Berhenti</button>
   </div>
 
-  <div class="bye-bar" id="shot-bar"><span>Semua berkumpul. Lihat ke kamera!</span></div>
+  <div class="bye-bar" id="shot-bar"><span>Semua berkumpul. Lihat ke kamera!</span><button id="restyle" class="big" type="button">Ganti gaya</button></div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -182,7 +182,7 @@
     <div class="result-actions">
       <a id="result-save" class="big big-link" download="foto-keluarga-jovi-dog.png">Simpan foto</a>
       <button id="result-share" class="big" type="button" hidden>Bagikan</button>
-      <button id="result-again" class="big big-soft" type="button">Foto lagi</button>
+      <button id="result-again" class="big big-soft" type="button">Ganti gaya</button>
     </div>
   </dialog>
 
@@ -196,7 +196,7 @@
 
   <div id="intro" class="intro">
     <div class="intro-card">
-      <h1 class="intro-title">Jovi Dog</h1>
+      <p class="intro-title">Jovi Dog</p>
       <p>Kitty, Jenges, Gemoy, Pompom, Mama, dan Bapak sudah menunggu di rumah benang mereka.</p>
       <button id="intro-go" class="big big-wide intro-go" type="button" disabled>Sedang dirajut...</button>
     </div>

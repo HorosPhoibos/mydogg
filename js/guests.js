@@ -25,12 +25,12 @@ export function createGuests({ squad, sounds, say, discover, quality }) {
         squad.setGuests([]);
         return data;
       }
-      const { people, layout } = hangout.enter(theme, data, world);
+      const { people, layout, obstacles } = hangout.enter(theme, data, world);
       const pair = guarded ? guards.enter(data) : { dogs: [], layout: {} };
       squad.setGuests([...people, ...pair.dogs]);
       hangout.start();
       if (guarded) guards.start();
-      return { ...data, layout: { ...data.layout, ...layout, ...pair.layout } };
+      return { ...data, obstacles, layout: { ...data.layout, ...layout, ...pair.layout } };
     },
     greet(actor) {
       if (state !== 'free') return;

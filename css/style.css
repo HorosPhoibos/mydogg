@@ -696,11 +696,19 @@ p {
   border-radius: 12px;
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
   transform: translateX(-50%);
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--gutter));
+}
+
+.bye-bar .big {
+  flex: none;
   white-space: nowrap;
 }
 
 [data-screen='photo'] .bye-bar {
-  display: block;
+  display: flex;
 }
 
 [data-screen='photo'] .panel,
@@ -853,6 +861,40 @@ p {
 .game-card span {
   font-size: 14px;
   color: var(--ink-soft);
+}
+
+/* Pilihan orang yang dirayakan, di bawah kartu Pesta ulang tahun */
+.honorees {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 4px 4px;
+}
+
+.honorees button {
+  display: grid;
+  min-height: 44px;
+  padding: 6px 12px;
+  text-align: left;
+  color: var(--ink);
+  background: #fffaf0;
+  border: 2px solid #d3c29d;
+  border-radius: 12px;
+}
+
+.honorees button:hover,
+.honorees .is-today {
+  background: var(--sun, #f5c518);
+  border-color: transparent;
+}
+
+.honorees strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.honorees span {
+  font-size: 13px;
 }
 
 .gamebar {
@@ -1196,8 +1238,14 @@ p {
     display: none;
   }
 
+  /* Tombol cukup besar untuk jari. */
+  .seg,
+  .seg-solo {
+    min-height: 44px;
+  }
+
   .toast {
-    top: 116px;
+    top: 132px;
     width: calc(100vw - 2 * var(--gutter));
   }
 
@@ -1217,6 +1265,12 @@ p {
 [data-theme='natal'] .segments,
 [data-theme='natal'] .seg-solo:not(.seg-hot) {
   background: rgba(20, 28, 72, 0.72);
+}
+
+/* Tanah bulan terang, jadi tombolnya diberi alas gelap. */
+[data-theme='night'] .segments,
+[data-theme='night'] .seg-solo:not(.seg-hot) {
+  background: rgba(20, 24, 60, 0.75);
 }
 
 /* Di Rumah tombolnya sering jatuh di atas dinding krem atau pintu. */

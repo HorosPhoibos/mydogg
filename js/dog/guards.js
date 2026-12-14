@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Dog } from './dog.js';
 import { GUARDS } from './breeds.js';
 import { GUARD_LINES, GREETINGS, pick } from '../lines.js';
-import { createMoves } from '../story.js';
+import { createMoves, patient } from '../story.js';
 import { fuse } from '../yarn/fuse.js';
 import { createBurst } from '../world/common.js';
 import { add, ball, bake, box, bead, eyes, pad, part, plush, rod, solid, textBoard } from '../world/festival.js';
@@ -39,7 +39,7 @@ export function buildGuardPost() {
   });
   const sign = textBoard(['Pos Jaga', 'Bervy & Oklat'], { width: 1.0, height: 0.36, back: '#1f5a3c', ink: '#ffe9a8', size: 0.6 });
   add(group, sign, 0, 1.46, -0.04);
-  [-0.36, 0.36].forEach((x) => solid(group, new THREE.CylinderGeometry(0.02, 0.02, 0.36, 6), 0x6b4426, [x, 1.28, -0.07]));
+  [-0.36, 0.36].forEach((x) => solid(group, new THREE.CylinderGeometry(0.02, 0.02, 0.36, 6), 0x6b4426, [x, 1.2, -0.1]));
   [[-0.62, 0xd9403b], [0.62, 0x3f78b5]].forEach(([x, color]) => {
     add(group, ball(0.13, color, { ry: 0.06, gauge: 0.05 }), x, 0.06, 0.78);
     add(group, ball(0.095, 0x8a5a34, { ry: 0.03, gauge: 0.05 }), x, 0.11, 0.78);
@@ -160,6 +160,9 @@ export function createGuards({ squad, sounds, stories, say, discover, quality })
   let post = null;
   let hunting = null;
   let nextHunt = 0;
+  let lastPrey = null;
+  /** Pos jaga baru diketuk saat jalan-jalan sendiri dimatikan: mereka boleh berburu satu kali. */
+  let called = false;
 
   function build(data) {
     dogs = GUARDS.map((breed) => {
@@ -206,7 +209,8 @@ export function createGuards({ squad, sounds, stories, say, discover, quality })
         squad.perform(dog, 'stand', { hold: 60 });
       },
     }));
-    yield () => arrived === 2;
+    const far = Math.max(...dogs.map((dog, i) => gap(dog.position, spots[i])));
+    yield patient(() => arrived === 2, far / (speed ?? bervy().walkSpeed * 1.15));
   }
 
   /** Dua tempat bersebelahan di sekitar satu titik, menghadap ke `yaw`. */
@@ -256,13 +260,25 @@ export function createGuards({ squad, sounds, stories, say, discover, quality })
 
   function* chaseTail() {
     squad.perform(bervy(), 'sit', { hold: 30 });
-    let done = false;
-    squad.zoomies(oklat(), { radius: 0.34, laps: 3, speed: 0.9, shout: '', onDone: () => (done = true) });
-    squad.look(bervy(), oklat(), 8);
-    yield 1.4;
+    const dog = oklat();
+    squad.look(bervy(), dog, 8);
+    squad.perform(dog, 'walk', { hold: 20 });
+    // Berputar di lingkaran kecil, makin kencang lalu melambat, seperti benar-benar mengejar ekornya.
+    const radius = 0.2;
+    const from = dog.yaw - Math.PI / 2;
+    const cx = dog.position.x - Math.sin(from) * radius;
+    const cz = dog.position.z - Math.cos(from) * radius;
+    yield* glide(4.2, (u) => {
+      const a = from + ease(u) * Math.PI * 8;
+      dog.position.x = cx + Math.sin(a) * radius;
+      dog.position.z = cz + Math.cos(a) * radius;
+      dog.yaw = a + Math.PI / 2;
+      dog.speed = 0.9 * Math.sin(u * Math.PI);
+    });
+    squad.perform(dog, 'bow', { hold: 8 });
+    dog.express('happy');
     bervy().express('tilt');
     yield* banter(GUARD_LINES.tail[0]);
-    yield () => done;
     yield 1.5;
   }
 
@@ -397,8 +413,9 @@ export function createGuards({ squad, sounds, stories, say, discover, quality })
   function* hunt() {
     const spot = huntingGround();
     if (!spot) return;
-    const animal = pick(prey.filter((other) => other !== hunting?.animal));
+    const animal = pick(prey.filter((other) => other !== lastPrey));
     hunting = { animal };
+    lastPrey = animal;
     both((dog) => (dog.occupied = true));
     let time = 0;
     try {
@@ -440,7 +457,8 @@ export function createGuards({ squad, sounds, stories, say, discover, quality })
         });
         yield () => dogs.some((dog) => gap(dog.position, spot) < (caught ? 0.72 : 1.15));
       }
-      if (!caught) {
+      // Bisa jadi ia diselamatkan pengguna tepat saat diterkam.
+      if (!caught || animal.state !== 'alive') {
         if (animal.state === 'alive') yield* flee(animal);
         both((dog) => {
           squad.perform(dog, 'stand', { hold: 10 });
@@ -494,21 +512,24 @@ export function createGuards({ squad, sounds, stories, say, discover, quality })
       return;
     }
     say(animal, { burung: 'Cit! Makasih sudah diingatkan!', kucing: 'Meong! Kabur!', tikus: 'Cit cit! Selamat!' }[animal.id], 1.8);
+    animal.state = 'gone';
     discover('rescue');
     stories.run(animal, flee(animal));
   }
 
-  function* life() {
-    nextHunt = 14 + Math.random() * 8;
+  function* life(soon = 14 + Math.random() * 8) {
+    nextHunt = soon;
     yield 3;
     for (;;) {
-      if (!squad.autoRoam) {
+      if (!squad.autoRoam && !(called && nextHunt <= 0)) {
         yield 2;
         continue;
       }
       if (nextHunt <= 0) {
+        called = false;
         yield* hunt();
         if (hunting?.leaveBehind) stories.run(hunting.animal, tidy(hunting.animal));
+        hunting = null;
         nextHunt = 26 + Math.random() * 22;
       } else {
         yield* pick([patrol, patrol, guardPost, guardPost, nap, chaseTail, playTogether])();
@@ -572,7 +593,8 @@ export function createGuards({ squad, sounds, stories, say, discover, quality })
         });
         yield* banter(['Siap, Komandan!', 'Siap! Eh, siapa komandannya?']);
         yield 4;
-        yield* life();
+        called = !squad.autoRoam;
+        yield* life(called ? 2 : undefined);
       })());
     },
     greet: (dog) => stories.run(KEY, answer(dog)),

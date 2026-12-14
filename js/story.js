@@ -1,6 +1,6 @@
 // Naskah kecil untuk tamu di luar rumah. Satu naskah = satu fungsi generator yang dibaca dari atas ke bawah:
 //   yield 2                  tunggu 2 detik
-//   yield (dt) => selesai    tunggu sampai fungsinya mengembalikan true (paling lama 14 detik)
+//   yield (dt) => selesai    tunggu sampai fungsinya mengembalikan true (paling lama 14 detik, atau `patience` milik fungsinya)
 //   yield* naskahLain()      jalankan naskah lain sampai habis
 // Naskah bisa dihentikan kapan saja; bagian `finally` di dalamnya tetap dijalankan untuk beres-beres.
 
@@ -40,11 +40,14 @@ export function createStories() {
           continue;
         }
         story.until = typeof value === 'function' ? value : null;
-        story.wait = story.until ? PATIENCE : value ?? 0;
+        story.wait = story.until ? story.until.patience ?? PATIENCE : value ?? 0;
       }
     },
   };
 }
+
+/** Menunggu jalan kaki: sabar sesuai jauhnya, dengan hitungan yang sama seperti batas waktu di squad.js. */
+export const patient = (until, seconds) => Object.assign(until, { patience: seconds * 2 + 5 });
 
 /** Gerakan dasar yang dipakai semua naskah. */
 export function createMoves(squad) {
@@ -62,7 +65,7 @@ export function createMoves(squad) {
         squad.perform(actor, actor.idlePose, { hold: 60 });
       },
     });
-    yield () => there;
+    yield patient(() => there, hypot(actor.position.x - x, actor.position.z - z) / speed);
     return hypot(actor.position.x - x, actor.position.z - z) < 0.6;
   }
 

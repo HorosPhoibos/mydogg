@@ -90,9 +90,14 @@ export function createHangout({ squad, sounds, stories, say, quality }) {
     group.rotation.y = spot.yaw ?? 0;
     if (!spot.ready) {
       const [a, b] = MATS[theme] ?? MATS.natal;
-      const { mesh } = knitPlane({ width: 2, depth: 1.5, w: 0.08, h: 0.068, y: 0.03, seed: 9, paint: (x, z) => ((Math.floor((x + 9) / 0.34) + Math.floor((z + 9) / 0.34)) % 2 ? a : b) });
+      const { mesh } = knitPlane({ width: 2, depth: 1.5, w: 0.08, h: 0.068, y: 0.062, seed: 9, paint: (x, z) => ((Math.floor((x + 9) / 0.34) + Math.floor((z + 9) / 0.34)) % 2 ? a : b) });
       mesh.raycast = () => {};
-      group.add(mesh);
+      // Alas polos di bawahnya menutup jahitan tanah dan karpet yang menonjol.
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.05, 1.52), new THREE.MeshStandardMaterial({ color: a, roughness: 1 }));
+      base.position.y = 0.032;
+      base.receiveShadow = true;
+      base.raycast = () => {};
+      group.add(base, mesh);
     }
     // Camilan di tengah: semangkuk popcorn dan dua gelas es teh.
     const bowl = knitBall(0.12, { color: 0xc8452f, w: 0.036, h: 0.03, depth: 0.02, quality: 'low', ry: 0.075 });
@@ -124,6 +129,17 @@ export function createHangout({ squad, sounds, stories, say, quality }) {
     person.seat = null;
     person.idlePose = 'idle';
   };
+  /** Menggeser sisa jarak ke tempat duduknya, supaya pas di tikar. */
+  function* nudge(person, seat) {
+    const { x, z } = person.position;
+    let t = 0;
+    yield (dt) => {
+      t = Math.min(1, t + dt / 0.4);
+      person.position.x = x + (seat.x - x) * t;
+      person.position.z = z + (seat.z - z) * t;
+      return t >= 1;
+    };
+  }
   const sitNow = (person, seat) => {
     seat.by = person;
     person.seat = seat;
@@ -139,14 +155,15 @@ export function createHangout({ squad, sounds, stories, say, quality }) {
       if (!free) return;
       // Dipesan dulu, supaya tidak direbut orang lain di tengah jalan.
       free.by = person;
-      let seated = false;
+      person.toMat = true;
       try {
         if (!(yield* go(person, free.x, free.z))) return;
         yield* face(person, free.yaw);
+        yield* nudge(person, free);
         sitNow(person, free);
-        seated = true;
       } finally {
-        if (!seated && free.by === person) free.by = null;
+        person.toMat = false;
+        if (person.seat !== free && free.by === person) free.by = null;
       }
     }
     squad.perform(person, 'lesehan', { hold: 1e9 });
@@ -185,15 +202,17 @@ export function createHangout({ squad, sounds, stories, say, quality }) {
         say(speaker, script.say[i], 2.6);
         yield 2.5;
       }
+      if (!isGuest && !ready(b)) return;
       [a, b].forEach((person) => squad.perform(person, styled(person, 'ketawa', 'lesehanKetawa'), { hold: 8 }));
       yield 1.8;
     } finally {
       a.occupied = false;
       b.occupied = false;
-      squad.perform(a, a.idlePose, { hold: 3 });
+      // Saat foto atau permainan mulai, semua sudah diberi tempat. Jangan dibatalkan.
+      if (!squad.locked) squad.perform(a, a.idlePose, { hold: 3 });
       if (isGuest) {
         if (!stories.has(b)) stories.run(b, life(b, 2));
-      } else if (b.brain.mode === 'rest') squad.perform(b, b.idlePose, { hold: 3 });
+      } else if (ready(b) || (!squad.locked && ['cerita', 'ketawa'].includes(b.poseName))) squad.perform(b, b.idlePose, { hold: 3 });
     }
   }
 
@@ -299,6 +318,7 @@ export function createHangout({ squad, sounds, stories, say, quality }) {
     for (;;) {
       // Pengguna yang meminta gerak seminimal mungkin: mereka tetap di tempat.
       if (squad.autoRoam) yield* ACTIVITIES[draw(HABITS[person.id])](person);
+      squad.perform(person, person.idlePose, { hold: 60 });
       yield wait(1.5, 4);
     }
   }
@@ -306,9 +326,16 @@ export function createHangout({ squad, sounds, stories, say, quality }) {
   /** Semua sedang ditata untuk permainan: yang tidak ikut menunggu di tikar. */
   function* stepAside(person, seat) {
     if (person.seat) return;
-    yield* go(person, seat.x, seat.z, { speed: person.runSpeed });
-    yield* face(person, seat.yaw);
-    sitNow(person, seat);
+    person.toMat = true;
+    try {
+      yield* go(person, seat.x, seat.z, { speed: person.runSpeed });
+      yield* face(person, seat.yaw);
+      if (gap(person.position, seat) < 1) yield* nudge(person, seat);
+      sitNow(person, seat);
+    } finally {
+      person.toMat = false;
+      if (person.seat !== seat && seat.by === person) seat.by = null;
+    }
     squad.perform(person, 'lesehan', { hold: 1e9 });
   }
 
@@ -342,13 +369,15 @@ export function createHangout({ squad, sounds, stories, say, quality }) {
       const layout = {};
       people.forEach((person, i) => {
         person.occupied = false;
+        person.toMat = false;
         const seat = mat.seats[i];
         sitNow(person, seat);
         layout[person.id] = { x: seat.x, z: seat.z, yaw: seat.yaw, pose: 'lesehan' };
       });
-      return { people, layout };
+      return { people, layout, obstacles: [...data.obstacles, { x: mat.x, z: mat.z, r: 0.82, mat: true }] };
     },
     start() {
+      mat.seats.forEach((seat) => (seat.by = people.find((person) => person.seat === seat) ?? null));
       people.forEach((person, i) => stories.run(person, life(person, 4 + i * 3)));
     },
     /** Dipanggil saat permainan, foto, atau pesta dimulai. `invited` berisi yang ikut ditata. */

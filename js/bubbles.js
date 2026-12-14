@@ -59,6 +59,8 @@ export function createBubbles(camera, stage, onSay = null) {
     }
     const width = stage.clientWidth;
     const height = stage.clientHeight;
+    // Gelembung berhenti di bawah baris tombol atas, supaya tulisannya tidak tertutup.
+    const roof = (document.querySelector('.top-right')?.getBoundingClientRect().bottom ?? 0) + 8;
     for (const bubble of bubbles) {
       if (!bubble.actor) continue;
       bubble.timer -= dt;
@@ -74,7 +76,7 @@ export function createBubbles(camera, stage, onSay = null) {
       bubble.el.classList.toggle('is-on', Math.abs(point.z) < 1);
       const half = bubble.el.offsetWidth / 2 + 6;
       const x = Math.max(half, Math.min(width - half, ((point.x + 1) / 2) * width));
-      const y = Math.max(44, ((1 - point.y) / 2) * height);
+      const y = Math.max(roof + bubble.el.offsetHeight, ((1 - point.y) / 2) * height);
       bubble.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
     }
   }
