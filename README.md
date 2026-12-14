@@ -206,6 +206,7 @@ Tabel ini hanya memuat yang utama. Tiap dunia acara punya 26 sampai 30 kejutan, 
 | `js/events.js` | Tanggal acara dan aturan kalau dua acara bertabrakan |
 | `js/world/common.js`, `js/world/room.js` | Bahan bersama dan pengatur semua dunia |
 | `js/audio.js` | Suara, musik, lagu ulang tahun, dan fitur mengulang ucapan |
+| `audio/` | Lagu latar tiap dunia, dibuat dengan musik AI Gemini. Lebaran belum punya berkas, jadi lagunya dibuat langsung oleh `js/music.js` |
 | `js/lines.js`, `js/bubbles.js` | Kata-kata tokoh dan gelembung obrolannya |
 | `js/games.js` | Petak umpet, peragaan busana, disko, dan hujan |
 | `js/photo.js` | Bingkai Foto keluarga |
