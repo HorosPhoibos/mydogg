@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Loft, knitBall, knitPlane, plush, placed, buildTable, buildBowl, buildPad, buildBush, patchFloor, knitWall, createTasks, wobble, squish, createBurst, buildDoor } from './common.js';
 import { currentEvent } from '../events.js';
+import { stamps, STAMP_IDS } from '../calendar.js';
 import { applyBake, bakeUniforms } from './baked.js';
 
 export const HOUSE = { width: 10, depth: 7.5 };
@@ -286,6 +287,82 @@ function buildPicture() {
   return group;
 }
 
+/** Kalender gantung. Halamannya menunjukkan bulan ini dan berapa stempel tapak yang sudah terkumpul. */
+function buildCalendar() {
+  const group = new THREE.Group();
+  group.position.set(-3.8, 1.48, BACK_Z + 0.05);
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 320;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  const paw = (ctx, x, y, r, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(x, y + r * 0.35, r * 0.62, r * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    [[-0.62, -0.32], [-0.22, -0.7], [0.22, -0.7], [0.62, -0.32]].forEach(([dx, dy]) => {
+      ctx.beginPath();
+      ctx.arc(x + dx * r, y + dy * r, r * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  };
+  const draw = () => {
+    const ctx = canvas.getContext('2d');
+    const now = new Date();
+    ctx.fillStyle = '#fbf6ea';
+    ctx.fillRect(0, 0, 256, 320);
+    ctx.fillStyle = '#c8323a';
+    ctx.fillRect(0, 0, 256, 74);
+    ctx.fillStyle = '#fff3d6';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '34px Caprasimo, Georgia, serif';
+    ctx.fillText(['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][now.getMonth()], 128, 42);
+    // Kotak tanggal bulan ini, hari ini dilingkari.
+    const first = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
+    const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    ctx.font = '600 17px system-ui, sans-serif';
+    for (let d = 1; d <= days; d++) {
+      const cell = first + d - 1;
+      const x = 22 + (cell % 7) * 35;
+      const y = 100 + Math.floor(cell / 7) * 30;
+      if (d === now.getDate()) {
+        ctx.strokeStyle = '#c8323a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, 13, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = cell % 7 === 0 ? '#c8323a' : '#3b3430';
+      ctx.fillText(String(d), x, y);
+    }
+    // Stempel tapak yang sudah terkumpul.
+    const got = STAMP_IDS.filter((id) => stamps().has(id)).length;
+    paw(ctx, 76, 287, 15, got ? '#c8323a' : '#d9cdb4');
+    ctx.fillStyle = '#3b3430';
+    ctx.font = '600 22px system-ui, sans-serif';
+    ctx.fillText(`${got} / ${STAMP_IDS.length}`, 150, 289);
+    texture.needsUpdate = true;
+  };
+  (document.fonts?.load('34px Caprasimo') ?? Promise.resolve()).then(draw, draw);
+  const page = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.7), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9 }));
+  page.position.z = 0.02;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.74, 0.02), new THREE.MeshStandardMaterial({ color: 0x7c4522, roughness: 0.8 }));
+  const ring = new THREE.MeshStandardMaterial({ color: 0xc9c6bf, metalness: 0.8, roughness: 0.3 });
+  [-0.14, 0.14].forEach((x) => {
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 8, 16), ring);
+    loop.position.set(x, 0.35, 0.03);
+    group.add(loop);
+  });
+  const nail = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), ring);
+  nail.position.set(0, 0.47, 0.01);
+  group.add(back, page, nail);
+  group.userData.refresh = draw;
+  return group;
+}
+
 function buildWindow(x) {
   const group = new THREE.Group();
   group.position.set(x, 1.35, BACK_Z + 0.05);
@@ -544,6 +621,7 @@ export function buildHouse(quality) {
 
   const sofa = buildSofa();
   const picture = buildPicture();
+  const calendar = buildCalendar();
   const windowFrame = buildWindow(3.3);
   const lamp = buildLamp(1.95, -3.3);
   const shelf = buildShelf(0);
@@ -554,7 +632,7 @@ export function buildHouse(quality) {
   const teddy = buildTeddy();
   teddy.position.set(-3.3, 0.01, 2.1);
   teddy.rotation.y = 0.6;
-  group.add(sofa, picture, windowFrame, lamp, shelf, plant, teddy, buildTable(0, -1.05), bowl, buildPad(3.6, 0.7));
+  group.add(sofa, picture, calendar, windowFrame, lamp, shelf, plant, teddy, buildTable(0, -1.05), bowl, buildPad(3.6, 0.7));
   // Pintu keluar. Tujuannya dunia acara yang sedang berlangsung, atau taman kalau tidak ada acara.
   const event = currentEvent();
   const door = buildDoor(null, event ? event.door : { leafColor: 0x1d8a7e });
@@ -631,6 +709,15 @@ export function buildHouse(quality) {
           });
         });
         api.say(curtainsOpen ? 'Gorden dibuka. Cerahnya!' : 'Gorden ditutup', 1800);
+      },
+    },
+    {
+      id: 'calendar', object: calendar,
+      onTap: (api) => {
+        wobble(tasks, calendar, { amp: 0.08, freq: 8, dur: 1.2 });
+        api.sounds.rustle();
+        calendar.userData.refresh();
+        api.openCalendar();
       },
     },
     {
@@ -712,6 +799,7 @@ export function buildHouse(quality) {
     { object: leftWall, hidden: (camera) => camera.x < LEFT_X + 0.3 },
     { object: door, hidden: (camera) => camera.z < BACK_Z + 0.3 },
     { object: invite, hidden: (camera) => camera.z < BACK_Z + 0.3 },
+    { object: calendar, hidden: (camera) => camera.z < BACK_Z + 0.3 },
   ];
 
   return {
@@ -719,6 +807,7 @@ export function buildHouse(quality) {
     seats: SEATS,
     walls,
     interactives,
+    refreshCalendar: () => calendar.userData.refresh(),
     obstacles: [
       ...[-1.0, -0.33, 0.33, 1.0].map((dx) => ({ x: SOFA.x + dx, z: SOFA.z - 0.05, r: 0.5, sofa: true })),
       ...[-1.45, -0.9, -0.35].map((z) => ({ x: LEFT_X + 0.42, z, r: 0.36 })),

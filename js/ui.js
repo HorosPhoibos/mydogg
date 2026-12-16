@@ -197,6 +197,16 @@ export function createUI(app) {
   $('#do-photo').addEventListener('click', () => app.takePhoto());
   const gamesDialog = $('#games');
   const gameList = $('#game-list');
+  // Kalender dinding juga bisa dibuka dari sini, karena di HP letaknya sering di luar layar.
+  const calendarCard = document.createElement('button');
+  calendarCard.type = 'button';
+  calendarCard.className = 'game-card';
+  calendarCard.innerHTML = '<strong>Kalender keluarga</strong><span>Rayakan lagi acara yang sudah lewat, Hari Ibu, dan ulang tahun. Kalendernya juga tergantung di dinding Rumah.</span>';
+  calendarCard.addEventListener('click', () => {
+    gamesDialog.close();
+    app.openCalendar();
+  });
+  gameList.appendChild(calendarCard);
   app.games.forEach((game) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -232,6 +242,33 @@ export function createUI(app) {
     if (event.target === gamesDialog) gamesDialog.close();
   });
   $('#game-stop').addEventListener('click', () => app.stopGame());
+
+  // Kalender dinding dan surat Hari Ibu
+  const calendar = $('#calendar');
+  const letters = $('#letters');
+  [[calendar, '#close-calendar'], [letters, '#close-letters']].forEach(([box, close]) => {
+    $(close).addEventListener('click', () => box.close());
+    box.addEventListener('click', (event) => event.target === box && box.close());
+  });
+  $('#calendar-today').hidden = !app.replaying;
+  $('#calendar-today').addEventListener('click', () => app.backToToday());
+  const fillCalendar = (holder, list) => {
+    holder.replaceChildren(...list.map((entry) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'calendar-day';
+      button.classList.toggle('is-stamped', entry.stamped);
+      button.innerHTML = `<strong></strong><span></span><i aria-hidden="true"></i>`;
+      button.querySelector('strong').textContent = entry.label;
+      button.querySelector('span').textContent = entry.when;
+      button.setAttribute('aria-label', `${entry.label}, ${entry.when}${entry.stamped ? ', sudah dapat stempel' : ''}`);
+      button.addEventListener('click', () => {
+        calendar.close();
+        app.openEntry(entry);
+      });
+      return button;
+    }));
+  };
   const result = $('#result');
   let resultBlob = null;
   let resultUrl = '';
@@ -351,6 +388,23 @@ export function createUI(app) {
     },
     skipIntro() {
       $('#intro').remove();
+    },
+    openCalendar({ events, birthdays }) {
+      fillCalendar($('#calendar-events'), events);
+      fillCalendar($('#calendar-birthdays'), birthdays);
+      calendar.showModal();
+    },
+    showLetters(list) {
+      $('#letter-list').replaceChildren(...list.map(({ from, text }, i) => {
+        const card = document.createElement('figure');
+        card.className = 'letter';
+        card.style.setProperty('--i', i);
+        card.innerHTML = '<blockquote></blockquote><figcaption></figcaption>';
+        card.querySelector('blockquote').textContent = text;
+        card.querySelector('figcaption').textContent = `Dari ${from}`;
+        return card;
+      }));
+      letters.showModal();
     },
     countdown(value) {
       $('#countdown').textContent = value;

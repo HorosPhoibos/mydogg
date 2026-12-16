@@ -897,6 +897,109 @@ p {
   font-size: 13px;
 }
 
+/* Kalender keluarga */
+.calendar-note {
+  margin: 0 4px 10px;
+  font-size: 14px;
+}
+
+.calendar-sub {
+  margin: 12px 4px 6px;
+  font-size: 15px;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.calendar-day {
+  position: relative;
+  display: grid;
+  min-height: 56px;
+  padding: 8px 12px;
+  text-align: left;
+  color: var(--ink);
+  background: #fffaf0;
+  border: 2px solid #d3c29d;
+  border-radius: 12px;
+}
+
+.calendar-day:hover {
+  background: var(--sun, #f5c518);
+  border-color: transparent;
+}
+
+.calendar-day strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.calendar-day span {
+  font-size: 13px;
+}
+
+/* Stempel tapak merah di pojok kotak acara yang sudah dirayakan. */
+.calendar-day i {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  opacity: 0.16;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='16' rx='6' ry='5'/%3E%3Ccircle cx='5' cy='9' r='2.4'/%3E%3Ccircle cx='9.5' cy='5' r='2.4'/%3E%3Ccircle cx='14.5' cy='5' r='2.4'/%3E%3Ccircle cx='19' cy='9' r='2.4'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='16' rx='6' ry='5'/%3E%3Ccircle cx='5' cy='9' r='2.4'/%3E%3Ccircle cx='9.5' cy='5' r='2.4'/%3E%3Ccircle cx='14.5' cy='5' r='2.4'/%3E%3Ccircle cx='19' cy='9' r='2.4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.calendar-day.is-stamped i {
+  opacity: 1;
+  color: #c8323a;
+  transform: rotate(-14deg);
+}
+
+#calendar-today {
+  margin-top: 14px;
+}
+
+/* Surat untuk Mama */
+.letter-list {
+  display: grid;
+  gap: 10px;
+  padding: 0 4px 4px;
+}
+
+.letter {
+  margin: 0;
+  padding: 14px 16px;
+  background: #fffaf0;
+  border: 2px dashed #e0a9b4;
+  border-radius: 14px;
+  animation: letter-in 0.5s calc(var(--i) * 0.35s) both;
+}
+
+.letter blockquote {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.letter figcaption {
+  margin-top: 6px;
+  font-weight: 600;
+  font-size: 14px;
+  color: #b0384c;
+}
+
+@keyframes letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
 .gamebar {
   position: fixed;
   z-index: 3;
@@ -1344,4 +1447,9 @@ p {
 [data-theme='merdeka'] .segments,
 [data-theme='merdeka'] .seg-solo:not(.seg-hot) {
   background: rgba(18, 66, 72, 0.8);
+}
+
+.calendar-dialog,
+.letters-dialog {
+  width: min(620px, calc(100vw - 2 * var(--gutter)));
 }

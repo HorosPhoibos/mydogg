@@ -31,6 +31,7 @@ export const EGGS = {
   oklat: 'Laporan Oklat',
   guardPost: 'Alarm pos jaga',
   rescue: 'Hewan buruan selamat',
+  calendar: 'Kalender keluarga',
 };
 
 /** Kejutan yang hanya bisa ditemukan selama acaranya berlangsung. */

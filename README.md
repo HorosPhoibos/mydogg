@@ -76,6 +76,8 @@ Judul, deskripsi, dan gambar pratinjau diatur di bagian `<head>` pada `index.htm
 - **Tokoh terpilih diam:** tokoh yang sedang dipilih atau disentuh langsung berhenti dan hanya bergerak kalau disuruh. Tokoh lain tetap jalan-jalan sendiri dengan santai.
 
 - **Foto keluarga:** semua berkumpul dan melihat ke kamera, ada hitung mundur, lalu fotonya bisa disimpan atau dibagikan. Gayanya acak: gagah untuk laki-laki (jempol, dua jari, tangan bersilang, pamer otot), imut untuk perempuan (dua jari, hati, pegang pipi). Tombol **Ganti gaya** mengacak lagi, saat hitung mundur maupun dari hasil fotonya. Daftar gayanya `PHOTO_POSES` di `js/people/people.js`. Baju yang sedang dipakai ikut terfoto.
+- **Kalender keluarga:** kalender rajut tergantung di dinding Rumah (juga ada di menu **Main**). Semua acara bisa dirayakan lagi kapan saja, termasuk Hari Ibu dan ulang tahun. Tiap acara yang sudah dirayakan dapat stempel tapak kaki; kalau semuanya terkumpul, seisi rumah ikut merayakan. Isinya diatur di `js/calendar.js`.
+- **Hari Ibu (22 Desember):** begitu masuk rumah, semua berkumpul. Mama memeluk buket bunga, lalu terbuka surat-surat untuk Mama. Kata-kata suratnya ada di `LETTERS` di `js/calendar.js`. Mencoba di luar tanggalnya: buka situs dengan `?ibu`.
 - **Pesta:** pilih siapa yang dirayakan. Yang ulang tahun berdiri di tengah membawa kue di bawah papan namanya, semua pakai topi pesta, konfeti turun, dan lagu ulang tahun berbunyi. Pesta untuk Bang Josh, Bang Muel, dan Ka Uti diadakan di Taman.
 - **Hari ulang tahun:** di tanggalnya, pesta mulai sendiri begitu situs dibuka, dan judul foto keluarganya jadi ucapan selamat. Tanggalnya ada di `js/birthdays.js`, hanya tanggal dan bulan karena kode ini bisa dilihat umum. Mencobanya: `?ultah=mama` (atau `bapak`, `josh`, `muel`, `uti`).
 - **Gelembung obrolan:** tokoh berceloteh sendiri. Kata-katanya bisa diubah di `js/lines.js`.
@@ -223,6 +225,7 @@ Tabel ini hanya memuat yang utama. Tiap dunia acara punya 26 sampai 30 kejutan, 
 | `audio/` | Lagu latar tiap dunia, dibuat dengan musik AI Gemini. Lebaran belum punya berkas, jadi lagunya dibuat langsung oleh `js/music.js` |
 | `js/lines.js`, `js/bubbles.js` | Kata-kata tokoh dan gelembung obrolannya |
 | `js/games.js` | Petak umpet, peragaan busana, disko, dan hujan |
+| `js/calendar.js` | Kalender keluarga, stempel tapak, Hari Ibu, dan surat untuk Mama |
 | `js/photo.js` | Bingkai Foto keluarga |
 | `js/world/fx.js` | Konfeti, kupu-kupu, kunang-kunang, awan, penanda tokoh |
 | `js/ui.js`, `css/style.css` | Tampilan dan tombol |

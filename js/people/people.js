@@ -413,6 +413,15 @@ const PHOTO_POSES = {
       bothHands(o, m, [0.12, 0.085, 0.2], [0.7, -1, 0]);
     },
   },
+  // Hari Ibu: Mama memeluk buket bunga di depan dada sambil tersenyum.
+  pelukBunga: {
+    hands: ['kepal', 'kepal'],
+    bouquet: true,
+    fn(o, m, t) {
+      sweet(o, m, t);
+      bothHands(o, m, [0.05, -0.1, 0.21], [1, -0.6, 0]);
+    },
+  },
   imutHati: {
     hands: ['kepal', 'kepal'],
     heart: () => [0, TOP - 0.02, 0.27],
@@ -988,6 +997,7 @@ export class Person {
     this.wardrobe.wear('outfit', this.everyday);
     this.cake = CAKE_HOLDERS.includes(d.id) ? this.#buildCake(torso) : null;
     this.heart = CAKE_HOLDERS.includes(d.id) ? this.#buildHeart(torso) : null;
+    this.bouquet = null;
     if (d.look) this.wardrobe.apply(d.look);
   }
 
@@ -1149,6 +1159,34 @@ export class Person {
   }
 
   /** Hati kecil untuk gaya foto. */
+  /** Buket bunga rajut, dibuat saat pertama kali dipakai. */
+  #buildBouquet(torso) {
+    const group = joint(torso, 0, TOP - 0.13, 0.2);
+    group.rotation.x = -0.35;
+    const wrap = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0xf3dde4, roughness: 0.8, side: THREE.DoubleSide }));
+    wrap.rotation.x = Math.PI;
+    wrap.position.y = 0.04;
+    const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.008, 8, 18), new THREE.MeshStandardMaterial({ color: 0xc8323a, roughness: 0.6 }));
+    ribbon.rotation.x = Math.PI / 2;
+    ribbon.position.y = 0.0;
+    group.add(wrap, ribbon);
+    const colors = [0xe8526c, 0xf5c518, 0xf0aeb4, 0xffffff, 0xe07a3a, 0xc96ad0, 0xe8526c];
+    const leaf = new THREE.MeshStandardMaterial({ color: 0x4f8f3a, roughness: 0.8 });
+    colors.forEach((color, i) => {
+      const a = (i / colors.length) * Math.PI * 2;
+      const r = i === 0 ? 0 : 0.055;
+      const bloom = knitBall(0.034, { color, w: 0.018, h: 0.016, depth: 0.012, quality: 'low' });
+      bloom.position.set(Math.cos(a) * r, 0.19 + (i === 0 ? 0.03 : 0), Math.sin(a) * r * 0.8);
+      group.add(bloom);
+      const green = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), leaf);
+      green.scale.set(1.4, 0.5, 0.8);
+      green.position.set(Math.cos(a + 0.4) * 0.07, 0.15, Math.sin(a + 0.4) * 0.06);
+      group.add(green);
+    });
+    group.visible = false;
+    return group;
+  }
+
   #buildHeart(torso) {
     const shape = new THREE.Shape();
     shape.moveTo(0, -0.05);
@@ -1201,7 +1239,12 @@ export class Person {
       this.props.phone.visible = prop === 'phone';
       this.props.flash.visible = prop === 'phone' && this.poseTime > 1.7 && this.poseTime < 1.84;
     }
-    const { hands = DEFAULT_HANDS, heart } = POSES[this.poseName];
+    const { hands = DEFAULT_HANDS, heart, bouquet } = POSES[this.poseName];
+    if (bouquet && !this.bouquet) this.bouquet = this.#buildBouquet(this.torso);
+    if (this.bouquet) {
+      this.bouquet.visible = Boolean(bouquet);
+      if (bouquet) this.bouquet.scale.setScalar(smooth(0, 0.5, this.poseTime));
+    }
     // Rok yang kaku hanya untuk berdiri. Saat duduk diganti kain yang mengikuti paha.
     const seated = this.poseName === 'sofa' || this.poseName.startsWith('lesehan');
     this.skirts.standing.forEach((skirt) => (skirt.visible = !seated));

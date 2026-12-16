@@ -17,6 +17,7 @@ import { composePhoto, PHOTO_SIZE } from './photo.js';
 import { EGGS as BASE_EGGS, EVENT_EGGS } from './eggs.js';
 import { currentEvent } from './events.js';
 import { BIRTHDAYS, birthdayDate, birthdayToday, nextBirthday } from './birthdays.js';
+import { calendarEntries, isMothersDay, stamp, stamps, STAMP_IDS, LETTERS } from './calendar.js';
 import { PHOTO_STYLES } from './people/people.js';
 import { textBoard } from './world/festival.js';
 import { createMusic } from './music.js';
@@ -121,6 +122,8 @@ function start() {
   squad.active = active;
   const event = currentEvent();
   const birthday = birthdayToday(new Date(), new URLSearchParams(location.search).get('ultah'));
+  // Hari Ibu: kejutan untuk Mama begitu masuk rumah. Dicoba di luar tanggalnya dengan ?ibu
+  const mothersDay = !birthday && (isMothersDay() || new URLSearchParams(location.search).has('ibu'));
   // Kejutan dunia acara hanya dihitung selama acaranya berlangsung.
   const EGGS = { ...BASE_EGGS, ...(event ? EVENT_EGGS[event.id] : {}) };
   const EGG_COUNT = Object.keys(EGGS).length;
@@ -241,6 +244,7 @@ function start() {
   /** Pindah dunia sekarang juga, lengkap dengan baju acara dan petunjuknya. */
   function visit(id) {
     setTheme(id);
+    if (event && id === event.theme) collect(event.id);
     if (event && id === event.theme && !dressedForEvent) {
       dressedForEvent = true;
       squad.applyLook(event.id);
@@ -720,6 +724,10 @@ function start() {
       ui.say(`${active.name} dapat hadiah: ${label}!`, 2800);
     },
     feedAtBowl: (x, z) => squad.feedAtBowl(x, z),
+    openCalendar: () => {
+      discover('calendar');
+      ui.openCalendar(calendarEntries());
+    },
   };
 
   // Camilan
@@ -954,10 +962,10 @@ function start() {
   let party = null;
 
   /** Papan ucapan yang digantung di belakang barisan. */
-  function hangBanner({ x, z }, name) {
+  function hangBanner({ x, z }, lines, high = 2.66) {
     const banner = new THREE.Group();
-    const board = textBoard(['Selamat Ulang Tahun', name], { width: 2.5, height: 0.74, back: '#1f6f66', ink: '#ffe08a' });
-    board.position.y = 2.66;
+    const board = textBoard(lines, { width: 2.5, height: 0.74, back: '#1f6f66', ink: '#ffe08a' });
+    board.position.y = high;
     banner.add(board);
     const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a34, roughness: 0.8 });
     [-1.18, 1.18].forEach((side) => {
@@ -979,16 +987,37 @@ function start() {
     });
   }
 
-  /** `id` siapa yang dirayakan. Kosong berarti yang ulang tahun hari ini, atau yang paling dekat. */
-  function startParty(id) {
+  /** Stempel tapak di kalender. Kalau semuanya sudah terkumpul, seisi rumah ikut merayakan. */
+  function collect(id) {
+    if (!stamp(id)) return;
+    worldData?.refreshCalendar?.();
+    const got = STAMP_IDS.filter((each) => stamps().has(each)).length;
+    if (got < STAMP_IDS.length) {
+      ui.say(`Stempel tapak baru di kalender: ${got} dari ${STAMP_IDS.length}`, 2600);
+      return;
+    }
+    setTimeout(() => {
+      fx.celebrate(6);
+      sounds.applause(3);
+      ui.say('Semua stempel kalender terkumpul! Keluarga Jovi Dog sudah merayakan semuanya bersama.', 6000);
+    }, 2800);
+  }
+
+  /**
+   * `id` siapa yang dirayakan. Kosong berarti yang ulang tahun hari ini, atau yang paling dekat.
+   * `kind` 'ibu' untuk kejutan Hari Ibu: Mama di tengah memeluk bunga, tanpa topi dan lagu ulang tahun.
+   */
+  function startParty(id, kind = 'ultah') {
     if (!canStart()) return;
-    const star = BIRTHDAYS.find((b) => b.id === id) ?? birthday ?? nextBirthday();
+    const forMama = kind === 'ibu';
+    if (forMama && themeId !== 'room') setTheme('room');
+    const star = forMama ? { id: 'mama', name: 'Mama' } : BIRTHDAYS.find((b) => b.id === id) ?? birthday ?? nextBirthday();
     // Tamu tidak masuk rumah, jadi pestanya pindah ke Taman.
     if (!squad.crowd.some((actor) => actor.id === star.id)) setTheme('garden');
     const { x, z } = stagePoint();
     unlockCamera(true);
-    party = { x, z, width: squad.guests.length ? 2.4 : 1.85, t: 0, length: 0, posed: false, hats: new Map(), star, banner: hangBanner({ x, z }, star.name) };
-    squad.crowd.forEach((actor) => {
+    party = { x, z, width: squad.guests.length ? 2.4 : forMama ? 2.25 : 1.85, t: 0, length: 0, posed: false, hats: new Map(), star, forMama, banner: hangBanner({ x, z }, forMama ? ['Selamat Hari Ibu', 'Mama tersayang'] : ['Selamat Ulang Tahun', star.name], forMama ? 2.5 : 2.66) };
+    if (!forMama) squad.crowd.forEach((actor) => {
       party.hats.set(actor, actor.wardrobe.state.head);
       actor.wardrobe.wear('head', 'party');
     });
@@ -997,6 +1026,7 @@ function start() {
       // Yang dirayakan berdiri di tengah membawa kue, dan Bapak menempati tempatnya.
       const isStar = actor.id === star.id;
       const [dx, dz, yaw, pose] = PARTY_SPOTS[isStar ? 'bapak' : actor.id === 'bapak' ? star.id : actor.id];
+      if (forMama) return { actor, x: x + dx, z: z + dz, yaw, pose: isStar ? 'pelukBunga' : actor.isDog ? pose : 'clap', loop: !isStar && !actor.isDog };
       return { actor, x: x + dx, z: z + dz, yaw, pose: isStar ? 'tiupLilin' : pose, loop: !isStar && ['dance', 'clap'].includes(pose) };
     }));
   }
@@ -1007,6 +1037,24 @@ function start() {
       party.posed = true;
       squad.snapToSpots();
       squad.strikePoses();
+      if (party.forMama) {
+        // Tanpa lagu ulang tahun: tepuk tangan, bunyi lonceng kecil, dan ucapan bergantian.
+        collect('ibu');
+        party.length = party.t + 9;
+        fx.celebrate(9);
+        sounds.chime();
+        sounds.applause(3);
+        bubbles.say(squad.byId('bapak'), 'Selamat Hari Ibu, Ma!', 4);
+        bubbles.say(squad.byId('mama'), 'Aduh, terima kasih semuanya!', 4);
+        setTimeout(() => party?.forMama && squad.dogs.forEach((dog, i) => setTimeout(() => {
+          if (!party) return;
+          dog.express('happy');
+          sounds.bark(dog.breed.voice);
+          bubbles.say(dog, ['Sayang Mama!', 'Guk! Mama nomor satu!', 'Peluk Mama!', 'Guk guk!'][i % 4], 2.4);
+        }, i * 650)), 2600);
+        return;
+      }
+      collect(`ultah-${party.star.id}`);
       music.pause(true);
       party.length = party.t + sounds.birthday() + 1;
       fx.celebrate(party.length - party.t);
@@ -1016,7 +1064,7 @@ function start() {
       if (id !== 'bapak') bubbles.say(squad.byId('bapak'), 'Ayo makan kue!', 4);
       bubbles.say(squad.byId('jenges'), 'Guk guk guk!', 3);
     }
-    if (party.posed && party.t > party.length) endParty();
+    if (party?.posed && party.t > party.length) endParty();
   }
 
   /** Mengakhiri pesta: topi dikembalikan, musik latar lanjut, semua bebas lagi. */
@@ -1024,6 +1072,7 @@ function start() {
     if (screen !== SCREEN.PARTY) return;
     // Kalau selama pesta bajunya sudah diganti (misalnya dari Foto asli), topi barunya yang dipakai.
     dropBanner(party.banner);
+    const letters = party.forMama;
     party.hats.forEach((hat, actor) => actor.wardrobe.state.head === 'party' && actor.wardrobe.wear('head', hat));
     party = null;
     fx.stopCelebrate();
@@ -1035,6 +1084,8 @@ function start() {
     goalDistance = closeUp ? CLOSE_DISTANCE[active.isDog ? 'dog' : 'person'] : overviewDistance();
     zooming = true;
     ui.showActor(active);
+    // Sesudah kejutan Hari Ibu, surat-surat untuk Mama dibuka.
+    if (letters) ui.showLetters(LETTERS);
   }
 
   // Permainan dari menu Main
@@ -1094,6 +1145,27 @@ function start() {
     birthdays: BIRTHDAYS.map((b) => ({ ...b, date: birthdayDate(b), today: b === birthday })),
     endPhoto,
     party: startParty,
+    calendar: () => calendarEntries(),
+    openCalendar: () => worldApi.openCalendar(),
+    /** Membuka satu isi kalender: dunia acara dimuat ulang dengan acaranya, sisanya langsung dimulai. */
+    openEntry({ kind, id }) {
+      if (kind === 'ibu') startParty(null, 'ibu');
+      else if (kind === 'ultah') startParty(id);
+      else {
+        const query = new URLSearchParams(location.search);
+        query.set('acara', id);
+        query.delete('ultah');
+        query.delete('ibu');
+        location.search = query.toString();
+      }
+    },
+    /** Acara yang sedang diulang lewat kalender, bukan karena tanggalnya. */
+    replaying: new URLSearchParams(location.search).has('acara'),
+    backToToday() {
+      const query = new URLSearchParams(location.search);
+      query.delete('acara');
+      location.search = query.toString();
+    },
     setMusic: (value) => music.set(value),
     setSound: (value) => setMuted(!value),
     setChat: (value) => bubbles.setEnabled(value),
@@ -1116,6 +1188,11 @@ function start() {
       });
       setTimeout(() => {
         bubbles.say(squad.byId('mama'), 'Halo, sini masuk!', 3);
+        if (mothersDay) {
+          ui.say('Hari ini Hari Ibu! Ada kejutan untuk Mama.', 3500);
+          setTimeout(() => screen === SCREEN.FREE && !trip && startParty(null, 'ibu'), 3600);
+          return;
+        }
         if (birthday) {
           // Hari ulang tahun: pestanya mulai sendiri, kecuali pengguna sudah keburu bermain.
           ui.say(`Hari ini ${birthday.name} ulang tahun! Pestanya segera mulai.`, 3500);
