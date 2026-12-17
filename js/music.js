@@ -122,6 +122,8 @@ const WORLDS = {
   paskah: { file: 'paskah', songs: ['lompat'], lead: 'whistle', style: 'strum', pitch: 0 },
   merdeka: { file: 'merdeka', songs: ['karnaval'], lead: 'whistle', style: 'strum', pitch: 0 },
   hero: { file: 'pahlawan', songs: ['pahlawan'], lead: 'whistle', style: 'strum', pitch: 0 },
+  // Lagu bos dipakai saat gelombang bos Pasukan Tapak (hero/battle.js).
+  heroBoss: { file: 'pahlawan-bos', songs: ['pahlawan'], lead: 'whistle', style: 'strum', pitch: -3 },
   imlek: { file: 'imlek', songs: ['lampion'], lead: 'musicbox', style: 'strum', pitch: 2, bells: true },
 };
 

@@ -26,8 +26,17 @@ export function clearStage(id) {
   return true;
 }
 
-/** Baju hero terbuka di dunia biasa. Bisa dicoba dengan ?hero-terbuka */
-export const suitsUnlocked = () => cleared().size > 0 || new URLSearchParams(location.search).has('hero-terbuka');
+/**
+ * Hadiah hero terbuka di dunia biasa. `level` adalah nomor tahap yang harus dimenangkan
+ * (true atau 1: baju hero dari tahap 1). Semua bisa dicoba dengan ?hero-terbuka
+ */
+export const suitsUnlocked = (level = 1) => new URLSearchParams(location.search).has('hero-terbuka') || cleared().has(`tahap${level === true ? 1 : level}`);
+
+/** Hadiah tiap tahap, ditampilkan setelah pertama kali menang. */
+export const STAGE_REWARDS = {
+  1: 'Hadiah: baju hero Pasukan Tapak terbuka! Bisa dipakai di mana saja lewat tab Baju.',
+  2: 'Hadiah: topeng hero terbuka di tab Baju, bagian Kacamata!',
+};
 
 /** Baju hero tiap anjing: baju, jubah, dan nama pahlawannya. */
 export const HERO_LOOKS = {

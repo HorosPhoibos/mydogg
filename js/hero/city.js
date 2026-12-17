@@ -19,7 +19,7 @@ export const ARENAS = {
     foes: [{ x: 1.5, z: 0.8 }, { x: 2.15, z: 1.75 }, { x: 1.45, z: 2.6 }],
     boss: { x: 1.9, z: 1.6 },
     mama: { x: -3.3, z: 0.6, yaw: 1.1 }, bapak: { x: -3.45, z: 1.75, yaw: 1.3 },
-    hostage: { x: 3.35, z: 1.2 },
+    hostage: { x: 3.0, z: 1.05 },
     face: Math.PI / 2, toward: [-1, 0],
     camera: { target: [-0.4, 0.3, 1.6], height: 4.2, span: 3.6 },
   },
@@ -144,11 +144,17 @@ export function buildHeroCity() {
   rod(sign, [[0, 0, 0], [0, 0.8, 0], [0, 1.5, 0]], 0.05, 0x5a3a2a, { side: [1, 0, 0], gauge: 0.06 });
   add(sign, textBoard(['TAHAP 1', 'Kompleks Perumahan'], { width: 1.5, height: 0.6, back: '#d9352c', ink: '#fff3c4', size: 0.42 }), 0, 1.55, 0.06);
   const stageSign = put(bake(sign), [3.2, -1.9, -0.25], { r: 0.2 });
-  tap('heroStage', stageSign, (api) => {
-    play(stageSign, 0.6, (t) => (stageSign.rotation.z = Math.sin(t * 20) * 0.06 * (1 - t / 0.6)), () => (stageSign.rotation.z = 0));
+  const signs = [stageSign];
+  // Papan tahap berikutnya: hijau lumut untuk Selokan.
+  const sign2 = new THREE.Group();
+  rod(sign2, [[0, 0, 0], [0, 0.8, 0], [0, 1.5, 0]], 0.05, 0x5a3a2a, { side: [1, 0, 0], gauge: 0.06 });
+  add(sign2, textBoard(['TAHAP 2', 'Selokan'], { width: 1.5, height: 0.6, back: '#2f6a4a', ink: '#d8f0a0', size: 0.42 }), 0, 1.55, 0.06);
+  signs.push(put(bake(sign2), [6.1, -1.9, -0.35], { r: 0.2 }));
+  signs.forEach((board, i) => tap('heroStage', board, (api) => {
+    play(board, 0.6, (t) => (board.rotation.z = Math.sin(t * 20) * 0.06 * (1 - t / 0.6)), () => (board.rotation.z = 0));
     api.sounds.chime();
-    api.heroStage?.(1);
-  });
+    api.heroStage?.(i + 1);
+  }));
 
   // ---------- Pulang ke Rumah lewat rumah anjing bercahaya ----------
   const portal = put(buildPortal('Pulang'), [-7.6, 1.6, 1.2], { r: 0.75 });

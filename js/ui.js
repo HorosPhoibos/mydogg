@@ -130,7 +130,7 @@ export function createUI(app) {
       if (index === 0) heading.className = 'first';
       const group = document.createElement('div');
       group.className = 'chips';
-      items.filter((item) => !item.hero || app.heroSuits()).forEach((item) => {
+      items.filter((item) => !item.hero || app.heroSuits(item.hero)).forEach((item) => {
         group.appendChild(
           chip(item.label, () => {
             app.wear(slot, item.id);

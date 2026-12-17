@@ -37,9 +37,25 @@ export function createNews({ sounds, onGo, onLater }) {
   let typed = 0;
   let decided = false;
 
+  // Potret rajut Profesor Meong (dibuat dengan Gemini). Kalau belum termuat, wajahnya digambar dengan kode.
+  const portrait = new Image();
+  portrait.src = new URL('../../art/meong.webp', import.meta.url).href;
+
   function face(time) {
     const scene = SCENES[index];
     ctx.clearRect(0, 0, 160, 160);
+    if (scene.face === 'meong' && portrait.complete && portrait.naturalWidth) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 160, 160, 22);
+      ctx.clip();
+      // Sedikit bergoyang seperti sedang tertawa.
+      const zoom = 1.08 + Math.sin(time * 5) * 0.015;
+      const size = 160 * zoom;
+      ctx.drawImage(portrait, 80 - size / 2, 80 - size / 2 + Math.sin(time * 9) * 1.5, size, size);
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = scene.face === 'meong' ? '#2a1648' : scene.face === 'paw' ? '#1d8a7e' : '#b8232c';
     ctx.beginPath();
     ctx.roundRect(0, 0, 160, 160, 22);

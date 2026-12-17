@@ -26,6 +26,8 @@ export const EYEWEAR = [
   { id: 'round', label: 'Kacamata bulat' },
   { id: 'hitam', label: 'Kacamata bingkai hitam' },
   { id: 'heart', label: 'Kacamata hati' },
+  // Hadiah tahap 2 Pasukan Tapak (hero/progress.js).
+  { id: 'topeng', label: 'Topeng hero', hero: 2 },
 ];
 
 /** Satu benda rajut: isian + jahitan. */
@@ -277,6 +279,37 @@ export function buildGlasses(id, parent, eyes, eyeR) {
   const halfGap = Math.abs(eyes[0].position.x);
   const R = eyeR * 1.42;
 
+  if (id === 'topeng') {
+    // Topeng pahlawan: kain merah melengkung menutupi kedua mata, dengan lubang mata dan tali di belakang.
+    const width = halfGap + R * 1.5;
+    const shape = new THREE.Shape();
+    shape.moveTo(-width, R * 0.2);
+    shape.quadraticCurveTo(-width * 0.6, R * 1.35, 0, R * 0.7);
+    shape.quadraticCurveTo(width * 0.6, R * 1.35, width, R * 0.2);
+    shape.quadraticCurveTo(width * 0.85, -R * 1.25, R * 0.25, -R * 0.75);
+    shape.quadraticCurveTo(0, -R * 0.45, -R * 0.25, -R * 0.75);
+    shape.quadraticCurveTo(-width * 0.85, -R * 1.25, -width, R * 0.2);
+    [-1, 1].forEach((sign) => {
+      const hole = new THREE.Path();
+      hole.absellipse(sign * halfGap, 0, R * 0.62, R * 0.5, 0, Math.PI * 2, true);
+      shape.holes.push(hole);
+    });
+    const cloth = new THREE.MeshStandardMaterial({ color: 0xc8232c, roughness: 0.75 });
+    const mask = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: R * 0.18, bevelEnabled: true, bevelSize: R * 0.06, bevelThickness: R * 0.06, bevelSegments: 2, curveSegments: 14 }), cloth);
+    // Sedikit melengkung mengikuti wajah: dua sisi ditarik ke belakang.
+    const pos = mask.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, pos.getZ(i) - (pos.getX(i) / width) ** 2 * R * 0.9);
+    mask.geometry.computeVertexNormals();
+    mask.position.set(0, y, front - R * 0.05);
+    group.add(mask);
+    [-1, 1].forEach((sign) => {
+      const tie = new THREE.Mesh(new THREE.CapsuleGeometry(R * 0.12, front * 0.7, 3, 6), cloth);
+      tie.rotation.x = Math.PI / 2;
+      tie.position.set(sign * width * 0.98, y + R * 0.1, front * 0.45);
+      group.add(tie);
+    });
+    return group;
+  }
   const frameColor = { sun: 0x15110f, round: 0xd3a43a, hitam: 0x16141a, heart: 0xe64a7c }[id];
   const frame = new THREE.MeshPhysicalMaterial({ color: frameColor, roughness: 0.35, metalness: id === 'round' ? 0.7 : 0.1 });
   const lens = {

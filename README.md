@@ -126,24 +126,31 @@ Profesor Meong, kucing ilmuwan, mengurai dunia rajut benang demi benang. Beberap
 
 | Pahlawan | Gaya | Jurus |
 | --- | --- | --- |
-| Kitty, *Kapten Kapas* | Melayang pelan seperti kapas | **Rebahan Super:** perisai, serangan musuh tinggal separuh dan diarahkan ke Kitty |
+| Kitty, *Kapten Kapas* | Satu-satunya yang terbang: melayang seperti kapas, kaki menjuntai, terbang mendatar saat menyerang | **Rebahan Super:** perisai, serangan musuh tinggal separuh dan diarahkan ke Kitty |
 | Jenges, *Si Kribo* | Tidak terbang, melompat tinggi dengan bulu per | **Badai Keriting:** tiga pukulan beruntun |
 | Gemoy, *Gemoy Raksasa* | Tidak terbang, badannya memanjang seperti karet | **Pelukan Gemoy:** memulihkan semua dan membangunkan yang pingsan |
-| Pompom, *Kilat Pom* | Terbang secepat kilat, paling cepat jalan duluan | **Petir Bulu:** menyetrum semua musuh |
+| Pompom, *Kilat Pom* | Tidak terbang, berlari secepat kilat meninggalkan jejak percikan, paling cepat jalan duluan | **Petir Bulu:** menyetrum semua musuh |
 
 Pertarungannya bergiliran. Tiap giliran pilih **Serang**, **Jurus** (memakai semangat, titik oranye), **Bertahan**, atau **Panggil**. Setiap bantuan hanya bisa dipanggil sekali per tahap:
 - Gonggongan Bervy membuat musuh gemetar.
 - Seruduk Oklat menyeruduk semua musuh, tapi kadang dia malah kabur.
 - Omelan Mama adalah jurus pamungkas.
 
-Musuh punya kelemahan. Contohnya, drone dan Kurir Oren Kilat lemah terhadap petir.
+Musuh punya kelemahan. Contohnya, drone dan Kurir Oren Kilat lemah terhadap petir. Setiap serangan punya efek: bintang benturan, sambaran petir, gumpalan kapas, ikal bulu, hati, dan cipratan air got. Saat bos muncul, wajahnya tampil besar di layar dan lagunya berganti menjadi lagu bos.
 
 **Tahap 1: Kompleks Perumahan** berisi tiga misi penyelamatan:
 1. Bang Muel dikeroyok kotak paket. Setelah diselamatkan, es tehnya memulihkan semua pahlawan.
 2. Bang Josh diserang drone paket. Setelah diselamatkan, sorakannya menambah semangat.
 3. Bos Kurir Oren Kilat menyandera Ka Uti dan kameranya. Setelah menang, Ka Uti memotret para pahlawan.
 
-Setelah menang pertama kali, baju hero dan jubahnya terbuka di tab Baju dan bisa dipakai di dunia mana saja. Kemajuan disimpan di HP atau laptop masing-masing. Untuk mencoba baju tanpa bertarung, pakai `?hero-terbuka`. Tahap berikutnya (Selokan, Atap dan Pagar, Kamar Mandi, Komplek Sebelah, Menara Benang) menyusul.
+**Tahap 2: Selokan** terbuka setelah Tahap 1 dimenangkan. Ketuk papan hijau TAHAP 2 di Kota Benang:
+1. Oklat terjebak tikus got. Selama ditawan, Oklat tidak bisa dipanggil. Setelah bebas, ia bisa dipanggil lagi.
+2. Bang Josh dikerubungi kecoa terbang. Setelah diselamatkan, roti sobeknya memulihkan semua pahlawan.
+3. Bos Raja Tikus Got menawan Bervy. Tiap giliran ketiga ia melancarkan **Banjir Got** ke semua pahlawan, dan saat terdesak ia memanggil dua anak buah tikus.
+
+Hadiah: menang Tahap 1 membuka baju hero dan jubahnya, menang Tahap 2 membuka **Topeng hero** (tab Baju, bagian Kacamata). Semua bisa dipakai di dunia mana saja. Kemajuan disimpan di HP atau laptop masing-masing. Untuk mencoba hadiah tanpa bertarung, pakai `?hero-terbuka`. Tahap berikutnya (Atap dan Pagar, Kamar Mandi, Komplek Sebelah, Menara Benang) menyusul.
+
+Lagu pertarungan, lagu bos, serta gambar Profesor Meong, Kurir Oren Kilat, dan Raja Tikus Got dibuat dengan Gemini (`audio/pahlawan*.m4a`, folder `art/`).
 
 ## Acara dan hari raya
 

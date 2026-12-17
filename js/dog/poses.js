@@ -443,6 +443,52 @@ function poseScratch(o, m, t) {
   o.lookWeight = 1 - up;
 }
 
+// Melayang di tempat (Kapten Kapas): kaki menggantung lemas dan berayun pelan, badan bergoyang seperti awan.
+function poseHover(o, m, t) {
+  base(o, m, t);
+  const sway = Math.sin(t * 1.3);
+  o.pitch += 0.05 + Math.sin(t * 1.7) * 0.035;
+  o.roll = Math.sin(t * 1.1) * 0.05;
+  o.spine = 0.04 + sway * 0.02;
+  // Kaki tidak menapak: lutut sedikit tertekuk, telapak menggantung dan berayun bergantian.
+  o.fl[1] = m.fore * (0.2 + Math.sin(t * 2.2) * 0.05);
+  o.fr[1] = m.fore * (0.2 + Math.sin(t * 2.2 + 1.6) * 0.05);
+  o.fl[2] += m.fore * (0.1 + Math.sin(t * 2.2) * 0.04);
+  o.fr[2] += m.fore * (0.1 + Math.sin(t * 2.2 + 1.6) * 0.04);
+  o.hl[1] = m.hind * (0.26 + Math.sin(t * 2 + 0.8) * 0.05);
+  o.hr[1] = m.hind * (0.26 + Math.sin(t * 2 + 2.4) * 0.05);
+  o.hl[2] -= m.hind * (0.12 + Math.sin(t * 2 + 0.8) * 0.04);
+  o.hr[2] -= m.hind * (0.12 + Math.sin(t * 2 + 2.4) * 0.04);
+  o.tailLift = 0.2 + Math.sin(t * 1.5) * 0.1;
+  o.tailWag = Math.sin(t * 2.4) * 0.35;
+  o.ear = 0.1 + Math.sin(t * 1.9) * 0.12;
+  o.jaw = 0.18;
+}
+
+// Terbang seperti pahlawan: badan mendatar, kaki depan menjulur ke depan, kaki belakang lurus ke belakang,
+// telinga dan ekor tertiup angin. Kepala tetap menatap arah terbang.
+function poseFly(o, m, t) {
+  base(o, m, t);
+  o.pitch += 0.1 + Math.sin(t * 3) * 0.025;
+  o.spine = 0.14;
+  o.neck = 0.18;
+  o.look = 0.12;
+  const flutter = Math.sin(t * 11);
+  o.fl[2] += m.fore * 0.8;
+  o.fr[2] += m.fore * 0.7;
+  o.fl[1] = m.fore * (0.55 + flutter * 0.03);
+  o.fr[1] = m.fore * (0.48 - flutter * 0.03);
+  o.hl[2] -= m.hind * 0.75;
+  o.hr[2] -= m.hind * 0.72;
+  o.hl[1] = m.hind * (0.48 + flutter * 0.04);
+  o.hr[1] = m.hind * (0.5 - flutter * 0.04);
+  o.tailLift = 0.05;
+  o.tailWag = Math.sin(t * 16) * 0.22;
+  o.ear = -0.75 + Math.sin(t * 18) * 0.12;
+  o.jaw = 0.32;
+  o.lookWeight = 0;
+}
+
 // duration: pose selesai sendiri. blend: lama peralihan dari pose sebelumnya, kalau bukan yang biasa.
 export const POSES = {
   stand: { fn: poseStand },
@@ -458,6 +504,8 @@ export const POSES = {
   eat: { fn: poseEat, duration: 1.8 },
   angry: { fn: poseAngry, duration: 3.2 },
   leap: { fn: poseLeap, blend: 0.18 },
+  hover: { fn: poseHover, blend: 0.5 },
+  fly: { fn: poseFly, blend: 0.3 },
   sniff: { fn: poseSniff, duration: 3.6 },
   munch: { fn: poseMunch },
   stretch: { fn: poseStretch, duration: 3.4 },

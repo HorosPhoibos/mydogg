@@ -4,19 +4,22 @@
 
 import * as THREE from 'three';
 import { ARENAS } from './city.js';
-import { STAGES, buildParcel } from './enemies.js';
+import { STAGES, buildParcel, ratFoe } from './enemies.js';
 import { HERO_LOOKS } from './progress.js';
+import { createEffects } from './effects.js';
 import { Person } from '../people/people.js';
+import { Dog } from '../dog/dog.js';
+import { GUARDS } from '../dog/breeds.js';
 import { GUESTS, guestFor } from '../people/guests.js';
 
 /** Kekuatan tiap pahlawan. type: jenis serangan, yang ampuh melawan musuh dengan kelemahan yang sama. */
 export const HEROES = {
-  // move: cara pergi menyerang. 'float' melayang pelan, 'bolt' terbang kilat, 'spring' melompat tinggi, 'stretch' memanjang.
+  // move: cara pergi menyerang. 'float' melayang (hanya Kitty), 'bolt' berlari secepat kilat, 'spring' melompat tinggi, 'stretch' memanjang.
   // hover: tinggi melayang saat diam (0 berarti berdiri di tanah).
   kitty: { move: 'float', hover: 0.32, hp: 120, atk: 9, spd: 3, type: 'kapas', skill: { name: 'Rebahan Super', cost: 3, about: 'Perisai kapas: serangan musuh berkurang separuh dan mengarah ke Kitty' } },
   jenges: { move: 'spring', hover: 0, hp: 95, atk: 12, spd: 5, type: 'keriting', skill: { name: 'Badai Keriting', cost: 3, about: 'Tiga pukulan bulu keriting beruntun' } },
   gemoy: { move: 'stretch', hover: 0, hp: 110, atk: 8, spd: 2, type: 'tubruk', skill: { name: 'Pelukan Gemoy', cost: 3, about: 'Memulihkan semua, dan membangunkan yang pingsan' } },
-  pompom: { move: 'bolt', hover: 0.5, hp: 80, atk: 10, spd: 8, type: 'petir', skill: { name: 'Petir Bulu', cost: 4, about: 'Menyetrum semua musuh' } },
+  pompom: { move: 'bolt', hover: 0, hp: 80, atk: 10, spd: 8, type: 'petir', skill: { name: 'Petir Bulu', cost: 4, about: 'Menyetrum semua musuh' } },
 };
 const ORDER = ['kitty', 'jenges', 'gemoy', 'pompom'];
 const SUMMONS = {
@@ -30,13 +33,15 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const ease = (u) => u * u * (3 - 2 * u);
 
-export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) {
+export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd, music }) {
   let state = null;
   let task = null;
   let wait = 0;
   let until = null;
-  let effects = [];
+  let tweens = [];
   let arena = ARENAS.wide;
+  const effects = createEffects(scene);
+  let set = null;
   const hud = buildHud();
 
   // ---------- Penjadwal naskah ----------
@@ -48,7 +53,7 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
   }
 
   function step(dt) {
-    effects = effects.filter((effect) => !effect(dt));
+    tweens = tweens.filter((tween) => !tween(dt));
     for (let guard = 0; task && guard < 50; guard++) {
       if (wait > 0) {
         wait -= dt;
@@ -71,7 +76,7 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
   /** Efek kecil yang berjalan sendiri di samping naskah. */
   const animate = (seconds, fn, done) => {
     let t = 0;
-    effects.push((dt) => {
+    tweens.push((dt) => {
       t = Math.min(seconds, t + dt);
       fn(t / seconds);
       if (t >= seconds) done?.();
@@ -103,6 +108,30 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     hud.flash.classList.add('is-on');
   }
 
+  /** Kartu besar wajah bos saat ia muncul (gambar dari folder art/). */
+  let bossTimer = 0;
+  function showBoss(art, name) {
+    const img = hud.boss.querySelector('img');
+    const src = new URL(`../../art/${art}`, import.meta.url).href;
+    hud.boss.querySelector('figcaption').textContent = name;
+    // Kartunya baru muncul setelah gambarnya termuat. Kalau gagal, pertarungan tetap jalan tanpa kartu.
+    img.onload = () => reveal();
+    img.onerror = null;
+    if (img.src === src && img.complete && img.naturalWidth) reveal();
+    else img.src = src;
+  }
+
+  function reveal() {
+    if (!state) return;
+    hud.boss.querySelector('img').onload = null;
+    hud.boss.hidden = false;
+    hud.boss.classList.remove('is-on');
+    void hud.boss.offsetWidth;
+    hud.boss.classList.add('is-on');
+    clearTimeout(bossTimer);
+    bossTimer = setTimeout(() => (hud.boss.hidden = true), 2900);
+  }
+
   // ---------- Papan di layar ----------
 
   function buildHud() {
@@ -113,7 +142,8 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
       <header class="hero-top"><strong class="hero-wave"></strong><span class="hero-foes"></span><button type="button" class="hero-quit">Pulang</button></header>
       <div class="hero-team"></div>
       <div class="hero-menu"><p class="hero-turn"></p><div class="hero-actions"></div></div>
-      <div class="hero-flash" aria-hidden="true"></div>`;
+      <div class="hero-flash" aria-hidden="true"></div>
+      <figure class="hero-boss" hidden><img alt=""><figcaption></figcaption></figure>`;
     document.body.appendChild(root);
     root.querySelector('.hero-quit').addEventListener('click', () => finish({ won: false, quit: true }));
     return {
@@ -125,6 +155,7 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
       turn: root.querySelector('.hero-turn'),
       actions: root.querySelector('.hero-actions'),
       flash: root.querySelector('.hero-flash'),
+      boss: root.querySelector('.hero-boss'),
     };
   }
 
@@ -215,6 +246,20 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
         parts.rotors.forEach((rotor) => (rotor.rotation.y += dt * 40));
       }
       if (foe.kind === 'boss') parts.bike.position.y = Math.abs(Math.sin(foe.time * 18)) * 0.012;
+      if (foe.kind === 'rat' || foe.kind === 'ratKing') {
+        const fast = foe.kind === 'rat' ? 1 : 0.5;
+        parts.tail.rotation.y = Math.sin(foe.time * 5 * fast) * 0.5;
+        parts.body.position.y = parts.body.userData.y ?? (parts.body.userData.y = parts.body.position.y);
+        parts.body.position.y += Math.abs(Math.sin(foe.time * 6 * fast)) * 0.015;
+        parts.head.rotation.x = Math.sin(foe.time * 9 * fast) * 0.06;
+        parts.legs.forEach((leg, k) => (leg.position.z = (leg.userData.z ?? (leg.userData.z = leg.position.z)) + Math.sin(foe.time * 12 * fast + k * 1.6) * 0.015));
+        if (parts.staff) parts.staff.rotation.z = Math.sin(foe.time * 1.4) * 0.12;
+      }
+      if (foe.kind === 'roach') {
+        parts.body.position.y = 0.9 + Math.sin(foe.time * 3) * 0.1;
+        parts.body.rotation.z = Math.sin(foe.time * 2.2) * 0.12;
+        parts.wings.forEach((wing, k) => (wing.rotation.z = (k ? -1 : 1) * (0.3 + Math.sin(foe.time * 60) * 0.35)));
+      }
     });
   }
 
@@ -224,6 +269,10 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     foe.hp = Math.max(0, foe.hp - amount);
     bubbles.say(foe, weak ? `-${amount} Kena kelemahan!` : `-${amount}`, 1.2);
     sounds.crunch();
+    const p = foe.root.position;
+    effects.hit(p.x, Math.min(foe.height * 0.55, 1.2), p.z, weak);
+    if (type === 'petir') effects.lightning(p.x, p.z, { top: 2.6 });
+    if (type === 'kapas') effects.puff(p.x, foe.height * 0.5, p.z, 5, 0.3);
     const { x } = foe.root.position;
     animate(0.35, (u) => (foe.root.position.x = x + Math.sin(u * Math.PI * 6) * 0.06 * (1 - u)), () => (foe.root.position.x = x));
     if (foe.hp <= 0) unravel(foe);
@@ -256,12 +305,17 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     } else {
       // Terpental sedikit lalu menggeleng kesal.
       hop(hero, 0.18, 0.3);
+      effects.hit(hero.actor.position.x, 0.45 + hero.actor.position.y, hero.actor.position.z);
       hero.actor.express('annoyed');
     }
     drawTeam();
   }
 
   const alive = (list) => list.filter((unit) => unit.hp > 0);
+
+  /** Pose diam tiap pahlawan: Kitty melayang, yang lain berdiri. */
+  const restPose = (hero) => (HEROES[hero.id].hover ? 'hover' : 'stand');
+  const rest = (hero) => squad.perform(hero.actor, restPose(hero), { hold: 1e9 });
 
   function* strike(hero, foe, power, type, hits = 1) {
     const { actor, spot } = hero;
@@ -277,12 +331,20 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     }
     yield go(hero, ...stop(foe));
     for (let i = 0; i < hits && foe.hp > 0; i++) {
-      squad.perform(actor, 'leap', { hold: 2 });
       sounds.bark(actor.breed.voice);
-      // Jenges memantul tinggi tiap pukulan, Pompom menyambar dengan percikan petir.
-      if (move === 'spring') hop(hero, 0.9, 0.5);
-      if (move === 'bolt') flash();
-      yield 0.32;
+      if (move === 'float') {
+        // Kitty menyundul dengan badan kapasnya: maju sedikit di udara lalu mundur.
+        squad.perform(actor, 'fly', { hold: 1e9 });
+        yield* nudge(hero, foe, 0.35);
+      } else {
+        squad.perform(actor, 'leap', { hold: 2 });
+        // Jenges memantul tinggi seperti per; pusaran keritingnya ikut berputar.
+        if (move === 'spring') {
+          hop(hero, 0.9, 0.5);
+          effects.curl(actor.position.x, actor.position.z);
+        }
+        yield 0.32;
+      }
       hitFoe(foe, power, type);
       yield 0.3;
       if (foe.hp <= 0 && i < hits - 1) {
@@ -294,37 +356,68 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     }
     yield go(hero, spot.x, spot.z);
     actor.yaw = arena.face;
-    squad.perform(actor, 'stand', { hold: 1e9 });
+    rest(hero);
   }
 
-  // ---------- Gerak pahlawan: melayang, terbang kilat, melompat, memanjang ----------
+  // ---------- Gerak pahlawan: Kitty melayang, Pompom berlari kilat, Jenges melompat, Gemoy memanjang ----------
 
   /** Ketinggian tambahan sesaat (lompatan), di atas tinggi melayang biasa. */
   function hop(hero, height, seconds) {
     animate(seconds, (u) => (hero.air = Math.sin(u * Math.PI) * height), () => (hero.air = 0));
   }
 
+  /** Maju sedikit ke arah musuh lalu kembali, untuk sundulan di udara. */
+  function* nudge(hero, foe, reach) {
+    const { actor } = hero;
+    const from = { x: actor.position.x, z: actor.position.z };
+    const dx = foe.root.position.x - from.x;
+    const dz = foe.root.position.z - from.z;
+    const length = Math.hypot(dx, dz) || 1;
+    let done = false;
+    animate(0.32, (u) => {
+      const k = Math.sin(u * Math.PI) * reach;
+      actor.position.x = from.x + (dx / length) * k;
+      actor.position.z = from.z + (dz / length) * k;
+    }, () => (done = true));
+    yield () => done;
+  }
+
   /** Pergi ke suatu titik sesuai gaya masing-masing. Mengembalikan penanda selesai untuk naskah. */
   function go(hero, x, z) {
     const { actor } = hero;
     const { move } = HEROES[hero.id];
+    if (move === 'bolt') {
+      // Pompom berlari secepat kilat di tanah, meninggalkan jejak percikan listrik.
+      hero.trail = true;
+      sounds.boing();
+      const arrived = walk(actor, x, z, actor.runSpeed * 3.2);
+      return (dt) => {
+        const done = arrived(dt);
+        if (done) hero.trail = false;
+        return done;
+      };
+    }
     if (move === 'spring' || move === 'stretch') {
-      // Jenges melompat-lompat ke sana; tetap berjalan supaya kakinya bergerak.
       if (move === 'spring') hop(hero, 0.7, 0.55);
       return walk(actor, x, z);
     }
+    // Kitty terbang: badan condong mendatar, naik sedikit di tengah jalan, lalu melambat sebelum berhenti.
     const from = { x: actor.position.x, z: actor.position.z };
     const distance = Math.hypot(x - from.x, z - from.z);
-    const seconds = move === 'bolt' ? 0.28 + distance * 0.05 : 0.55 + distance * 0.18;
+    const seconds = 0.6 + distance * 0.22;
     let done = false;
-    actor.yaw = Math.atan2(x - from.x, z - from.z);
-    squad.perform(actor, move === 'bolt' ? 'leap' : 'sploot', { hold: 1e9 });
-    if (move === 'bolt') sounds.boing();
+    const yaw = Math.atan2(x - from.x, z - from.z);
+    squad.perform(actor, 'fly', { hold: 1e9 });
+    effects.puff(from.x, 0.25, from.z, 4, 0.25);
+    let turned = actor.yaw;
     animate(seconds, (u) => {
+      // Berbelok pelan ke arah tujuan, tidak langsung patah.
+      turned += Math.atan2(Math.sin(yaw - turned), Math.cos(yaw - turned)) * Math.min(1, u * 6);
+      actor.yaw = turned;
       const e = ease(u);
       actor.position.x = from.x + (x - from.x) * e;
       actor.position.z = from.z + (z - from.z) * e;
-      hero.air = Math.sin(u * Math.PI) * (move === 'bolt' ? 0.5 : 0.25);
+      hero.air = Math.sin(u * Math.PI) * Math.min(0.35, distance * 0.12);
     }, () => {
       hero.air = 0;
       done = true;
@@ -346,6 +439,10 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     const pull = (k) => {
       // Ekornya tetap di tempat, kepalanya yang maju: badan memanjang lalu digeser setengahnya.
       actor.root.scale.z = actor.scale * k;
+      // Badan yang memanjang sedikit menipis, seperti karet yang ditarik.
+      const thin = 1 / Math.sqrt(Math.max(1, k * 0.6));
+      actor.root.scale.x = actor.scale * thin;
+      actor.root.scale.y = actor.scale * (0.35 + 0.65 * thin);
       const shift = half * (k - 1);
       actor.position.x = hero.spot.x + Math.sin(yaw) * shift;
       actor.position.z = hero.spot.z + Math.cos(yaw) * shift;
@@ -358,7 +455,7 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     hit?.();
     yield 0.25;
     done = false;
-    animate(0.4, (u) => pull(long + (1 - long) * ease(u) + Math.sin(u * Math.PI * 3) * 0.12 * (1 - u)), () => {
+    animate(0.45, (u) => pull(long + (1 - long) * ease(u) + Math.sin(u * Math.PI * 3) * 0.15 * (1 - u)), () => {
       pull(1);
       done = true;
     });
@@ -366,13 +463,16 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     actor.yaw = arena.face;
   }
 
-  /** Tinggi melayang tiap pahlawan, diterapkan setiap gambar. */
+  /** Tinggi melayang tiap pahlawan dan jejak kilat Pompom, diterapkan setiap gambar. */
   function lift() {
     state?.heroes.forEach((hero) => {
       const { hover } = HEROES[hero.id];
-      hero.float += ((hero.hp > 0 ? hover : 0) - hero.float) * 0.08;
-      const bob = hero.float > 0.05 ? Math.sin(performance.now() / 420 + hero.spot.x * 3) * 0.04 : 0;
+      hero.float += ((hero.hp > 0 ? hover : 0) - hero.float) * 0.06;
+      // Naik-turun pelan seperti awan, dengan dua gelombang supaya tidak terlihat seperti mesin.
+      const now = performance.now() / 1000;
+      const bob = hero.float > 0.05 ? Math.sin(now * 1.6 + hero.spot.x * 3) * 0.035 + Math.sin(now * 0.9) * 0.015 : 0;
       hero.actor.position.y = Math.max(0, hero.float + bob + hero.air);
+      if (hero.trail && Math.random() < 0.8) effects.trail(hero.actor.position.x, 0.15, hero.actor.position.z);
     });
   }
 
@@ -385,7 +485,9 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
         if (foes.length === 1) then(foes[0]);
         else showMenu('Pilih musuh', foes.map((foe) => ({ label: foe.name, about: `${Math.ceil(foe.hp)}/${foe.max}`, run: () => then(foe) })), main);
       };
-      const summonsLeft = Object.keys(SUMMONS).filter((id) => !state.used.has(id));
+      // Anjing penjaga yang sedang ditawan tidak bisa dipanggil sampai diselamatkan.
+      const captive = hostage && !hostage.freed ? hostage.plan.id : null;
+      const summonsLeft = Object.keys(SUMMONS).filter((id) => !state.used.has(id) && id !== captive);
       function main() {
         showMenu(`Giliran ${hero.title}`, [
           { label: 'Serang', about: 'Pukulan biasa, menambah semangat', run: () => target((foe) => resolve({ kind: 'attack', foe })) },
@@ -416,7 +518,8 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     } else if (choice.kind === 'guard') {
       hero.guard = true;
       hero.sp = Math.min(SP_MAX, hero.sp + 1);
-      squad.perform(hero.actor, 'bow', { hold: 1e9 });
+      squad.perform(hero.actor, HEROES[hero.id].hover ? 'hover' : 'bow', { hold: 1e9 });
+      effects.puff(hero.actor.position.x, 0.3, hero.actor.position.z, 4, 0.25);
       bubbles.say(hero.actor, 'Bertahan!', 1.4);
       yield 0.9;
     } else if (choice.kind === 'summon') {
@@ -435,12 +538,13 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     say(`${hero.title}: ${name}!`, 1800);
     if (hero.id === 'kitty') {
       squad.perform(actor, 'sploot', { hold: 1e9 });
-      hop(hero, 0.5, 1.4);
+      hop(hero, 0.25, 1.4);
       sounds.bell(4);
       state.shield = 2;
-        bubbles.say(actor, 'Rebahan dulu, semua aman!', 2);
-      yield 1.4;
-      squad.perform(actor, 'stand', { hold: 1e9 });
+      effects.shield(state.heroes.map((each) => each.actor.position));
+      bubbles.say(actor, 'Rebahan dulu, semua aman!', 2);
+      yield 1.6;
+      rest(hero);
     } else if (hero.id === 'jenges') {
       const foes = alive(state.foes);
       yield* strike(hero, pick(foes), HEROES.jenges.atk * 0.85, 'keriting', 3);
@@ -452,25 +556,33 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
       yield* stretchTo(hero, far.spot, null);
       squad.perform(actor, 'beg', { hold: 1e9 });
       state.heroes.forEach((each) => {
+        effects.hearts(each.actor.position.x, each.actor.position.z);
         const waking = each.hp <= 0;
         each.hp = Math.min(each.max, Math.max(each.hp, 0) + (waking ? 25 : 32));
         bubbles.say(each.actor, waking ? 'Bangun! Makasih, Gemoy!' : `+${waking ? 25 : 32}`, 1.4);
-        if (waking) squad.perform(each.actor, 'stand', { hold: 1e9 });
+        if (waking) rest(each);
       });
       drawTeam();
       yield 1.2;
-      squad.perform(actor, 'stand', { hold: 1e9 });
+      rest(hero);
     } else {
-      squad.perform(actor, 'leap', { hold: 2 });
-      bubbles.say(actor, 'Naik ke langit!', 1.2);
-      hop(hero, 1.6, 1.6);
+      // Pompom melompat, bulunya berdiri penuh listrik, lalu petir menyambar setiap musuh.
+      squad.perform(actor, 'jump', { hold: 2 });
+      bubbles.say(actor, 'Bulu penuh listrik!', 1.2);
+      hop(hero, 0.6, 0.7);
+      for (let i = 0; i < 8; i++) effects.trail(actor.position.x, 0.2 + i * 0.05, actor.position.z);
       sounds.firework(0);
       yield 0.8;
       flash();
-      alive(state.foes).forEach((foe, i) => setTimeout(() => state && foe.hp > 0 && hitFoe(foe, 14, 'petir'), i * 160));
+      alive(state.foes).forEach((foe, i) => setTimeout(() => {
+        if (!state || foe.hp <= 0) return;
+        effects.lightning(foe.root.position.x, foe.root.position.z);
+        sounds.firecrackers?.();
+        hitFoe(foe, 14, 'petir');
+      }, i * 200));
       bubbles.say(actor, 'Bzzzt! Petir Bulu!', 1.6);
       yield 1.4;
-      squad.perform(actor, 'stand', { hold: 1e9 });
+      rest(hero);
     }
   }
 
@@ -579,9 +691,51 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
       yield* throwParcel(foe, targetFor(), foe.atk);
       return;
     }
+    if (foe.kind === 'ratKing') {
+      yield* ratKingTurn(foe);
+      return;
+    }
     const hero = targetFor();
     if (!hero) return;
-    bubbles.say(foe, foe.kind === 'drone' ? 'Bzzz! Jatuhkan paket!' : pick(['Tabrak!', 'Rasakan ini!', 'Hiyaa!']), 1.2);
+    bubbles.say(foe, foe.kind === 'roach' ? pick(['Bzzzt! Aku terbang!', 'Hihihi, geli kan?']) : foe.kind === 'rat' ? pick(['Ciit! Gigit!', 'Ciit ciit!', 'Selokan milik kami!']) : foe.kind === 'drone' ? 'Bzzz! Jatuhkan paket!' : pick(['Tabrak!', 'Rasakan ini!', 'Hiyaa!']), 1.2);
+    yield 0.3;
+    yield* lunge(foe, hero, () => hurtHero(hero, foe.atk));
+  }
+
+  /** Raja Tikus Got: pukulan ekor, Banjir Got yang mengenai semua, dan memanggil anak buah saat terdesak. */
+  function* ratKingTurn(foe) {
+    if (!foe.raged && foe.hp < foe.max / 2) {
+      foe.raged = true;
+      foe.atk = 19;
+      say('Raja Tikus Got memanggil anak buahnya!', 2400);
+      bubbles.say(foe, 'Pasukaaan! Keluar dari gorong-gorong!', 2.4);
+      sounds.squeak?.();
+      yield 1;
+      const helpers = spawn([ratFoe, ratFoe], false);
+      helpers.forEach((helper, i) => {
+        helper.home = { x: arena.foes[i * 2].x, z: arena.foes[i * 2].z };
+      });
+      state.foes.push(...helpers);
+      drawTeam();
+      yield* slideIn(helpers);
+      return;
+    }
+    if (foe.turns % 3 === 0) {
+      bubbles.say(foe, 'Rasakan BANJIR GOT!', 2);
+      sounds.splash?.();
+      yield 0.6;
+      alive(state.heroes).forEach((hero, i) => setTimeout(() => {
+        if (!state) return;
+        effects.splash(hero.actor.position.x, hero.actor.position.z);
+        hurtHero(hero, foe.atk * 0.65);
+      }, i * 150));
+      effects.splash(foe.root.position.x, foe.root.position.z, 24);
+      yield 1.4;
+      return;
+    }
+    const hero = targetFor();
+    if (!hero) return;
+    bubbles.say(foe, pick(['Tunduk pada Raja!', 'Sabetan ekor raja!', 'Ciiit! Ini selokanku!']), 1.6);
     yield 0.3;
     yield* lunge(foe, hero, () => hurtHero(hero, foe.atk));
   }
@@ -593,7 +747,15 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
 
   function bring(plan) {
     if (!hostages.has(plan.id)) {
-      const person = new Person(guestFor(GUESTS.find((g) => g.id === plan.id), 'harian'), 'low');
+      // Tawanan bisa tamu (orang) atau anjing penjaga (Bervy, Oklat).
+      let person;
+      if (plan.dog) {
+        const breed = GUARDS.find((g) => g.id === plan.id);
+        person = new Dog(breed, 'low');
+        person.wardrobe.apply({ neck: plan.id === 'bervy' ? 'tag' : 'bandana' });
+      } else {
+        person = new Person(guestFor(GUESTS.find((g) => g.id === plan.id), 'harian'), 'low');
+      }
       person.root.traverse((o) => (o.castShadow = o.isMesh));
       hostages.set(plan.id, person);
     }
@@ -602,7 +764,7 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     person.position.set(spot.x, 0, spot.z);
     person.yaw = Math.atan2(arena.toward[0], arena.toward[1]);
     person.root.rotation.y = person.yaw;
-    person.setPose('wave');
+    person.setPose(plan.dog ? 'beg' : 'wave');
     person.lookPoint = null;
     scene.add(person.root);
     hostage = { person, plan, timer: 1.5, line: 0, freed: false };
@@ -612,7 +774,8 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     if (!hostage) return;
     const { person, plan } = hostage;
     person.update(dt, time);
-    if (person.poseFinished) person.setPose(hostage.freed ? 'clap' : 'wave');
+    if (person.isDog) person.root.rotation.y = person.yaw;
+    if (person.poseFinished) person.setPose(plan.dog ? (hostage.freed ? 'sit' : 'beg') : hostage.freed ? 'clap' : 'wave');
     if (hostage.freed) return;
     hostage.timer -= dt;
     if (hostage.timer <= 0) {
@@ -625,7 +788,12 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     if (!hostage) return;
     const { person, plan } = hostage;
     hostage.freed = true;
-    person.setPose('dance');
+    person.setPose(plan.dog ? 'jump' : 'dance');
+    if (plan.dog) {
+      sounds.bark(person.breed.voice);
+      // Anjing penjaga yang bebas bisa dipanggil lagi untuk membantu.
+      state.used.delete(plan.id);
+    }
     bubbles.say(person, plan.thanks, 3);
     sounds.hello?.();
     yield 1.6;
@@ -637,7 +805,7 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
         if (reward.heal) {
           const waking = hero.hp <= 0;
           hero.hp = Math.min(hero.max, Math.max(hero.hp, 0) + reward.heal);
-          if (waking) squad.perform(hero.actor, 'stand', { hold: 1e9 });
+          if (waking) rest(hero);
         }
         if (reward.sp) hero.sp = Math.min(SP_MAX, hero.sp + reward.sp);
       });
@@ -656,8 +824,11 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
   function* slideIn(foes) {
     let done = 0;
     foes.forEach((foe, i) => {
-      const startX = foe.root.position.x;
-      animate(1.1 + i * 0.15, (u) => (foe.root.position.x = startX + (foe.home.x - startX) * ease(u)), () => (done += 1));
+      const start = foe.root.position.clone();
+      animate(1.1 + i * 0.15, (u) => {
+        foe.root.position.x = start.x + (foe.home.x - start.x) * ease(u);
+        foe.root.position.z = start.z + (foe.home.z - start.z) * ease(u);
+      }, () => (done += 1));
     });
     yield () => done === foes.length;
   }
@@ -671,15 +842,18 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
       state.foes = spawn(wave.foes, wave.boss);
       if (wave.hostage) bring(wave.hostage);
       drawTeam();
+      hud.wave.textContent = wave.label;
       say(wave.label, 2200);
       if (wave.boss) {
         sounds.honk();
+        music?.('heroBoss');
         squad.byId('bapak') && bubbles.say(squad.byId('bapak'), 'Hati-hati, itu bosnya!', 2.4);
+        if (wave.art) showBoss(wave.art, state.foes[0].name);
       }
       yield* slideIn(state.foes);
       hud.wave.textContent = wave.label;
       if (wave.boss) {
-        bubbles.say(state.foes[0], 'Minggir! Paket COD lewat!', 2.4);
+        bubbles.say(state.foes[0], wave.taunt ?? 'Minggir! Paket COD lewat!', 2.4);
         yield 2;
       }
       for (;;) {
@@ -713,7 +887,7 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
 
   function* win() {
     hideMenu();
-    say('Menang! Kurir Oren Kilat kabur sambil membawa paketnya.', 3200);
+    say(STAGES[state.stageId].win, 3200);
     fx.celebrate(6);
     sounds.applause(3);
     state.heroes.forEach((hero, i) => {
@@ -726,7 +900,7 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     });
     yield 2.4;
     // Ka Uti memotret para pahlawan: jepret!
-    if (hostage) {
+    if (hostage?.plan.id === 'uti') {
       hostage.person.setPose('foto');
       yield 0.8;
       sounds.shutter();
@@ -758,8 +932,11 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
 
   function clear() {
     state?.foes.forEach((foe) => scene.remove(foe.root));
+    if (set) scene.remove(set);
+    set = null;
     dismiss();
-    effects = [];
+    effects.clear();
+    tweens = [];
     task = null;
   }
 
@@ -772,8 +949,15 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
       return { id, actor, isHero: true, title: HERO_LOOKS[id].hero, hp: stats.hp, max: stats.hp, spd: stats.spd, sp: 2, guard: false, spot: arena.heroes[i], float: 0, air: 0 };
     });
     state = { stageId, heroes, foes: [], shield: 0, used: new Set(), current: null };
+    // Hiasan arena khas tiap tahap (tumpukan paket, gorong-gorong, dan seterusnya).
+    if (set) scene.remove(set);
+    set = stage.set?.(arena) ?? null;
+    if (set) {
+      set.traverse((o) => (o.receiveShadow = o.castShadow = o.isMesh));
+      scene.add(set);
+    }
     squad.arrange([
-      ...heroes.map((hero) => ({ actor: hero.actor, ...hero.spot, yaw: arena.face, pose: 'stand' })),
+      ...heroes.map((hero) => ({ actor: hero.actor, ...hero.spot, yaw: arena.face, pose: restPose(hero) })),
       ...['mama', 'bapak'].map((id) => squad.byId(id)).filter(Boolean).map((actor) => ({ actor, ...arena[actor.id], pose: 'clap', loop: true })),
     ]);
     hud.root.hidden = false;
@@ -789,6 +973,9 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
 
   function finish(result) {
     if (!state) return;
+    result.stageId = state.stageId;
+    music?.('hero');
+    hud.boss.hidden = true;
     state.heroes.forEach(({ actor }) => {
       actor.position.y = 0;
       actor.root.scale.setScalar(actor.scale);
@@ -814,11 +1001,15 @@ export function createBattle({ squad, sounds, bubbles, fx, scene, say, onEnd }) 
     start: (stageId) => begin(stageId),
     stop: () => finish({ won: false, quit: true }),
     update(dt) {
-      if (!state && !effects.length) return;
+      if (!state && !tweens.length) {
+        effects.update(dt);
+        return;
+      }
       idleFoes(dt);
       updateHostage(dt, performance.now() / 1000);
       step(dt);
       lift();
+      effects.update(dt);
     },
     /** Untuk tes: menyelesaikan gelombang sekarang juga. */
     debugWin() {

@@ -26,7 +26,7 @@ import { createGames, GAMES } from './games.js';
 import { createWeather, isRainingNow } from './weather.js';
 import { createBattle } from './hero/battle.js';
 import { createNews } from './hero/news.js';
-import { HERO_LOOKS, clearStage, suitsUnlocked } from './hero/progress.js';
+import { HERO_LOOKS, STAGE_REWARDS, clearStage, cleared, suitsUnlocked } from './hero/progress.js';
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const stage = document.getElementById('stage');
@@ -264,7 +264,7 @@ function start() {
       night: 'Selamat datang di bulan! Di sini gravitasinya rendah, coba Lompat putar.',
     };
     if (id === 'garden' && weather.raining) tips.garden = 'Di Depok sedang hujan, jadi di Taman juga hujan. Ada kodok yang ikut berteduh, coba ketuk!';
-    tips.hero = 'Selamat datang di Kota Benang! Profesor Meong mengurai kota ini. Ketuk papan merah TAHAP 1 untuk bertarung.';
+    tips.hero = 'Selamat datang di Kota Benang! Profesor Meong mengurai kota ini. Ketuk papan TAHAP untuk bertarung.';
     if (id === 'room' && worldData.visitors) tips.room = 'Bang Josh, Bang Muel, Ka Uti, Bervy, dan Oklat lagi main ke rumah!';
     if (tips[id]) ui.say(tips[id], 5500);
   }
@@ -1093,22 +1093,25 @@ function start() {
 
   function startHero(stageId) {
     if (themeId !== 'hero' || !canStart()) return;
+    if (stageId > 1 && !cleared().has(`tahap${stageId - 1}`)) {
+      ui.say(`Menangkan Tahap ${stageId - 1} dulu, baru Tahap ${stageId} terbuka.`, 3200);
+      return;
+    }
     setScreen(SCREEN.HERO);
     battle.start(stageId);
   }
 
-  function endHero({ won, quit }) {
+  function endHero({ won, quit, stageId }) {
     squad.release();
     setScreen(SCREEN.FREE);
     if (!won) {
-      if (!quit) ui.say('Tidak apa-apa, istirahat dulu. Ketuk papan TAHAP 1 untuk mencoba lagi.', 4000);
+      if (!quit) ui.say(`Tidak apa-apa, istirahat dulu. Ketuk papan TAHAP ${stageId} untuk mencoba lagi.`, 4000);
       return;
     }
-    const first = clearStage('tahap1');
+    const first = clearStage(`tahap${stageId}`);
     ui.showActor(active);
-    setTimeout(() => ui.say(first
-      ? 'Hadiah: baju hero Pasukan Tapak terbuka! Bisa dipakai di mana saja lewat tab Baju.'
-      : 'Kota Benang aman lagi. Tahap berikutnya segera hadir!', 6000), 600);
+    const next = stageId < 2 ? `Papan TAHAP ${stageId + 1} sekarang terbuka!` : 'Tahap berikutnya segera hadir!';
+    setTimeout(() => ui.say(first ? `${STAGE_REWARDS[stageId] ?? ''} ${next}` : `Kota Benang aman lagi. ${next}`, 6500), 600);
   }
 
   function collect(id) {
@@ -1327,6 +1330,7 @@ function start() {
     fx: { celebrate: (seconds) => fx.celebrate(seconds) },
     say: (text, hold) => ui.say(text, hold),
     onEnd: (result) => endHero(result),
+    music: (id) => music.setWorld(id),
   });
 
   function play(id, who) {
