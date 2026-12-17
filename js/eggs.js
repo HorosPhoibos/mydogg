@@ -216,3 +216,5 @@ export const EVENT_EGGS = {
     imlekMeimei: 'Baju baru Mei Mei',
   },
 };
+// Idul Adha memakai Kampung Lebaran, jadi kejutannya sama, ditambah kambing yang kabur.
+EVENT_EGGS.adha = { ...EVENT_EGGS.lebaran, adhaGoat: 'Kambing kabur' };

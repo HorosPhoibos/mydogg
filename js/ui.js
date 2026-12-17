@@ -394,7 +394,8 @@ export function createUI(app) {
       fillCalendar($('#calendar-birthdays'), birthdays);
       calendar.showModal();
     },
-    showLetters(list) {
+    showLetters(list, title = 'Surat untuk Mama') {
+      $('#letters-title').textContent = title;
       $('#letter-list').replaceChildren(...list.map(({ from, text }, i) => {
         const card = document.createElement('figure');
         card.className = 'letter';

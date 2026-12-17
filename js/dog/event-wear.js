@@ -279,6 +279,7 @@ export const EVENT_HEADWEAR = [
   { id: 'topiAnakAyam', label: 'Topi anak ayam' },
   { id: 'mahkotaDaisy', label: 'Mahkota daisy' },
   { id: 'mahkotaMawar', label: 'Mahkota mawar' },
+  { id: 'blangkon', label: 'Blangkon' },
 ];
 /** Penutup kepala yang hanya ada di lemari Mama dan Bapak. */
 export const PEOPLE_HEADWEAR = [
@@ -427,6 +428,14 @@ export const EVENT_HATS = {
       { p: [0, -hy * 0.82, 0.004], rx: hx * 0.78, ry: hz * 0.86 }, { p: [0, -hy * 1.2, 0.006], rx: hx * 1.0, ry: hz * 0.92 },
       { p: [0, -hy * 1.62, 0.004], rx: hx * 1.26, ry: hz * 0.98 }, { p: [0, -hy * 2.1, 0.01], rx: hx * 1.34, ry: hz * 1.04 },
     ], { side: [1, 0, 0], capStart: 0.3, capEnd: 0, bump: (s, a) => Math.sin(a * 7) * 0.03 * s }), ({ row, rows }) => (row >= rows - 1 ? trim : color), { w: 0.026, h: 0.022, flip: true });
+  },
+  /** Blangkon batik dengan mondolan (tonjolan) di belakang. */
+  blangkon({ group, piece, hy, hz, r, fit, quality }) {
+    group.position.set(0, hy * 0.5 * fit, -hz * 0.08);
+    group.rotation.x = -0.12;
+    const batik = ({ row, col }) => ((row + col) % 8 === 0 ? 0xc9a06a : row % 4 === 0 ? 0x2a1a12 : col % 6 < 3 ? 0x6b4226 : 0x7d5232);
+    piece(new Loft([{ p: [0, 0, 0], rx: r * 1.04, ry: r * 1.1 }, { p: [0, r * 0.32, 0], rx: r * 1.0, ry: r * 1.06 }, { p: [0, r * 0.62, 0], rx: r * 0.84, ry: r * 0.9 }], { side: [1, 0, 0], capStart: 0, capEnd: 0.5 }), batik);
+    bump(group, quality, r * 0.3, 0x3a2418, 0, r * 0.22, -r * 1.02);
   },
   imlekCap({ group, piece, hy, hz, r, fit, quality }) {
     group.position.set(0, hy * 0.56 * fit, -hz * 0.06);

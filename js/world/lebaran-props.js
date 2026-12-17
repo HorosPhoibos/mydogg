@@ -47,7 +47,7 @@ export function buildKetupatLine(width, height = 2.7, count = 9) {
 }
 
 /** Gapura kampung dari bambu dan janur. */
-export function buildArch() {
+export function buildArch(title = ['Selamat', 'Idul Fitri']) {
   const group = new THREE.Group();
   const bamboo = ({ row }) => (row % 6 === 0 ? 0x8a7a34 : 0xc9b85a);
   [-1, 1].forEach((k) => {
@@ -59,11 +59,43 @@ export function buildArch() {
   });
   const beam = Array.from({ length: 5 }, (_, i) => [-1.75 + i * 0.875, 2.28 + Math.sin((i / 4) * Math.PI) * 0.5, 0]);
   rod(group, beam, 0.1, bamboo, { side: [0, 0, 1], gauge: 0.1, rows: 14 });
-  add(group, textBoard(['Selamat', 'Idul Fitri'], { width: 2.1, height: 0.66, back: '#1f6a52', size: 0.62 }), 0, 2.24, 0.06);
+  add(group, textBoard(title, { width: 2.1, height: 0.66, back: '#1f6a52', size: 0.62 }), 0, 2.24, 0.06);
   const star = part(group, 0, 2.98, 0);
   solid(star, plateShape('star', 0.46, 0.08), 0xffe08a, [0, 0.06, 0], 'glow');
   bake(group, [star]);
   group.userData = { star };
+  return group;
+}
+
+/** Kambing rajut berpita untuk Idul Adha. userData: head, legs, tail, body. */
+export function buildGoat(coat = 0xf3ece0, patch = 0x5a4234) {
+  const group = new THREE.Group();
+  const body = part(group, 0, 0.44, 0);
+  add(body, ball(0.24, ({ rand, row }) => (row > 6 && rand() > 0.55 ? patch : coat), { ry: 0.2, rz: 0.34, gauge: 0.08, stitch: 'curl', scatter: true, depth: 0.06 }));
+  const head = part(body, 0, 0.16, 0.3);
+  add(head, ball(0.12, coat, { ry: 0.12, rz: 0.16, gauge: 0.05 }), 0, 0, 0.05);
+  bead(head, 0.04, 0xe8a0a8, [0, -0.04, 0.2], 'matte').scale.set(1.3, 0.8, 0.6);
+  eyes(head, 0.065, 0.04, 0.15, 0.02);
+  // Tanduk kecil melengkung ke belakang, telinga terkulai, dan jenggot.
+  [-1, 1].forEach((k) => {
+    rod(head, [[k * 0.05, 0.1, 0.02], [k * 0.07, 0.19, -0.03], [k * 0.08, 0.2, -0.12]], [0.03, 0.022, 0.008], 0xc9b48a, { gauge: 0.03, sides: 6 });
+    rod(head, [[k * 0.1, 0.06, 0], [k * 0.19, 0.0, 0.0], [k * 0.22, -0.07, 0.02]], [0.035, 0.04, 0.015], patch, { gauge: 0.04 });
+  });
+  rod(head, [[0, -0.1, 0.1], [0, -0.17, 0.11], [0, -0.23, 0.09]], [0.03, 0.025, 0.006], coat, { gauge: 0.03, stitch: 'tuft' });
+  // Pita hijau dan lonceng emas di leher.
+  const collar = part(body, 0, 0.1, 0.24);
+  solid(collar, new THREE.TorusGeometry(0.1, 0.022, 6, 18).rotateX(Math.PI / 2.6), GREEN, [0, 0, 0]);
+  bead(collar, 0.035, GOLD, [0, -0.08, 0.08], 'metal');
+  const legs = [[-0.12, 0.2], [0.12, 0.2], [-0.12, -0.2], [0.12, -0.2]].map(([x, z]) => {
+    const leg = part(group, x, 0.3, z);
+    rod(leg, [[0, 0, 0], [0, -0.15, 0], [0, -0.29, 0]], 0.04, ({ row }) => (row > 3 ? 0x3a2e28 : coat), { side: [1, 0, 0], gauge: 0.045, rows: 5, sides: 6 });
+    return leg;
+  });
+  const tail = part(body, 0, 0.1, -0.32);
+  rod(tail, [[0, 0, 0], [0, 0.06, -0.03], [0, 0.11, -0.03]], [0.035, 0.03, 0.01], coat, { gauge: 0.03, stitch: 'tuft' });
+  bake(group, [body, head, collar, tail, ...legs]);
+  group.userData = { body, head, legs, tail };
+  group.name = 'kambing';
   return group;
 }
 

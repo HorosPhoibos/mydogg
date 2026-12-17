@@ -113,6 +113,7 @@ export const GREETINGS = {
 export const GUARD_LINES = {
   patrol: [['Lapor, pagar aman', 'Pagar yang mana?'], ['Bau mencurigakan...', 'Itu bau aku'], ['Semua aman', 'Aman juga! Eh, apanya?']],
   post: [['Yang fokus jaganya', 'Fokus apa?'], ['Kita penjaga kebun', 'Keren ya kita'], ['Ada yang lewat?', 'Ada, kamu']],
+  house: [['Rumahnya adem ya', 'Sofanya empuk tuh'], ['Kita jaga dari dalam', 'Jaga camilan maksudnya'], ['Boleh naik sofa?', 'Jangan, nanti dimarahin Mama']],
   tail: [['Kamu ngapain sih?', 'Ekorku ngikutin aku!']],
   nap: [['Gantian jaga ya', 'Zzz...']],
   spot: { burung: ['Ssst... ada burung', 'Mana? Mana?'], kucing: ['Ssst... kucing oren', 'Wah, musuh bebuyutan'], tikus: ['Ssst... ada tikus', 'Kecil banget musuhnya'] },

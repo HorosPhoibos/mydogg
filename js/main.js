@@ -17,12 +17,13 @@ import { composePhoto, PHOTO_SIZE } from './photo.js';
 import { EGGS as BASE_EGGS, EVENT_EGGS } from './eggs.js';
 import { currentEvent } from './events.js';
 import { BIRTHDAYS, birthdayDate, birthdayToday, nextBirthday } from './birthdays.js';
-import { calendarEntries, isMothersDay, stamp, stamps, STAMP_IDS, LETTERS } from './calendar.js';
+import { calendarEntries, specialToday, SPECIAL_DAYS, stamp, stamps, STAMP_IDS } from './calendar.js';
 import { PHOTO_STYLES } from './people/people.js';
 import { textBoard } from './world/festival.js';
 import { createMusic } from './music.js';
 import { createGuests } from './guests.js';
 import { createGames, GAMES } from './games.js';
+import { createWeather, isRainingNow } from './weather.js';
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const stage = document.getElementById('stage');
@@ -112,6 +113,7 @@ function start() {
   scene.add(ball.mesh);
   const squad = new Squad(scene, quality, ball, sounds);
   const fx = createFx(scene);
+  const weather = createWeather({ scene, sounds, lights: { hemi, key } });
   const bubbles = createBubbles(camera, stage, (actor) => squad.hear(actor));
   const music = createMusic();
   squad.say = bubbles.say;
@@ -122,8 +124,8 @@ function start() {
   squad.active = active;
   const event = currentEvent();
   const birthday = birthdayToday(new Date(), new URLSearchParams(location.search).get('ultah'));
-  // Hari Ibu: kejutan untuk Mama begitu masuk rumah. Dicoba di luar tanggalnya dengan ?ibu
-  const mothersDay = !birthday && (isMothersDay() || new URLSearchParams(location.search).has('ibu'));
+  // Hari Ibu, Hari Ayah, Hari Kartini: kejutannya mulai begitu masuk. Dicoba di luar tanggalnya dengan ?hari=ayah
+  const special = birthday ? null : specialToday();
   // Kejutan dunia acara hanya dihitung selama acaranya berlangsung.
   const EGGS = { ...BASE_EGGS, ...(event ? EVENT_EGGS[event.id] : {}) };
   const EGG_COUNT = Object.keys(EGGS).length;
@@ -256,6 +258,8 @@ function start() {
       garden: `Taman ini luas. Ketuk rumput untuk mengajak jalan${matchMedia('(pointer: fine)').matches ? ', atau pakai tombol panah' : ''}.`,
       night: 'Selamat datang di bulan! Di sini gravitasinya rendah, coba Lompat putar.',
     };
+    if (id === 'garden' && weather.raining) tips.garden = 'Di Depok sedang hujan, jadi di Taman juga hujan. Ada kodok yang ikut berteduh, coba ketuk!';
+    if (id === 'room' && worldData.visitors) tips.room = 'Bang Josh, Bang Muel, Ka Uti, Bervy, dan Oklat lagi main ke rumah!';
     if (tips[id]) ui.say(tips[id], 5500);
   }
 
@@ -285,6 +289,7 @@ function start() {
     scene.environmentIntensity = light.env;
     pickEnvironment();
     setFuzz(light.fuzz);
+    weather.setTheme(id, worldData);
     setShadowArea(world.roomy ? 7 : 3.4);
     controls.maxDistance = world.roomy ? 34 : 24;
     document.documentElement.dataset.theme = id;
@@ -1003,33 +1008,77 @@ function start() {
     }, 2800);
   }
 
+  /** Gaya peragaan busana Hari Kartini, satu per tokoh. */
+  const RUNWAY = {
+    kitty: ['beg', 'Kitty, putri keraton!'], jenges: ['bow', 'Jenges, blangkon paling rapi'], gemoy: ['beg', 'Gemoy, gagah berani'],
+    pompom: ['bow', 'Pompom, si mungil anggun'], bapak: [PHOTO_STYLES.gagah[0], 'Bapak dengan beskap'], mama: [PHOTO_STYLES.imut[0], 'Mama, bintang malam ini!'],
+  };
+  /** Baju Hari Kartini: kebaya dan beskap untuk Mama dan Bapak, blangkon untuk semua. */
+  const KARTINI_LOOKS = {
+    mama: { outfit: 'kebayaKartini', head: 'none', neck: 'pearl' },
+    bapak: { outfit: 'beskap', head: 'blangkon', neck: 'none' },
+  };
+
+  /** Posisi relatif terhadap titik `at` yang menghadap `at.yaw`: dx ke kanan, dz ke depan. */
+  const beside = (at, dx, dz) => ({ x: at.x + dx * Math.cos(at.yaw) + dz * Math.sin(at.yaw), z: at.z - dx * Math.sin(at.yaw) + dz * Math.cos(at.yaw) });
+  /** Hari Ayah: semua menemani Bapak memancing. [dx, dz, beda arah, pose] */
+  const FISHING_SPOTS = {
+    bapak: [0, 0, 0, 'mancing'], mama: [0.55, -0.5, -0.5, 'clap'],
+    kitty: [-0.5, 0.22, 0, 'sit'], jenges: [-0.95, 0.0, 0, 'sit'], gemoy: [-0.55, -0.4, 0, 'beg'], pompom: [-1.3, 0.4, 0, 'sit'],
+    josh: [1.15, -1.1, -0.5, 'clap'], muel: [0.35, -1.35, -0.4, 'clap'], uti: [1.55, -0.35, -0.6, 'clap'],
+    bervy: [1.0, 0.15, 0, 'sit'], oklat: [1.45, 0.55, 0, 'beg'],
+  };
+
   /**
    * `id` siapa yang dirayakan. Kosong berarti yang ulang tahun hari ini, atau yang paling dekat.
-   * `kind` 'ibu' untuk kejutan Hari Ibu: Mama di tengah memeluk bunga, tanpa topi dan lagu ulang tahun.
+   * `kind` 'ultah' untuk ulang tahun, atau id hari istimewa di SPECIAL_DAYS (calendar.js):
+   *   ibu      Mama di tengah memeluk bunga, tanpa topi dan lagu ulang tahun
+   *   ayah     Bapak memancing di kolam Taman, yang tersangkut malah sandal
+   *   kartini  semua pakai kebaya, beskap, dan blangkon, lalu berjalan satu per satu seperti peragaan busana
    */
   function startParty(id, kind = 'ultah') {
     if (!canStart()) return;
-    const forMama = kind === 'ibu';
-    if (forMama && themeId !== 'room') setTheme('room');
-    const star = forMama ? { id: 'mama', name: 'Mama' } : BIRTHDAYS.find((b) => b.id === id) ?? birthday ?? nextBirthday();
-    // Tamu tidak masuk rumah, jadi pestanya pindah ke Taman.
+    const day = SPECIAL_DAYS.find((special) => special.id === kind) ?? null;
+    if (day && themeId !== day.place) setTheme(day.place);
+    const star = day ? { id: day.star, name: day.star === 'mama' ? 'Mama' : 'Bapak' } : BIRTHDAYS.find((b) => b.id === id) ?? birthday ?? nextBirthday();
+    // Tamu tidak selalu ada di rumah, jadi pesta ulang tahun tamu pindah ke Taman.
     if (!squad.crowd.some((actor) => actor.id === star.id)) setTheme('garden');
-    const { x, z } = stagePoint();
+    const fishing = kind === 'ayah' ? worldData.fishing : null;
+    const { x, z } = fishing ? beside(fishing, -0.45, -0.3) : stagePoint();
     unlockCamera(true);
-    party = { x, z, width: squad.guests.length ? 2.4 : forMama ? 2.25 : 1.85, t: 0, length: 0, posed: false, hats: new Map(), star, forMama, banner: hangBanner({ x, z }, forMama ? ['Selamat Hari Ibu', 'Mama tersayang'] : ['Selamat Ulang Tahun', star.name], forMama ? 2.5 : 2.66) };
-    if (!forMama) squad.crowd.forEach((actor) => {
+    const banner = fishing ? hangBanner({ x: fishing.x - 0.3, z: fishing.z - 0.4 }, day.banner, 2.5) : hangBanner({ x, z }, day ? day.banner : ['Selamat Ulang Tahun', star.name], day ? 2.5 : 2.66);
+    party = { x, z, width: squad.guests.length ? 2.5 : 2.25, t: 0, length: 0, posed: false, hats: new Map(), looks: new Map(), star, day, kind, banner, script: [] };
+    if (!day) squad.crowd.forEach((actor) => {
       party.hats.set(actor, actor.wardrobe.state.head);
       actor.wardrobe.wear('head', 'party');
     });
+    if (kind === 'kartini') squad.crowd.forEach((actor) => {
+      party.looks.set(actor, { ...actor.wardrobe.state });
+      const look = KARTINI_LOOKS[actor.id] ?? { head: 'blangkon' };
+      actor.wardrobe.apply({ ...actor.wardrobe.state, ...look });
+    });
     setScreen(SCREEN.PARTY);
     squad.arrange(squad.crowd.map((actor) => {
-      // Yang dirayakan berdiri di tengah membawa kue, dan Bapak menempati tempatnya.
+      if (fishing) {
+        const [dx, dz, turn, pose] = FISHING_SPOTS[actor.id] ?? [0, -1.8, 0, 'sit'];
+        return { actor, ...beside(fishing, dx, dz), yaw: fishing.yaw + turn, pose, loop: pose === 'clap' };
+      }
+      // Yang dirayakan berdiri di tengah, dan Bapak menempati tempatnya.
       const isStar = actor.id === star.id;
       const [dx, dz, yaw, pose] = PARTY_SPOTS[isStar ? 'bapak' : actor.id === 'bapak' ? star.id : actor.id];
-      if (forMama) return { actor, x: x + dx, z: z + dz, yaw, pose: isStar ? 'pelukBunga' : actor.isDog ? pose : 'clap', loop: !isStar && !actor.isDog };
+      if (kind === 'kartini') return { actor, x: x + dx, z: z + dz - 0.35, yaw, pose: actor.isDog ? 'sit' : 'clap', loop: !actor.isDog };
+      if (day) return { actor, x: x + dx, z: z + dz, yaw, pose: isStar ? 'pelukBunga' : actor.isDog ? pose : 'clap', loop: !isStar && !actor.isDog };
       return { actor, x: x + dx, z: z + dz, yaw, pose: isStar ? 'tiupLilin' : pose, loop: !isStar && ['dance', 'clap'].includes(pose) };
     }));
   }
+
+  /** Menjadwalkan satu langkah pesta, `at` detik sesudah semua sudah di tempat. */
+  const cue = (at, fn) => party.script.push({ at: party.t + at, fn });
+  const dogsBark = (lines, delay = 0) => squad.dogs.forEach((dog, i) => cue(delay + i * 0.65, () => {
+    dog.express('happy');
+    sounds.bark(dog.breed.voice);
+    bubbles.say(dog, lines[i % lines.length], 2.4);
+  }));
 
   function updateParty(dt) {
     party.t += dt;
@@ -1037,43 +1086,91 @@ function start() {
       party.posed = true;
       squad.snapToSpots();
       squad.strikePoses();
-      if (party.forMama) {
+      const say = (id, text, time = 4) => squad.byId(id) && bubbles.say(squad.byId(id), text, time);
+      if (party.kind === 'ibu') {
         // Tanpa lagu ulang tahun: tepuk tangan, bunyi lonceng kecil, dan ucapan bergantian.
         collect('ibu');
         party.length = party.t + 9;
         fx.celebrate(9);
         sounds.chime();
         sounds.applause(3);
-        bubbles.say(squad.byId('bapak'), 'Selamat Hari Ibu, Ma!', 4);
-        bubbles.say(squad.byId('mama'), 'Aduh, terima kasih semuanya!', 4);
-        setTimeout(() => party?.forMama && squad.dogs.forEach((dog, i) => setTimeout(() => {
-          if (!party) return;
-          dog.express('happy');
-          sounds.bark(dog.breed.voice);
-          bubbles.say(dog, ['Sayang Mama!', 'Guk! Mama nomor satu!', 'Peluk Mama!', 'Guk guk!'][i % 4], 2.4);
-        }, i * 650)), 2600);
-        return;
+        say('bapak', 'Selamat Hari Ibu, Ma!');
+        say('mama', 'Aduh, terima kasih semuanya!');
+        dogsBark(['Sayang Mama!', 'Guk! Mama nomor satu!', 'Peluk Mama!', 'Guk guk!'], 2.6);
+      } else if (party.kind === 'ayah') {
+        const bapak = squad.byId('bapak');
+        party.length = party.t + 12.5;
+        say('bapak', 'Ssst... jangan berisik, ikannya mau makan', 3.2);
+        cue(3.4, () => say('mama', 'Sudah lama nih, Pak. Dapat belum?', 2.8));
+        cue(5.6, () => {
+          bapak.setPose('tarikPancing');
+          sounds.chime();
+          say('bapak', 'Dapat! Besar sekali!', 2.2);
+          squad.dogs.forEach((dog) => dog.express('happy'));
+        });
+        cue(7.6, () => {
+          collect('ayah');
+          say('bapak', 'Lho... kok sandal?', 2.6);
+          sounds.applause(2);
+          fx.celebrate(5);
+        });
+        dogsBark(['Guk! Itu sandal Bang Muel!', 'Hahaha, Bapak dapat sandal!', 'Guk! Masih bagus tuh', 'Yang kiri di mana, Pak?'], 8.4);
+        cue(10.6, () => say('mama', 'Selamat Hari Ayah, Pak! Tetap juara kok', 2.6));
+      } else if (party.kind === 'kartini') {
+        // Peragaan busana: satu per satu maju ke depan, berpose, lalu kembali ke barisan.
+        const walkers = ['kitty', 'jenges', 'gemoy', 'pompom', 'bapak', 'mama'].map((id) => squad.byId(id)).filter(Boolean);
+        sounds.applause(2);
+        ui.say('Peragaan busana Hari Kartini dimulai!', 2400);
+        walkers.forEach((actor, i) => {
+          const spot = squad.spots.find((each) => each.actor === actor);
+          const [pose, line] = RUNWAY[actor.id];
+          cue(1.2 + i * 4, () => squad.moveTo(actor, party.x, party.z + 1.05, {
+            then: () => squad.faceTo(actor, 0, () => {
+              squad.perform(actor, pose, { hold: 30 });
+              sounds.shutter();
+              bubbles.say(actor, line, 2.4);
+            }),
+          }));
+          cue(4.4 + i * 4, () => squad.moveTo(actor, spot.x, spot.z, { then: () => squad.faceTo(actor, spot.yaw, () => squad.perform(actor, spot.pose, { hold: 1e9, loop: spot.loop })) }));
+        });
+        const end = 1.2 + walkers.length * 4 + 1.2;
+        cue(end, () => {
+          collect('kartini');
+          fx.celebrate(5);
+          sounds.applause(3);
+          ui.say('Habis gelap terbitlah terang. Selamat Hari Kartini!', 4000);
+          say('mama', 'Semuanya cantik dan ganteng!', 3);
+        });
+        party.length = party.t + end + 5;
+      } else {
+        collect(`ultah-${party.star.id}`);
+        music.pause(true);
+        party.length = party.t + sounds.birthday() + 1;
+        fx.celebrate(party.length - party.t);
+        const { id } = party.star;
+        bubbles.say(squad.byId(id), 'Terima kasih semuanya!', 4);
+        if (id !== 'mama') bubbles.say(squad.byId('mama'), 'Hore, tiup lilinnya!', 4);
+        if (id !== 'bapak') bubbles.say(squad.byId('bapak'), 'Ayo makan kue!', 4);
+        bubbles.say(squad.byId('jenges'), 'Guk guk guk!', 3);
       }
-      collect(`ultah-${party.star.id}`);
-      music.pause(true);
-      party.length = party.t + sounds.birthday() + 1;
-      fx.celebrate(party.length - party.t);
-      const { id } = party.star;
-      bubbles.say(squad.byId(id), 'Terima kasih semuanya!', 4);
-      if (id !== 'mama') bubbles.say(squad.byId('mama'), 'Hore, tiup lilinnya!', 4);
-      if (id !== 'bapak') bubbles.say(squad.byId('bapak'), 'Ayo makan kue!', 4);
-      bubbles.say(squad.byId('jenges'), 'Guk guk guk!', 3);
     }
+    if (!party) return;
+    party.script = party.script.filter((step) => {
+      if (party.t < step.at) return true;
+      step.fn();
+      return false;
+    });
     if (party?.posed && party.t > party.length) endParty();
   }
 
-  /** Mengakhiri pesta: topi dikembalikan, musik latar lanjut, semua bebas lagi. */
+  /** Mengakhiri pesta: topi dan baju dikembalikan, musik latar lanjut, semua bebas lagi. */
   function endParty() {
     if (screen !== SCREEN.PARTY) return;
     // Kalau selama pesta bajunya sudah diganti (misalnya dari Foto asli), topi barunya yang dipakai.
     dropBanner(party.banner);
-    const letters = party.forMama;
+    const letters = party.day?.letters;
     party.hats.forEach((hat, actor) => actor.wardrobe.state.head === 'party' && actor.wardrobe.wear('head', hat));
+    party.looks.forEach((look, actor) => actor.wardrobe.apply(look));
     party = null;
     fx.stopCelebrate();
     sounds.stopSong();
@@ -1084,8 +1181,8 @@ function start() {
     goalDistance = closeUp ? CLOSE_DISTANCE[active.isDog ? 'dog' : 'person'] : overviewDistance();
     zooming = true;
     ui.showActor(active);
-    // Sesudah kejutan Hari Ibu, surat-surat untuk Mama dibuka.
-    if (letters) ui.showLetters(LETTERS);
+    // Sesudah kejutan Hari Ibu atau Hari Ayah, surat-suratnya dibuka.
+    if (letters) ui.showLetters(letters.list, letters.title);
   }
 
   // Permainan dari menu Main
@@ -1149,13 +1246,14 @@ function start() {
     openCalendar: () => worldApi.openCalendar(),
     /** Membuka satu isi kalender: dunia acara dimuat ulang dengan acaranya, sisanya langsung dimulai. */
     openEntry({ kind, id }) {
-      if (kind === 'ibu') startParty(null, 'ibu');
+      if (kind === 'hari') startParty(null, id);
       else if (kind === 'ultah') startParty(id);
       else {
         const query = new URLSearchParams(location.search);
         query.set('acara', id);
         query.delete('ultah');
         query.delete('ibu');
+        query.delete('hari');
         location.search = query.toString();
       }
     },
@@ -1188,9 +1286,9 @@ function start() {
       });
       setTimeout(() => {
         bubbles.say(squad.byId('mama'), 'Halo, sini masuk!', 3);
-        if (mothersDay) {
-          ui.say('Hari ini Hari Ibu! Ada kejutan untuk Mama.', 3500);
-          setTimeout(() => screen === SCREEN.FREE && !trip && startParty(null, 'ibu'), 3600);
+        if (special) {
+          ui.say(special.intro, 3500);
+          setTimeout(() => screen === SCREEN.FREE && !trip && startParty(null, special.id), 3600);
           return;
         }
         if (birthday) {
@@ -1295,6 +1393,7 @@ function start() {
   document.documentElement.dataset.active = active.id;
   const skipIntro = location.search.includes('debug');
   setTheme(themeId);
+  isRainingNow().then((on) => weather.setRaining(on, worldData));
   ui.showActor(active);
   resize();
   camera.position.set(0, 3, 6.4).normalize().multiplyScalar(goalDistance).add(controls.target);
@@ -1423,6 +1522,7 @@ function start() {
     renderer.shadowMap.needsUpdate = shadowTurn;
     if (!avatarsReady) avatarsReady = squad.people.every(snapshot);
     fx.update(dt, time, active, controls.target, screen === SCREEN.FREE);
+    weather.update(dt);
     renderer.render(scene, camera);
     // Jepret menunggu sampai layar benar-benar tampil (misalnya setelah kembali dari aplikasi lain).
     if (captureNow && renderer.domElement.width && renderer.domElement.height) capture();

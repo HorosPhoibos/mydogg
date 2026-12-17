@@ -267,5 +267,7 @@ export const EVENT_LOOKS = {
     bapak: { outfit: 'changshan', neck: 'none', head: 'imlekCap' },
   },
 };
+// Idul Adha memakai baju hari raya yang sama dengan Lebaran.
+EVENT_LOOKS.adha = EVENT_LOOKS.lebaran;
 
 export const breedById = (id) => BREEDS.find((b) => b.id === id);

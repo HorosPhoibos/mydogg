@@ -77,7 +77,12 @@ Judul, deskripsi, dan gambar pratinjau diatur di bagian `<head>` pada `index.htm
 
 - **Foto keluarga:** semua berkumpul dan melihat ke kamera, ada hitung mundur, lalu fotonya bisa disimpan atau dibagikan. Gayanya acak: gagah untuk laki-laki (jempol, dua jari, tangan bersilang, pamer otot), imut untuk perempuan (dua jari, hati, pegang pipi). Tombol **Ganti gaya** mengacak lagi, saat hitung mundur maupun dari hasil fotonya. Daftar gayanya `PHOTO_POSES` di `js/people/people.js`. Baju yang sedang dipakai ikut terfoto.
 - **Kalender keluarga:** kalender rajut tergantung di dinding Rumah (juga ada di menu **Main**). Semua acara bisa dirayakan lagi kapan saja, termasuk Hari Ibu dan ulang tahun. Tiap acara yang sudah dirayakan dapat stempel tapak kaki; kalau semuanya terkumpul, seisi rumah ikut merayakan. Isinya diatur di `js/calendar.js`.
-- **Hari Ibu (22 Desember):** begitu masuk rumah, semua berkumpul. Mama memeluk buket bunga, lalu terbuka surat-surat untuk Mama. Kata-kata suratnya ada di `LETTERS` di `js/calendar.js`. Mencoba di luar tanggalnya: buka situs dengan `?ibu`.
+- **Hari istimewa keluarga:** di tanggalnya, kejutannya mulai sendiri begitu masuk situs. Semua diatur di `SPECIAL_DAYS` di `js/calendar.js`.
+  - **Hari Ibu (22 Desember):** semua berkumpul di Rumah, Mama memeluk buket bunga, lalu terbuka surat untuk Mama (`LETTERS`). Coba dengan `?hari=ibu`.
+  - **Hari Ayah (12 November):** Bapak memancing di kolam Taman ditemani semua, dan yang tersangkut malah sandal. Lalu terbuka surat untuk Bapak (`FATHERS_LETTERS`). Coba dengan `?hari=ayah`.
+  - **Hari Kartini (21 April):** Mama pakai kebaya, Bapak beskap dan blangkon, anjing-anjing pakai blangkon kecil, lalu satu per satu berjalan seperti peragaan busana. Coba dengan `?hari=kartini`.
+- **Tamu main ke Rumah:** kira-kira 4 dari 10 kali masuk Rumah, Bang Josh, Bang Muel, dan Ka Uti datang dan duduk lesehan di pojok, dan Bervy serta Oklat ikut jalan-jalan di dalam (tanpa berburu). Coba dengan `?tamu`.
+- **Hujan sungguhan:** kalau di Depok sedang hujan, di Taman juga hujan, lengkap dengan genangan air dan kodok yang berteduh di bawah daun talas. Datanya dari Open-Meteo, letaknya dibulatkan ke tingkat kota (`js/weather.js`). Coba dengan `?hujan`.
 - **Pesta:** pilih siapa yang dirayakan. Yang ulang tahun berdiri di tengah membawa kue di bawah papan namanya, semua pakai topi pesta, konfeti turun, dan lagu ulang tahun berbunyi. Pesta untuk Bang Josh, Bang Muel, dan Ka Uti diadakan di Taman.
 - **Hari ulang tahun:** di tanggalnya, pesta mulai sendiri begitu situs dibuka, dan judul foto keluarganya jadi ucapan selamat. Tanggalnya ada di `js/birthdays.js`, hanya tanggal dan bulan karena kode ini bisa dilihat umum. Mencobanya: `?ultah=mama` (atau `bapak`, `josh`, `muel`, `uti`).
 - **Gelembung obrolan:** tokoh berceloteh sendiri. Kata-katanya bisa diubah di `js/lines.js`.
@@ -97,7 +102,7 @@ Judul, deskripsi, dan gambar pratinjau diatur di bagian `<head>` pada `index.htm
 
 Bang Josh, Bang Muel, dan Ka Uti hanya muncul di luar Rumah: Taman, Bulan, dan semua dunia acara. Mereka tidak bisa dipilih dan beraktivitas sendiri: duduk di tikar, ngobrol, minum es teh, melempar bola, mengelus anjing, memotret, dan joget. Bajunya mengikuti dunianya. Ketuk mereka untuk menyapa. Mereka ikut foto keluarga, pesta, dan disko.
 
-Bervy dan Oklat adalah penjaga kebun. Mereka hanya ada di Taman, selalu berdua, tidak masuk rumah, dan tidak ikut main dengan empat anjing lain. Hobinya berburu burung, kucing, dan tikus. Yang tertangkap rebah bermata X dan arwah kecilnya terbang. Tidak dimakan, cuma ditinggal, jadi orang di sekitar protes. Ketuk hewannya sebelum tertangkap untuk menyelamatkannya.
+Bervy dan Oklat adalah penjaga kebun. Mereka tinggal di Taman dan sesekali main ke Rumah, selalu berdua, dan tidak ikut main dengan empat anjing lain. Hobinya berburu burung, kucing, dan tikus. Yang tertangkap rebah bermata X dan arwah kecilnya terbang. Tidak dimakan, cuma ditinggal, jadi orang di sekitar protes. Ketuk hewannya sebelum tertangkap untuk menyelamatkannya.
 
 Peluang tertangkapnya ada di `CATCH` pada `js/dog/guards.js`, dan obrolan semua tamu ada di `js/lines.js`.
 
@@ -124,13 +129,14 @@ Saat sebuah acara berlangsung, di Rumah ada pintu dengan papan ajakan. Pintu itu
 | Natal | 1 Desember sampai 6 Januari | `?acara=natal` |
 | Imlek | 7 hari sebelum Imlek sampai Cap Go Meh | `?acara=imlek` |
 | Lebaran | 7 hari sebelum sampai 14 hari sesudah 1 Syawal | `?acara=lebaran` |
+| Idul Adha | 3 hari sebelum sampai 4 hari sesudah 10 Zulhijah, di Kampung Lebaran ditambah kambing yang suka kabur | `?acara=adha` |
 | Valentine | 7 sampai 15 Februari | `?acara=valentine` |
 | Paskah | 14 hari sebelum sampai 7 hari sesudah Minggu Paskah | `?acara=paskah` |
 | 17 Agustus | 1 sampai 31 Agustus | `?acara=merdeka` |
 
 Tanggalnya ada di `js/events.js`. Untuk mengintip acara di luar tanggalnya, tambahkan tulisan di kolom terakhir di belakang alamat situs.
 
-Imlek, Lebaran, dan Paskah berpindah tiap tahun, jadi tanggalnya ditulis per tahun dari 2027 sampai 2032. Setelah itu daftarnya perlu ditambah. Tanggal Lebaran masih perkiraan: cocokkan dengan pengumuman pemerintah tiap tahun, lalu ubah angkanya kalau berbeda.
+Imlek, Lebaran, dan Paskah berpindah tiap tahun, jadi tanggalnya ditulis per tahun dari 2027 sampai 2032. Setelah itu daftarnya perlu ditambah. Tanggal Lebaran dan Idul Adha masih perkiraan: cocokkan dengan pengumuman pemerintah tiap tahun, lalu ubah angkanya kalau berbeda.
 
 Kalau dua acara bertabrakan, urutannya: acara yang sedang di hari utamanya menang (misalnya hari Imlek mengalahkan Valentine), lalu acara yang masanya lebih pendek, lalu yang hari utamanya paling dekat.
 
@@ -225,7 +231,8 @@ Tabel ini hanya memuat yang utama. Tiap dunia acara punya 26 sampai 30 kejutan, 
 | `audio/` | Lagu latar tiap dunia, dibuat dengan musik AI Gemini. Lebaran belum punya berkas, jadi lagunya dibuat langsung oleh `js/music.js` |
 | `js/lines.js`, `js/bubbles.js` | Kata-kata tokoh dan gelembung obrolannya |
 | `js/games.js` | Petak umpet, peragaan busana, disko, dan hujan |
-| `js/calendar.js` | Kalender keluarga, stempel tapak, Hari Ibu, dan surat untuk Mama |
+| `js/calendar.js` | Kalender keluarga, stempel tapak, hari istimewa (Hari Ibu, Hari Ayah, Hari Kartini), dan suratnya |
+| `js/weather.js` | Hujan sungguhan di Taman, ikut cuaca Depok |
 | `js/photo.js` | Bingkai Foto keluarga |
 | `js/world/fx.js` | Konfeti, kupu-kupu, kunang-kunang, awan, penanda tokoh |
 | `js/ui.js`, `css/style.css` | Tampilan dan tombol |

@@ -10,6 +10,7 @@ import { buildMerdeka, MERDEKA } from './merdeka.js';
 import { buildPaskah, PASKAH } from './paskah.js';
 import { buildValentine, VALENTINE } from './valentine.js';
 import { buildLebaran, LEBARAN } from './lebaran.js';
+import { currentEvent } from '../events.js';
 
 const worldSize = (size, margin = 0.5) => ({
   halfX: size.width / 2,
@@ -50,7 +51,7 @@ export const THEMES = {
     light: { hemiSky: 0xc3d0ff, hemiGround: 0x6a5a78, hemi: 1.05, key: 0xffe6c4, keyI: 2.3, rim: 0x9cc4ff, rimI: 1.3, env: 0.34, fuzz: 0.4 },
   },
   lebaran: {
-    label: 'Lebaran',
+    label: currentEvent()?.id === 'adha' ? 'Idul Adha' : 'Lebaran',
     event: true,
     world: festivalSize(LEBARAN),
     build: buildLebaran,

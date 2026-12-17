@@ -821,6 +821,8 @@ export function buildHouse(quality) {
       ...toys.map((toy) => ({ x: toy.x, z: toy.z, r: 0.14 })),
     ],
     stage: { x: 0, z: 0.7 },
+    // Tempat Bang Josh, Bang Muel, dan Ka Uti duduk lesehan, dan tempat Bervy dan Oklat duduk, kalau mereka main ke sini.
+    visit: { mat: { x: -3.4, z: -2.3, yaw: 0.35, ready: true }, post: { x: 3.25, z: -2.2, yaw: -0.7, reach: 0, visit: true } },
     layout: {
       kitty: { seat: 0, pose: 'sit' },
       jenges: { x: -0.7, z: 0.1, yaw: 0.2, pose: 'sit' },

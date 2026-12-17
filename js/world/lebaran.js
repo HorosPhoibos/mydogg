@@ -1,11 +1,13 @@
 // Kampung Lebaran di malam yang cerah: gapura janur, rumah Nenek, meja opor dan kue kering, mobil mudik,
 // bedug, dan tetangga yang bersalaman. Masjidnya terlihat dari luar, di balik pagar dan taman,
 // jadi anjing-anjing bermain di halaman saja.
+// Saat Idul Adha dunia yang sama dipakai lagi, ditambah dua kambing berpita yang suka kabur keliling kampung.
 
 import * as THREE from 'three';
 import { GOLD, CREAM, FAMILY_LAYOUT, add, ball, clamp01, createFestival, noise, oneOf, smooth, squish, swell, wobble } from './festival.js';
 import { buildBlooms, buildBush, buildChicken, buildFence, buildFireworkBox, buildPalm } from './festival-props.js';
 import * as P from './lebaran-props.js';
+import { currentEvent } from '../events.js';
 
 export const LEBARAN = { width: 20, depth: 16 };
 
@@ -40,15 +42,17 @@ function floorPaint(x, z) {
 export function buildLebaran() {
   const W = createFestival({ size: LEBARAN, floor: floorPaint, base: 0x2c4a30, fringe: 0x8fb04a, seed: 41 });
   const { put, tap, play, after, hop, speaker, person, greet, sprinkle, puff, fireworks, group, rand, every } = W;
+  const adha = currentEvent()?.id === 'adha';
+  const DAY = adha ? 'Idul Adha' : 'Lebaran';
 
   // ---------- Gapura dan deretan ketupat ----------
-  const gate = put(P.buildArch(), [0, -5.3]);
+  const gate = put(P.buildArch(adha ? ['Selamat', 'Idul Adha'] : undefined), [0, -5.3]);
   [-1.55, 1.55].forEach((x) => W.obstacles.push({ x, z: -5.3, r: 0.36 }));
   tap('lebaranGate', gate, (api) => {
     hop(gate.userData.star, { height: 0.3, dur: 1.1, hops: 2, spin: 1 });
     sprinkle(0, 3, -5, SPARKS, 26);
     api.sounds.chime();
-    api.say('Selamat Idul Fitri! Mohon maaf lahir dan batin.', 3000);
+    api.say(adha ? 'Selamat Hari Raya Idul Adha!' : 'Selamat Idul Fitri! Mohon maaf lahir dan batin.', 3000);
   });
   const line = put(P.buildKetupatLine(6.6, 3.25, 9), [0, -2.95]);
   [-3.3, 3.3].forEach((x) => W.obstacles.push({ x, z: -2.95, r: 0.18 }));
@@ -87,7 +91,7 @@ export function buildLebaran() {
     play(stick, hits * 0.32 + 0.2, (t) => (stick.rotation.x = -Math.abs(Math.sin((t / 0.32) * Math.PI)) * 0.55), () => (stick.rotation.x = 0));
     for (let i = 0; i < hits; i++) after(i * 0.32, () => squish(W.tasks, drum, { amount: 0.1, dur: 0.3 }));
     api.sounds.bedug(hits);
-    if (hits === 3) api.talk(udin, 'Dug dug dug! Besok Lebaran!', 2.4);
+    if (hits === 3) api.talk(udin, `Dug dug dug! Besok ${DAY}!`, 2.4);
     else api.say('Dug!', 900);
   });
 
@@ -316,13 +320,68 @@ export function buildLebaran() {
     wings.forEach((wing, i) => (wing.rotation.z = henRush ? Math.sin(henTime * 18) * 0.9 * (i ? 1 : -1) : 0));
   });
 
+  if (adha) {
+    // ---------- Kambing Idul Adha ----------
+    // Biasanya merumput di depan kiri. Sesekali, atau kalau diketuk, kabur satu putaran keliling kampung.
+    const goats = [[0xf3ece0, 0x5a4234, -5.7, 5.7, 1.1], [0x7a5640, 0xf3ece0, -3.3, 6.5, 0.95]].map(([coat, patch, x, z, size], i) => {
+      const goat = put(P.buildGoat(coat, patch), [x, z]);
+      goat.scale.setScalar(size);
+      return { goat, home: { x, z }, time: i * 3, run: 0, next: 12 + i * 14, talk: i ? null : speaker('kambing', goat, 1.05) };
+    });
+    const RUN = 7;
+    const flee = (item) => {
+      if (item.run > 0) return false;
+      item.run = RUN;
+      item.from = Math.atan2(item.goat.position.x, item.goat.position.z - 1);
+      return true;
+    };
+    goats.forEach((item) => tap('adhaGoat', item.goat, (api) => {
+      const fled = flee(item);
+      api.sounds.baa();
+      if (fled) api.talk(udin, oneOf(['Kambingnya kabur! Kejar!', 'Si Embek kabur lagi!', 'Tolong tangkap kambingnya!']), 2.4);
+      else if (item.talk) api.talk(item.talk, 'Mbeee! Nggak mau pulang!', 2);
+    }));
+    every((dt) => goats.forEach((item) => {
+      const { goat, home } = item;
+      const { head, legs, tail } = goat.userData;
+      item.next -= dt;
+      if (item.next <= 0) {
+        flee(item);
+        item.next = 25 + Math.random() * 20;
+      }
+      item.time += dt * (item.run > 0 ? 3.4 : 0.35);
+      // Posisi merumput dan posisi kabur dicampur, supaya awal dan akhir larinya mulus.
+      const gx = home.x + Math.sin(item.time * 0.8) * 0.9;
+      const gz = home.z + Math.sin(item.time * 1.3) * 0.35;
+      let x = gx;
+      let z = gz;
+      if (item.run > 0) {
+        item.run = Math.max(0, item.run - dt);
+        const u = 1 - item.run / RUN;
+        const a = item.from + u * Math.PI * 2;
+        const w = Math.min(1, u / 0.12, (1 - u) / 0.12);
+        x = gx + (Math.sin(a) * 6.0 - gx) * w;
+        z = gz + (1 + Math.cos(a) * 4.2 - gz) * w;
+      }
+      const dx = x - goat.position.x;
+      const dz = z - goat.position.z;
+      if (Math.hypot(dx, dz) > 1e-4) goat.rotation.y = Math.atan2(dx, dz);
+      const speed = Math.hypot(dx, dz) / Math.max(dt, 1e-3);
+      const stride = item.time * (item.run > 0 ? 6 : 9);
+      goat.position.set(x, item.run > 0 ? Math.abs(Math.sin(stride)) * 0.08 : 0, z);
+      legs.forEach((leg, k) => (leg.rotation.x = Math.sin(stride + (k % 3 ? Math.PI : 0)) * Math.min(0.7, speed * 0.25)));
+      head.rotation.x = item.run > 0 ? -0.2 : Math.max(0, Math.sin(item.time * 2.1)) ** 4 * 0.8;
+      tail.rotation.x = Math.sin(item.time * 14) * 0.4;
+    }));
+  }
+
   // ---------- Langit: bulan sabit, bintang, kembang api ----------
   const moon = put(P.buildMoon(), [3.6, -13, 0, 4.2]);
   tap('lebaranMoon', moon, (api) => {
     play(moon, 2, (t) => moon.scale.setScalar(1 + swell(t, 2, 0.8) * 0.18));
     sprinkle(3.6, 4.3, -12.4, SPARKS, 30, { speed: 1.4, size: 0.09 });
     api.sounds.chime();
-    api.say('Bulan sabit tipis, besok sudah Lebaran', 2600);
+    api.say(adha ? 'Malam takbiran, bulannya terang' : 'Bulan sabit tipis, besok sudah Lebaran', 2600);
   });
   W.stars(70, 0xfff0c0);
   const SHOW = [['star', [0xffd23f, 0xfff3c4]], ['ball', [0x52e0a0, 0xfff3c4]], ['ring', [0xff9a3d, 0xffe08a]], ['ball', [0xff6f9c, 0xffd23f]]];
@@ -335,7 +394,7 @@ export function buildLebaran() {
       fireworks.launch({ x: -2.6 + i * 2.8 + Math.random(), y: 3.7 + Math.random() * 0.9, z: -8.6 - i * 0.4, shape, colors, delay: i * 0.55, size: 1.5 });
       api.sounds.firework(i * 0.55);
     }
-    api.say(oneOf(['Kembang api menyambut Lebaran!', 'Wuuush... dor!', 'Anjing-anjing, jangan takut ya']), 2200);
+    api.say(oneOf([`Kembang api menyambut ${DAY}!`, 'Wuuush... dor!', 'Anjing-anjing, jangan takut ya']), 2200);
   });
 
   // ---------- Warga ----------
@@ -344,11 +403,11 @@ export function buildLebaran() {
   const buTini = person('buTini', [-7.7, -1.75, 0.85]);
   const udin = person('udin', [-5.35, -3.35, 0.7]);
   const siti = person('siti', [3.95, 1.5, -0.75]);
-  const MAAF = 'Mohon maaf lahir dan batin';
+  const MAAF = adha ? 'Selamat Idul Adha' : 'Mohon maaf lahir dan batin';
   greet('lebaranNenek', nenek, [MAAF, 'Cucu-cucu Nenek sudah datang!', 'Sudah makan? Ayo, opornya masih banyak', 'Nenek kangen sekali'], { pose: 'salam' });
   greet('lebaranPakRt', pakRt, [`${MAAF}, sekeluarga`, 'Selamat datang di kampung kita', 'Nanti malam ada pawai obor', 'Tamu dari jauh, silakan parkir di kanan'], { pose: 'salam' });
   greet('lebaranBuTini', buTini, [`${MAAF} ya, Bu`, 'Nastarnya buatan sendiri, cicip dong', 'Stoplesnya boleh dibawa, nanti dikembalikan', 'Opornya kurang asin tidak?'], { pose: 'salam' });
-  greet('lebaranUdin', udin, [`${MAAF}, Om, Tante`, 'Aku yang pukul bedug!', 'THR-ku mau ditabung', 'Anjingnya jinak ya?'], { pose: 'salam' });
+  greet('lebaranUdin', udin, [`${MAAF}, Om, Tante`, 'Aku yang pukul bedug!', adha ? 'Kambingnya namanya Si Embek' : 'THR-ku mau ditabung', 'Anjingnya jinak ya?'], { pose: 'salam' });
   greet('lebaranSiti', siti, [`${MAAF}, Kak`, 'Bajuku baru, warnanya pink', 'Ajari aku menganyam ketupat', 'Kitty lembut sekali!'], { pose: 'salam' });
 
   put(buildBlooms(Array.from({ length: 46 }, () => {

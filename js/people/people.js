@@ -413,6 +413,24 @@ const PHOTO_POSES = {
       bothHands(o, m, [0.12, 0.085, 0.2], [0.7, -1, 0]);
     },
   },
+  // Hari Ayah: Bapak memegang joran dengan dua tangan, lalu menariknya ke atas.
+  mancing: {
+    hands: ['kepal', 'kepal'],
+    rod: 'wait',
+    fn(o, m, t) {
+      firm(o, m, t);
+      bothHands(o, m, [0.04, -0.04, 0.25], [1, -0.6, 0]);
+    },
+  },
+  tarikPancing: {
+    hands: ['kepal', 'kepal'],
+    rod: 'pull',
+    fn(o, m, t) {
+      firm(o, m, t);
+      o.lean = -0.08;
+      bothHands(o, m, [0.04, 0.06, 0.22], [1, -0.6, 0]);
+    },
+  },
   // Hari Ibu: Mama memeluk buket bunga di depan dada sambil tersenyum.
   pelukBunga: {
     hands: ['kepal', 'kepal'],
@@ -998,6 +1016,7 @@ export class Person {
     this.cake = CAKE_HOLDERS.includes(d.id) ? this.#buildCake(torso) : null;
     this.heart = CAKE_HOLDERS.includes(d.id) ? this.#buildHeart(torso) : null;
     this.bouquet = null;
+    this.rod = null;
     if (d.look) this.wardrobe.apply(d.look);
   }
 
@@ -1160,6 +1179,35 @@ export class Person {
 
   /** Hati kecil untuk gaya foto. */
   /** Buket bunga rajut, dibuat saat pertama kali dipakai. */
+  /** Joran bambu dengan senar, pelampung, dan sandal jepit yang tersangkut. userData: pole, line, float, sandal. */
+  #buildRod(torso) {
+    const group = joint(torso, 0, TOP - 0.06, 0.25);
+    const pole = joint(group, 0, 0, 0);
+    const bamboo = new THREE.MeshStandardMaterial({ color: 0xc9a85a, roughness: 0.7 });
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.014, 0.8, 8), bamboo);
+    stick.position.y = 0.32;
+    const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.025, 14), new THREE.MeshStandardMaterial({ color: 0x2f5fa8, roughness: 0.5 }));
+    reel.rotation.z = Math.PI / 2;
+    reel.position.set(0.03, 0.02, 0);
+    const line = joint(pole, 0, 0.72, 0);
+    const string = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 1, 4), new THREE.MeshBasicMaterial({ color: 0xf8f4ea }));
+    string.position.y = -0.5;
+    const float = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), new THREE.MeshStandardMaterial({ color: 0xe0303a, roughness: 0.5 }));
+    float.position.y = -0.98;
+    const sandal = new THREE.Group();
+    sandal.position.y = -1.0;
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.015, 0.15), new THREE.MeshStandardMaterial({ color: 0x2b6fb3, roughness: 0.9 }));
+    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 14, Math.PI), new THREE.MeshStandardMaterial({ color: 0xf8f4ea, roughness: 0.8 }));
+    strap.position.set(0, 0.008, 0.01);
+    strap.rotation.x = -Math.PI / 2;
+    sandal.add(sole, strap);
+    sandal.rotation.x = Math.PI / 2;
+    line.add(string, float, sandal);
+    pole.add(stick, reel);
+    group.userData = { pole, line, float, sandal };
+    return group;
+  }
+
   #buildBouquet(torso) {
     const group = joint(torso, 0, TOP - 0.13, 0.2);
     group.rotation.x = -0.35;
@@ -1239,7 +1287,22 @@ export class Person {
       this.props.phone.visible = prop === 'phone';
       this.props.flash.visible = prop === 'phone' && this.poseTime > 1.7 && this.poseTime < 1.84;
     }
-    const { hands = DEFAULT_HANDS, heart, bouquet } = POSES[this.poseName];
+    const { hands = DEFAULT_HANDS, heart, bouquet, rod } = POSES[this.poseName];
+    if (rod && !this.rod) this.rod = this.#buildRod(this.torso);
+    if (this.rod) {
+      this.rod.visible = Boolean(rod);
+      if (rod) {
+        // Joran condong ke depan dan sedikit naik turun. Saat ditarik, joran naik dan sandal ikut terangkat.
+        const pull = rod === 'pull' ? smooth(0, 0.6, this.poseTime) : 0;
+        const { pole, line, float, sandal } = this.rod.userData;
+        pole.rotation.x = 1.05 - pull * 0.75 + (rod === 'wait' ? Math.sin(this.poseTime * 1.6) * 0.03 : 0);
+        line.rotation.x = -pole.rotation.x;
+        line.scale.y = 1 - pull * 0.55;
+        float.visible = !pull;
+        sandal.visible = pull > 0.3;
+        sandal.rotation.z = Math.sin(this.poseTime * 7) * 0.4 * pull;
+      }
+    }
     if (bouquet && !this.bouquet) this.bouquet = this.#buildBouquet(this.torso);
     if (this.bouquet) {
       this.bouquet.visible = Boolean(bouquet);

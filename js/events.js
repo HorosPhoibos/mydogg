@@ -50,6 +50,21 @@ export const EVENTS = [
     welcome: 'Selamat datang di Kampung Imlek! Semua benda bisa diketuk, coba barongsai dan naganya.',
   },
   {
+    id: 'adha',
+    label: 'Idul Adha',
+    // Memakai Kampung Lebaran, ditambah kambing. Perkiraan 10 Zulhijah di Indonesia; cek lagi tiap tahun.
+    theme: 'lebaran',
+    dates: { 2027: [5, 17], 2028: [5, 5], 2029: [4, 24], 2030: [4, 13], 2031: [4, 2], 2032: [3, 22] },
+    before: 3,
+    after: 4,
+    peak: [-1, 3],
+    sign: '#2f6a3a',
+    door: { leafColor: 0x2f7d46, wreath: false },
+    lookLabel: 'Semua pakai baju hari raya',
+    invite: 'Di luar sedang Idul Adha! Ketuk pintu hijau di dekat sofa untuk keluar.',
+    welcome: 'Selamat Idul Adha! Hati-hati, kambingnya suka kabur. Coba ketuk kambingnya.',
+  },
+  {
     id: 'natal',
     label: 'Natal',
     theme: 'natal',

@@ -1,5 +1,6 @@
 // Kalender dinding di Rumah: semua acara bisa diulang kapan saja, dan tiap acara yang sudah dirayakan
-// mendapat stempel tapak kaki. Di sini juga ada Hari Ibu dan surat-surat untuk Mama.
+// mendapat stempel tapak kaki. Di sini juga ada hari-hari istimewa keluarga (Hari Ibu, Hari Ayah, Hari Kartini)
+// beserta surat-suratnya.
 
 import { EVENTS, eventOn } from './events.js';
 import { BIRTHDAYS, birthdayDate } from './birthdays.js';
@@ -9,8 +10,6 @@ const STAMPS_KEY = 'jovidog-stempel';
 /** Cadangan kalau penyimpanan browser ditutup (mode penyamaran). */
 const memory = new Set();
 
-/** Hari Ibu di Indonesia. Kejutannya juga bisa dicoba di luar tanggalnya dengan ?ibu */
-export const MOTHERS_DAY = { month: 12, day: 22 };
 
 /**
  * Surat untuk Mama yang dibuka sesudah kejutan Hari Ibu. Ganti kata-katanya di sini;
@@ -24,11 +23,39 @@ export const LETTERS = [
   { from: 'Kitty, Jenges, Gemoy, Pompom', text: 'Guk guk! Artinya: terima kasih sudah kasih makan, mandi, dan pelukan tiap hari.' },
 ];
 
-export const isMothersDay = (now = new Date()) => now.getMonth() + 1 === MOTHERS_DAY.month && now.getDate() === MOTHERS_DAY.day;
+/** Surat untuk Bapak sesudah kejutan Hari Ayah. Ganti kata-katanya di sini. */
+export const FATHERS_LETTERS = [
+  { from: 'Mama', text: 'Terima kasih sudah bekerja keras untuk keluarga ini. Selamat Hari Ayah, Pak. Mancingnya lain kali dapat ikan ya.' },
+  { from: 'Bang Josh', text: 'Pak, makasih sudah jadi contoh buat kami. Sehat terus ya, Pak.' },
+  { from: 'Bang Muel', text: 'Selamat Hari Ayah, Pak! Bapak paling kuat sedunia. Sandalnya nanti aku ambil ya.' },
+  { from: 'Ka Uti', text: 'Bapak, makasih sudah selalu jagain Uti. Selamat Hari Ayah, Bapak keren!' },
+  { from: 'Kitty, Jenges, Gemoy, Pompom', text: 'Guk guk! Artinya: terima kasih sudah ajak jalan-jalan dan bagi camilan diam-diam.' },
+];
 
-/** Hari Ibu berikutnya, termasuk hari ini. */
-function nextIbu(now) {
-  const date = new Date(now.getFullYear(), MOTHERS_DAY.month - 1, MOTHERS_DAY.day);
+/**
+ * Hari istimewa keluarga. Di tanggalnya, kejutannya mulai sendiri begitu masuk situs.
+ * Mencoba di luar tanggalnya: buka situs dengan ?hari=ibu (atau ayah, kartini). ?ibu juga masih bisa.
+ *   star    yang dirayakan        place   dunianya
+ *   banner  tulisan di papan      letters surat yang terbuka sesudahnya (boleh tidak ada)
+ */
+export const SPECIAL_DAYS = [
+  { id: 'ibu', label: 'Hari Ibu', month: 12, day: 22, star: 'mama', place: 'room', banner: ['Selamat Hari Ibu', 'Mama tersayang'], intro: 'Hari ini Hari Ibu! Ada kejutan untuk Mama.', letters: { title: 'Surat untuk Mama', list: LETTERS } },
+  { id: 'ayah', label: 'Hari Ayah', month: 11, day: 12, star: 'bapak', place: 'garden', banner: ['Selamat Hari Ayah', 'Bapak hebat'], intro: 'Hari ini Hari Ayah! Bapak mau memancing di Taman.', letters: { title: 'Surat untuk Bapak', list: FATHERS_LETTERS } },
+  { id: 'kartini', label: 'Hari Kartini', month: 4, day: 21, star: 'mama', place: 'room', banner: ['Selamat Hari Kartini', 'Peragaan busana'], intro: 'Hari ini Hari Kartini! Ada peragaan busana di Rumah.' },
+];
+
+const isOn = (special, now) => now.getMonth() + 1 === special.month && now.getDate() === special.day;
+
+/** Hari istimewa hari ini (atau yang dipaksa lewat alamat), atau null. */
+export function specialToday(now = new Date()) {
+  const query = new URLSearchParams(location.search);
+  const forced = query.get('hari') ?? (query.has('ibu') ? 'ibu' : null);
+  return SPECIAL_DAYS.find((special) => special.id === forced) ?? SPECIAL_DAYS.find((special) => isOn(special, now)) ?? null;
+}
+
+/** Tanggal hari istimewa berikutnya, termasuk hari ini. */
+function nextSpecial(special, now) {
+  const date = new Date(now.getFullYear(), special.month - 1, special.day);
   if (date < new Date(now.getFullYear(), now.getMonth(), now.getDate())) date.setFullYear(date.getFullYear() + 1);
   return date;
 }
@@ -56,7 +83,6 @@ const shortDate = (date, now) => `${date.getDate()} ${MONTHS[date.getMonth()]}${
 export function calendarEntries(now = new Date()) {
   const stamped = stamps();
   const running = eventOn(now);
-  const ibu = nextIbu(now);
   return {
     events: [
       ...EVENTS.map((event) => {
@@ -70,14 +96,18 @@ export function calendarEntries(now = new Date()) {
           stamped: stamped.has(event.id),
         };
       }),
-      { order: isMothersDay(now) ? -1 : nextIbu(now).getTime(), id: 'ibu', kind: 'ibu', label: 'Hari Ibu', when: isMothersDay(now) ? 'Hari ini!' : shortDate(ibu, now), stamped: stamped.has('ibu') },
+      ...SPECIAL_DAYS.map((special) => {
+        const today = isOn(special, now);
+        const date = nextSpecial(special, now);
+        return { order: today ? -1 : date.getTime(), id: special.id, kind: 'hari', label: special.label, when: today ? 'Hari ini!' : shortDate(date, now), stamped: stamped.has(special.id) };
+      }),
     ].sort((a, b) => a.order - b.order),
     birthdays: BIRTHDAYS.map((b) => ({ id: b.id, kind: 'ultah', label: b.name, when: birthdayDate(b), stamped: stamped.has(`ultah-${b.id}`) })),
   };
 }
 
 /** Semua stempel yang bisa dikumpulkan. */
-export const STAMP_IDS = [...EVENTS.map((e) => e.id), 'ibu', ...BIRTHDAYS.map((b) => `ultah-${b.id}`)];
+export const STAMP_IDS = [...EVENTS.map((e) => e.id), ...SPECIAL_DAYS.map((d) => d.id), ...BIRTHDAYS.map((b) => `ultah-${b.id}`)];
 
 export function stamps() {
   try {

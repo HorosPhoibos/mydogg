@@ -216,10 +216,62 @@ export function buildPark(quality) {
       });
     },
   });
+  // ---------- Saat hujan sungguhan: genangan air dan kodok yang berteduh di bawah daun ----------
+  const puddles = [[-4.6, 2.6, 0.55], [0.9, 3.7, 0.45], [-6.3, -3.4, 0.5], [6.4, 3.1, 0.6]].map(([x, z, r]) => {
+    const puddle = new THREE.Mesh(new THREE.CircleGeometry(r, 28), new THREE.MeshStandardMaterial({ color: 0x8fc4dc, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.85 }));
+    puddle.rotation.x = -Math.PI / 2;
+    puddle.scale.y = 0.7;
+    puddle.position.set(x, 0.035, z);
+    puddle.visible = false;
+    puddle.raycast = () => {};
+    park.add(puddle);
+    return puddle;
+  });
+  const frog = new THREE.Group();
+  const frogBody = knitBall(0.13, { color: 0x5fae3f, ry: 0.1, w: 0.04, h: 0.034, quality: 'low' });
+  frogBody.position.y = 0.1;
+  const belly = knitBall(0.08, { color: 0xd9ec9a, ry: 0.06, w: 0.03, h: 0.026, quality: 'low' });
+  belly.position.set(0, 0.08, 0.07);
+  frog.add(frogBody, belly);
+  [-1, 1].forEach((k) => {
+    const eye = knitBall(0.045, { color: 0x5fae3f, w: 0.025, h: 0.022, quality: 'low' });
+    eye.position.set(k * 0.06, 0.2, 0.06);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), new THREE.MeshStandardMaterial({ color: 0x14121a, roughness: 0.3 }));
+    pupil.position.set(k * 0.062, 0.21, 0.1);
+    frog.add(eye, pupil);
+  });
+  // Payung daun talas
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.42, 5), new THREE.MeshStandardMaterial({ color: 0x3f7a2a, roughness: 0.8 }));
+  stem.position.set(0.11, 0.3, 0);
+  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2.6), new THREE.MeshStandardMaterial({ color: 0x4f9a3f, roughness: 0.7, side: THREE.DoubleSide }));
+  leaf.scale.y = 0.45;
+  leaf.position.set(0.11, 0.44, 0);
+  frog.add(stem, leaf);
+  frog.position.set(-4.15, 0, 2.95);
+  frog.rotation.y = 0.4;
+  frog.visible = false;
+  park.add(frog);
+  let frogHop = 0;
+  let raining = false;
+  interactives.push({
+    id: 'frog', object: frog,
+    onTap: (api) => {
+      if (!raining) return;
+      frogHop = 1;
+      api.sounds.splash();
+      api.say(['Kwok kwok! Numpang neduh ya', 'Hujannya enak, ya?', 'Daun talas ini payungku', 'Kwok! Jangan diciprat ya, Pompom'][Math.floor(Math.random() * 4)], 2200);
+    },
+  });
   let lastTime = 0;
 
   return {
     group: park,
+    /** Hujan sungguhan di kota kami (lihat weather.js): genangan dan kodoknya muncul. */
+    setRain(on) {
+      raining = on;
+      puddles.forEach((puddle) => (puddle.visible = on));
+      frog.visible = on;
+    },
     blockers,
     interactives,
     obstacles: [
@@ -230,6 +282,8 @@ export function buildPark(quality) {
     ],
     stage: { x: -1.2, z: -0.4 },
     guardPost: POST,
+    // Hari Ayah: tempat Bapak berdiri memancing di tepi kiri kolam, menghadap ke kolam.
+    fishing: { x: POND.x - 1.97, z: POND.z + 0.25, yaw: Math.PI / 2 - 0.12 },
     // Tikar pikniknya sudah ada, tamu tinggal duduk.
     mat: { x: -2.7, z: -1.7, yaw: 0.2, ready: true },
     layout: {
@@ -245,6 +299,12 @@ export function buildPark(quality) {
       lastTime = time;
       pond.userData.ducks.forEach((item) => (item.hop = Math.max(0, item.hop - dt * 1.4)));
       pond.userData.update(time);
+      if (raining) {
+        frogHop = Math.max(0, frogHop - dt * 1.6);
+        frog.position.y = Math.sin(frogHop * Math.PI) * 0.35;
+        frog.scale.y = 1 + Math.sin(time * 3) * 0.03;
+        puddles.forEach((puddle, i) => (puddle.material.opacity = 0.75 + Math.sin(time * 4 + i) * 0.08));
+      }
       tasks.update(dt);
       burst.update(dt);
     },

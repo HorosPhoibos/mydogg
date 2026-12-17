@@ -1,5 +1,5 @@
-// Bervy dan Oklat, dua penjaga kebun. Mereka hanya ada di Taman, tidak masuk rumah, tidak ikut main dengan empat
-// anjing lain, dan selalu berdua: berpatroli, berjaga di pos, tidur berdampingan, dan berburu burung, kucing, atau tikus.
+// Bervy dan Oklat, dua penjaga kebun. Mereka tinggal di Taman dan sesekali main ke Rumah (tanpa berburu), tidak ikut
+// main dengan empat anjing lain, dan selalu berdua: berpatroli, berjaga di pos, tidur berdampingan, dan berburu burung, kucing, atau tikus.
 // Berburunya versi boneka: yang tertangkap rebah bermata X dan arwah kecilnya terbang. Tidak dimakan, lalu ditinggal.
 
 import * as THREE from 'three';
@@ -158,19 +158,25 @@ export function createGuards({ squad, sounds, stories, say, discover, quality })
   let spirit = null;
   let burst = null;
   let post = null;
+  /** Sedang main ke Rumah: tidak berburu, dan pos jaganya hanya titik duduk. */
+  let visiting = false;
   let hunting = null;
   let nextHunt = 0;
   let lastPrey = null;
   /** Pos jaga baru diketuk saat jalan-jalan sendiri dimatikan: mereka boleh berburu satu kali. */
   let called = false;
 
-  function build(data) {
+  function build() {
     dogs = GUARDS.map((breed) => {
       const dog = new Dog(breed, quality === 'high' ? 'medium' : 'low');
       dog.wardrobe.apply({ neck: breed.id === 'bervy' ? 'tag' : 'bandana' });
       fuse(dog.root, [dog.rig]);
       return dog;
     });
+  }
+
+  /** Hewan buruan hanya dibuat di dunia yang punya pos jaga sungguhan. */
+  function buildPrey(data) {
     prey = PREY.map((kind) => {
       const root = kind.build();
       root.visible = false;
@@ -184,7 +190,6 @@ export function createGuards({ squad, sounds, stories, say, discover, quality })
     spirit = buildSpirit();
     data.group.add(spirit);
     burst = createBurst(data.group, 60);
-    post = data.guardPost;
   }
 
   const bervy = () => dogs[0];
@@ -215,7 +220,10 @@ export function createGuards({ squad, sounds, stories, say, discover, quality })
 
   /** Dua tempat bersebelahan di sekitar satu titik, menghadap ke `yaw`. */
   const sideBySide = (x, z, yaw, width = 0.4) => [-1, 1].map((side) => squad.openSpot(x + Math.cos(yaw) * side * width, z - Math.sin(yaw) * side * width, 0.3));
-  const homeSpots = () => sideBySide(post.x + Math.sin(post.yaw) * 1.45, post.z + Math.cos(post.yaw) * 1.45, post.yaw, 0.46);
+  const homeSpots = () => {
+    const reach = post.reach ?? 1.45;
+    return sideBySide(post.x + Math.sin(post.yaw) * reach, post.z + Math.cos(post.yaw) * reach, post.yaw, 0.46);
+  };
 
   // ---------- Kegiatan berdua ----------
 
@@ -242,7 +250,7 @@ export function createGuards({ squad, sounds, stories, say, discover, quality })
     yield* face(oklat(), post.yaw);
     both((dog) => squad.perform(dog, 'sit', { hold: 40 }));
     yield 3;
-    yield* banter(pick(GUARD_LINES.post));
+    yield* banter(pick(visiting ? GUARD_LINES.house : GUARD_LINES.post));
     yield 4 + Math.random() * 5;
   }
 
@@ -525,7 +533,8 @@ export function createGuards({ squad, sounds, stories, say, discover, quality })
         yield 2;
         continue;
       }
-      if (nextHunt <= 0) {
+      if (visiting) yield* pick([patrol, guardPost, guardPost, nap, chaseTail, playTogether])();
+      else if (nextHunt <= 0) {
         called = false;
         yield* hunt();
         if (hunting?.leaveBehind) stories.run(hunting.animal, tidy(hunting.animal));
@@ -570,7 +579,10 @@ export function createGuards({ squad, sounds, stories, say, discover, quality })
 
   return {
     enter(data) {
-      if (!dogs) build(data);
+      if (!dogs) build();
+      post = data.guardPost;
+      visiting = Boolean(post.visit);
+      if (!visiting && !prey) buildPrey(data);
       clearPrey();
       const spots = homeSpots();
       dogs.forEach((dog) => (dog.occupied = false));

@@ -44,6 +44,7 @@ export const EVENT_SUITS = {
     { id: 'cheongsamEmas', label: 'Cheongsam emas', event: true, shirt: goldFlowers(0xe0a92c, RED, RED), sleeve: 0xe0a92c, cuff: [0, RED], skirt: goldFlowers(0xe0a92c, RED, RED), legs: 'skin', neck: RED, flare: 0.13 },
     gamis('gamis', 'Gamis hijau', 0x2f8f7c, 0xd6efe2, GOLD),
     gamis('gamisUngu', 'Gamis lembayung', 0x8a6bb0, 0xf2d9ee, CREAM),
+    { id: 'kebayaKartini', label: 'Kebaya dan kain batik', event: true, shirt: buttoned(goldFlowers(0xfaf3e6, 0xf2c9d0, GOLD), GOLD), sleeve: goldFlowers(0xfaf3e6, 0xf2c9d0, GOLD), long: true, cuff: [0, GOLD], skirt: sarong(0x6b4226, 0x3a2418, 0xc9a06a), legs: 'skin', neck: GOLD },
     { id: 'kebayaMerdeka', label: 'Kebaya merah putih', event: true, shirt: buttoned(goldFlowers(0xd8222f, 0xfdfaf2, GOLD), GOLD), sleeve: 0xd8222f, long: true, cuff: [0, GOLD], skirt: sarong(0xfdf3e2, 0x8a4a2a, 0xd9a05a), legs: 'skin', neck: GOLD },
     { id: 'kausLomba', label: 'Kaus lomba 17', event: true, shirt: jersey(0xd8222f, 0xfdfaf2), sleeve: 0xfdfaf2, cuff: [0, 0xd8222f], legs: 0x3d3a52, neck: 0xfdfaf2 },
     { id: 'musimSemi', label: 'Gaun musim semi', event: true, shirt: goldFlowers(0xf7e08a, 0xfdf8f0, 0xf28a2c), sleeve: 0xfdf8f0, cuff: [0, 0x9fd68a], skirt: goldFlowers(0xf7e08a, 0xfdf8f0, 0xf28a2c), legs: 'skin', neck: 0x9fd68a, flare: 0.14 },
@@ -52,6 +53,7 @@ export const EVENT_SUITS = {
     { id: 'sweterHati', label: 'Sweter hati', event: true, shirt: hearts(0xfdf3ea, 0xd9304c), sleeve: 0xfdf3ea, long: true, cuff: [0, 0xd9304c], legs: 0x7a3246, neck: 0xd9304c },
   ],
   bapak: [
+    { id: 'beskap', label: 'Beskap dan jarik', event: true, shirt: buttoned(0x1d1a22, GOLD, 0x2c2830), sleeve: 0x1d1a22, long: true, cuff: [0, GOLD], skirt: sarong(0x6b4226, 0x3a2418, 0xc9a06a), legs: sarong(0x6b4226, 0x3a2418, 0xc9a06a), shin: 'skin', neck: GOLD, collar: true, collarColor: [0x1d1a22, GOLD] },
     changshan('changshan', 'Baju Imlek merah', RED, GOLD),
     { id: 'naga', label: 'Baju naga', event: true, shirt: buttoned(scales(0x23784a, 0x195c38, GOLD), GOLD, RED), sleeve: scales(0x23784a, 0x195c38, GOLD), long: true, cuff: [0, RED], legs: BLACK, neck: RED, flare: 0.15 },
     koko('koko', 'Koko dan sarung', 0xf4efe2, 0x1f7a5c, sarong(0x1f6a52, 0xd9a441, CREAM)),

@@ -1,4 +1,6 @@
-// Tamu di luar rumah: Bang Josh, Bang Muel, dan Ka Uti di semua dunia luar, ditambah Bervy dan Oklat di Taman.
+// Tamu: Bang Josh, Bang Muel, dan Ka Uti di semua dunia luar, ditambah Bervy dan Oklat di Taman.
+// Kadang-kadang mereka berlima juga main ke Rumah (kira-kira 4 dari 10 kali masuk Rumah).
+// Mencoba kunjungan ke Rumah: buka situs dengan ?tamu
 // Berkas ini hanya mengatur siapa hadir di mana dan kapan naskahnya jalan atau berhenti.
 
 import { createStories } from './story.js';
@@ -13,13 +15,21 @@ export function createGuests({ squad, sounds, say, discover, quality }) {
   let guarded = false;
   /** 'free' naskah jalan, 'busy' semua sedang ditata permainan atau foto, 'pet' mode Elus. */
   let state = 'free';
+  let lastTheme = null;
+  let visiting = false;
+  const forced = new URLSearchParams(location.search).has('tamu');
 
   return {
     /** Dipanggil sebelum squad.setTheme. Mengembalikan data dunia dengan posisi awal tamu. */
     enter(theme, data, world) {
       stories.stopAll();
       state = 'free';
-      present = theme !== 'room';
+      // Peluang kunjungan dikocok sekali tiap masuk Rumah dari dunia lain, supaya tidak berubah-ubah di dalam.
+      if (theme === 'room' && lastTheme !== 'room') visiting = Boolean(data.visit) && (forced || Math.random() < 0.4);
+      lastTheme = theme;
+      const home = theme === 'room';
+      if (home && visiting) data = { ...data, mat: data.visit.mat, guardPost: data.visit.post };
+      present = !home || visiting;
       guarded = Boolean(data.guardPost);
       if (!present) {
         squad.setGuests([]);
@@ -30,7 +40,7 @@ export function createGuests({ squad, sounds, say, discover, quality }) {
       squad.setGuests([...people, ...pair.dogs]);
       hangout.start();
       if (guarded) guards.start();
-      return { ...data, obstacles, layout: { ...data.layout, ...layout, ...pair.layout } };
+      return { ...data, visitors: home, obstacles, layout: { ...data.layout, ...layout, ...pair.layout } };
     },
     greet(actor) {
       if (state !== 'free') return;
