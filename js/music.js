@@ -102,6 +102,13 @@ const SONGS = {
     notes: `E4 G4 A4 G4 E4 D4 C4*2 D4 E4 G4 E4 D4*4 E4 G4 A4 C5 A4 G4 E4*2 D4 E4*.5 D4*.5 C4 A3 C4*4
       C5 C5*.5 A4*.5 G4*2 A4 A4*.5 G4*.5 E4*2 G4 G4*.5 E4*.5 D4 E4 G4*4 C5 A4 G4 A4 G4 E4 D4*2 E4 G4*.5 E4*.5 D4 D4 C4*4`,
   },
+  // Lagu Kota Benang: gagah dan bersemangat, buatan sendiri.
+  pahlawan: {
+    beats: 4, bpm: 132,
+    chords: 'C C F G Am F G G C C F G F G C C',
+    notes: `G3 C4 E4 G4 C5*2 G4*2 A4 A4*.5 G4*.5 F4 A4 G4*3 D4 E4 A4 C5 A4 C5*2 A4*2 B4 D5 B4 G4 D5*4
+      G3 C4 E4 G4 C5*2 E5*2 F5 E5 D5 C5 D5*3 B4 A4 C5 F5*2 G5*2 D5 B4 C5 G4 E4 G4 C5*4`,
+  },
 };
 
 /** lead: suara melodi, style: cara mengiringi, pitch: pergeseran nada, bells: kerincing di tiap ketuk. */
@@ -114,6 +121,7 @@ const WORLDS = {
   valentine: { file: 'valentine', songs: ['peluk'], lead: 'musicbox', style: 'strum', pitch: 0 },
   paskah: { file: 'paskah', songs: ['lompat'], lead: 'whistle', style: 'strum', pitch: 0 },
   merdeka: { file: 'merdeka', songs: ['karnaval'], lead: 'whistle', style: 'strum', pitch: 0 },
+  hero: { file: 'pahlawan', songs: ['pahlawan'], lead: 'whistle', style: 'strum', pitch: 0 },
   imlek: { file: 'imlek', songs: ['lampion'], lead: 'musicbox', style: 'strum', pitch: 2, bells: true },
 };
 

@@ -29,7 +29,8 @@ export function createGuests({ squad, sounds, say, discover, quality }) {
       lastTheme = theme;
       const home = theme === 'room';
       if (home && visiting) data = { ...data, mat: data.visit.mat, guardPost: data.visit.post };
-      present = !home || visiting;
+      // Kota Benang hanya untuk keluarga; tamu dan anjing penjaga datang sebagai bantuan saat bertarung.
+      present = (!home || visiting) && !data.noGuests;
       guarded = Boolean(data.guardPost);
       if (!present) {
         squad.setGuests([]);

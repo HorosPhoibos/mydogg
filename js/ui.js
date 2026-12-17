@@ -130,7 +130,7 @@ export function createUI(app) {
       if (index === 0) heading.className = 'first';
       const group = document.createElement('div');
       group.className = 'chips';
-      items.forEach((item) => {
+      items.filter((item) => !item.hero || app.heroSuits()).forEach((item) => {
         group.appendChild(
           chip(item.label, () => {
             app.wear(slot, item.id);
@@ -317,6 +317,11 @@ export function createUI(app) {
     const dock = $('#dock');
     if (shownScreen === 'pet') {
       app.setPanelInset(0, isNarrow() ? 90 : 0);
+      return;
+    }
+    if (shownScreen === 'hero') {
+      // Pertarungan: arena berada di atas tombol dan kartu pahlawan.
+      app.setPanelInset(0, isNarrow() ? 230 : 110);
       return;
     }
     if (shownScreen === 'photo' || shownScreen === 'party' || shownScreen === 'game') {

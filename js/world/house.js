@@ -140,9 +140,56 @@ function buildTv() {
   const family = new Image();
   family.src = 'photos/foto-1.jpg';
 
+  // Siaran darurat Pasukan Tapak: layar merah berkedip dengan wajah Profesor Meong (lihat hero/news.js).
+  let alert = false;
+  const marker = buildAlertMarker();
+  marker.position.set(0, 1.62, 0.05);
+  marker.visible = false;
+  group.add(marker);
+
+  function drawAlert(time) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const blink = Math.sin(time * 6) > 0;
+    ctx.fillStyle = blink ? '#b8232c' : '#8a1a22';
+    ctx.fillRect(0, 0, w, h);
+    // Garis peringatan kuning-hitam di atas dan bawah
+    for (let x = -20; x < w + 20; x += 20) {
+      ctx.fillStyle = '#f5c518';
+      ctx.beginPath();
+      ctx.moveTo(x + ((time * 40) % 20), 0);
+      ctx.lineTo(x + 10 + ((time * 40) % 20), 0);
+      ctx.lineTo(x + ((time * 40) % 20), 14);
+      ctx.lineTo(x - 10 + ((time * 40) % 20), 14);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#fff3c4';
+    ctx.font = '900 26px Figtree, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('SIARAN DARURAT', w * 0.6, 58);
+    ctx.font = '700 15px Figtree, sans-serif';
+    ctx.fillText('Kota Benang diserang!', w * 0.6, 84);
+    ctx.fillText('Ketuk TV ini', w * 0.6, 106);
+    ctx.textAlign = 'left';
+    drawMeong(ctx, 62, 92, 42, time);
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    ctx.fillRect(0, h - 30, w, 30);
+    ctx.fillStyle = '#f5c518';
+    ctx.font = '700 15px Figtree, sans-serif';
+    const ticker = 'BERITA BENANG · Profesor Meong mengurai kota · Pasukan Tapak dipanggil · ';
+    const tw = ctx.measureText(ticker).width;
+    const off = (time * 60) % tw;
+    ctx.fillText(ticker + ticker, -off, h - 10);
+    texture.needsUpdate = true;
+  }
+
   function draw(time) {
     const w = canvas.width;
     const h = canvas.height;
+    if (alert) {
+      drawAlert(time);
+      return;
+    }
     if (power <= 0.01) {
       // TV mati: layar gelap dengan pantulan lembut.
       ctx.fillStyle = '#16181c';
@@ -233,7 +280,20 @@ function buildTv() {
   return {
     group,
     screen,
+    get alert() {
+      return alert;
+    },
+    /** Siaran darurat menyala atau padam. Saat menyala ada tanda seru yang melompat di atas TV. */
+    setAlert(on) {
+      alert = on;
+      marker.visible = on;
+      last = -1;
+    },
     update(time, dt) {
+      if (alert) {
+        marker.position.y = 1.62 + Math.abs(Math.sin(time * 3.2)) * 0.12;
+        marker.rotation.y = Math.sin(time * 1.5) * 0.4;
+      }
       power += Math.sign(powerTarget - power) * Math.min(Math.abs(powerTarget - power), dt * 3);
       // Cukup diperbarui sekitar 12 kali per detik, kecuali saat sedang menyala atau mati.
       const frame = Math.floor(time * 12);
@@ -256,6 +316,78 @@ function buildTv() {
       return `Saluran ${CHANNELS[channel]}`;
     },
   };
+}
+
+/** Wajah Profesor Meong untuk layar TV: kepala kucing ungu berkacamata yang tertawa. */
+export function drawMeong(ctx, x, y, r, time = 0) {
+  const laugh = Math.abs(Math.sin(time * 5)) * 0.25;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.sin(time * 2) * 0.08);
+  ctx.fillStyle = '#7a4fb0';
+  [-1, 1].forEach((k) => {
+    ctx.beginPath();
+    ctx.moveTo(k * r * 0.85, -r * 0.35);
+    ctx.lineTo(k * r * 0.6, -r * 1.15);
+    ctx.lineTo(k * r * 0.15, -r * 0.8);
+    ctx.fill();
+  });
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  // Jas lab putih
+  ctx.fillStyle = '#f8f4ea';
+  ctx.fillRect(-r * 0.9, r * 0.75, r * 1.8, r * 0.5);
+  // Kacamata bundar yang berkilat
+  ctx.strokeStyle = '#f5c518';
+  ctx.lineWidth = r * 0.09;
+  ctx.fillStyle = '#d8f4ff';
+  [-1, 1].forEach((k) => {
+    ctx.beginPath();
+    ctx.arc(k * r * 0.38, -r * 0.12, r * 0.27, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+  ctx.fillStyle = '#1d1a22';
+  [-1, 1].forEach((k) => ctx.fillRect(k * r * 0.38 - r * 0.06, -r * 0.2, r * 0.12, r * 0.14));
+  // Mulut tertawa dan kumis
+  ctx.fillStyle = '#3a1830';
+  ctx.beginPath();
+  ctx.ellipse(0, r * 0.4, r * 0.25, r * (0.1 + laugh), 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#f8f4ea';
+  ctx.lineWidth = r * 0.04;
+  [-1, 1].forEach((k) => [0, 1].forEach((i) => {
+    ctx.beginPath();
+    ctx.moveTo(k * r * 0.35, r * (0.22 + i * 0.12));
+    ctx.lineTo(k * r * 0.95, r * (0.12 + i * 0.2));
+    ctx.stroke();
+  }));
+  ctx.restore();
+}
+
+/** Tanda seru merah yang melompat di atas TV saat ada siaran darurat. */
+function buildAlertMarker() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const c = canvas.getContext('2d');
+  c.fillStyle = '#d9352c';
+  c.beginPath();
+  c.arc(64, 64, 56, 0, Math.PI * 2);
+  c.fill();
+  c.lineWidth = 8;
+  c.strokeStyle = '#fff3c4';
+  c.stroke();
+  c.fillStyle = '#fff3c4';
+  c.font = '900 84px Figtree, sans-serif';
+  c.textAlign = 'center';
+  c.fillText('!', 64, 94);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, toneMapped: false, depthTest: false }));
+  sprite.scale.setScalar(0.34);
+  sprite.renderOrder = 5;
+  return sprite;
 }
 
 function buildPicture() {
@@ -672,8 +804,12 @@ export function buildHouse(quality) {
     {
       id: 'tv', object: tv.screen,
       onTap: (api) => {
-        api.say(tv.press(), 1800);
         api.sounds.click();
+        if (tv.alert) {
+          api.heroNews?.();
+          return;
+        }
+        api.say(tv.press(), 1800);
       },
     },
     {
@@ -822,6 +958,8 @@ export function buildHouse(quality) {
     ],
     stage: { x: 0, z: 0.7 },
     // Tempat Bang Josh, Bang Muel, dan Ka Uti duduk lesehan, dan tempat Bervy dan Oklat duduk, kalau mereka main ke sini.
+    /** Siaran darurat Pasukan Tapak di TV (main.js menyalakannya). */
+    tvAlert: (on) => tv.setAlert(on),
     visit: { mat: { x: -3.4, z: -2.3, yaw: 0.35, ready: true }, post: { x: 3.25, z: -2.2, yaw: -0.7, reach: 0, visit: true } },
     layout: {
       kitty: { seat: 0, pose: 'sit' },

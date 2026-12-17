@@ -11,6 +11,7 @@ import { buildPaskah, PASKAH } from './paskah.js';
 import { buildValentine, VALENTINE } from './valentine.js';
 import { buildLebaran, LEBARAN } from './lebaran.js';
 import { currentEvent } from '../events.js';
+import { buildHeroCity, HERO_CITY } from '../hero/city.js';
 
 const worldSize = (size, margin = 0.5) => ({
   halfX: size.width / 2,
@@ -41,6 +42,14 @@ export const THEMES = {
     world: worldSize(MOON),
     build: buildMoon,
     light: { hemiSky: 0x9aa6e8, hemiGround: 0x3a3556, hemi: 1.05, key: 0xf2f0ff, keyI: 2.5, rim: 0xa9c4ff, rimI: 1.4, env: 0.3, fuzz: 0.42 },
+  },
+  // Kota Benang, dunia Pasukan Tapak. Tidak ada tombolnya: masuknya lewat rumah anjing bercahaya di Taman.
+  hero: {
+    label: 'Kota Benang',
+    hidden: true,
+    world: { ...festivalSize(HERO_CITY), view: { distance: 11, elevation: 0.3 } },
+    build: buildHeroCity,
+    light: { hemiSky: 0xc8b0f0, hemiGround: 0x3a2a5a, hemi: 1.1, key: 0xffd8c0, keyI: 2.4, rim: 0x8fe8ff, rimI: 1.6, env: 0.34, fuzz: 0.42 },
   },
   // Dunia acara. Tombolnya hanya muncul saat acaranya berlangsung (lihat events.js).
   natal: {

@@ -32,6 +32,7 @@ export const EGGS = {
   guardPost: 'Alarm pos jaga',
   rescue: 'Hewan buruan selamat',
   calendar: 'Kalender keluarga',
+  heroTv: 'Siaran darurat di TV',
 };
 
 /** Kejutan yang hanya bisa ditemukan selama acaranya berlangsung. */

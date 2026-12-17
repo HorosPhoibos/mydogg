@@ -25,6 +25,11 @@ export const OUTFITS = [
   { id: 'elf', label: 'Baju elf' },
   { id: 'gingerbread', label: 'Kue jahe' },
   ...EVENT_OUTFITS,
+  // Baju Pasukan Tapak, terbuka setelah tahap 1 di Kota Benang dimenangkan (lihat hero/progress.js).
+  { id: 'heroKapas', label: 'Baju Kapten Kapas', hero: true },
+  { id: 'heroKribo', label: 'Baju Si Kribo', hero: true },
+  { id: 'heroGemoy', label: 'Baju Gemoy Raksasa', hero: true },
+  { id: 'heroKilat', label: 'Baju Kilat Pom', hero: true },
 ];
 
 export const NECKWEAR = [
@@ -48,6 +53,10 @@ export const BACKWEAR = [
   { id: 'pack', label: 'Tas ransel' },
   { id: 'gift', label: 'Kado' },
   ...EVENT_BACKWEAR,
+  { id: 'jubahBiru', label: 'Jubah hero biru', hero: true },
+  { id: 'jubahKuning', label: 'Jubah hero kuning', hero: true },
+  { id: 'jubahPink', label: 'Jubah hero pink', hero: true },
+  { id: 'jubahEmas', label: 'Jubah hero emas', hero: true },
 ];
 
 export { HEADWEAR, EYEWEAR };
@@ -96,7 +105,20 @@ const SWEATER_STYLES = {
   santaSuit: { main: 0xc8232c, trim: 0xf8f4ea, hem: 0xf8f4ea, ruffle: 0xf8f4ea },
   elf: { main: 0x2f8a4a, trim: 0xd9352c, hem: 0xd9352c, ruffle: 0xd9352c, paint: ({ col, n }) => (n.y > 0.8 && col % 6 === 0 ? 0xf5c518 : null) },
   gingerbread: { main: 0xa8652f, trim: 0xf8f4ea, hem: 0xf8f4ea, paint: ({ row, col }) => (row % 6 === 0 && col % 3 !== 0 ? 0xf8f4ea : null) },
+  // Baju hero: warna dasar, lambang di dada (n.z > 0.5 menghadap depan), dan garis di punggung.
+  heroKapas: { main: 0x2f6fd0, trim: 0xf8f4ea, hem: 0xf8f4ea, paint: ({ n, row, col }) => (n.y > 0.55 && (row + col) % 6 < 2 ? 0xf8f4ea : n.z > 0.6 && row % 4 < 2 ? 0xbfe0ff : null) },
+  heroKribo: { main: 0x6b3fa0, trim: 0xf5c518, hem: 0xf5c518, paint: ({ row, col }) => (Math.abs((col % 8) - 4) === row % 5 ? 0xf5c518 : null) },
+  heroGemoy: { main: 0x2f9a5a, trim: 0xf6a5c0, hem: 0xf6a5c0, paint: ({ row, col, n }) => (n.y > 0.3 && row % 6 < 2 && (col + (row % 12 < 6 ? 3 : 0)) % 6 < 2 ? 0xf6a5c0 : null) },
+  heroKilat: { main: 0xd9352c, trim: 0xf5c518, hem: 0xf5c518, paint: ({ row, col }) => ((row * 2 + col) % 11 < 2 ? 0xf5c518 : null) },
   raincoat: { main: 0xf7d21c, trim: 0x2c6e8f, hem: 0x2c6e8f, hood: 0xf7d21c, paint: ({ col, n }) => (n.y > 0.85 && col % 7 === 0 ? 0xe2bc10 : null) },
+};
+
+/** Warna jubah: kain dan pinggirannya. */
+const CAPES = {
+  jubahBiru: [0x1f4fa8, 0xf8f4ea],
+  jubahKuning: [0xf0b92a, 0x6b3fa0],
+  jubahPink: [0xe878a0, 0xf8f4ea],
+  jubahEmas: [0xe0a92c, 0xd9352c],
 };
 
 export class Wardrobe {
@@ -433,8 +455,9 @@ export class Wardrobe {
         group, quality: this.quality, top, length: L, width: cx,
         piece: (parent, loft, paint, extra) => this.#piece(parent, loft, typeof paint === 'function' ? paint : () => paint, extra),
       });
-    } else if (id === 'cape') {
-      const paint = ({ s }) => (s > 0.86 ? 0xf0b92a : 0xc8232c);
+    } else if (id === 'cape' || CAPES[id]) {
+      const [main, edge] = CAPES[id] ?? [0xc8232c, 0xf0b92a];
+      const paint = ({ s }) => (s > 0.86 ? edge : main);
       this.#piece(group, new Loft(
         [
           { p: [0, top * 1.0, L * 0.48], rx: cx * 0.74, ry: 0.012 },

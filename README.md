@@ -120,6 +120,31 @@ Tombol **Berhenti** menghentikan permainan kapan saja. Mengganti dunia juga meng
 
 Di luar permainan, anjing juga bermain sendiri: kejar-kejaran, saling mengendus, atau ikut tidur kalau temannya tidur.
 
+## Pasukan Tapak: Krisis Benang Kusut
+
+Profesor Meong, kucing ilmuwan, mengurai dunia rajut benang demi benang. Beberapa detik setelah masuk Rumah, TV menyala merah bertuliskan **SIARAN DARURAT** dan tanda seru melompat di atasnya. Ketuk TV-nya untuk menonton narasi pembuka, lalu pilih **Berangkat!** untuk masuk ke **Kota Benang** lewat layar TV. Untuk pulang, ketuk rumah anjing bercahaya di Kota Benang. Coba dengan `?siaran` supaya siarannya muncul lebih cepat. Di sana anjing-anjing otomatis memakai baju hero, dan baju biasanya kembali saat pulang.
+
+| Pahlawan | Gaya | Jurus |
+| --- | --- | --- |
+| Kitty, *Kapten Kapas* | Melayang pelan seperti kapas | **Rebahan Super:** perisai, serangan musuh tinggal separuh dan diarahkan ke Kitty |
+| Jenges, *Si Kribo* | Tidak terbang, melompat tinggi dengan bulu per | **Badai Keriting:** tiga pukulan beruntun |
+| Gemoy, *Gemoy Raksasa* | Tidak terbang, badannya memanjang seperti karet | **Pelukan Gemoy:** memulihkan semua dan membangunkan yang pingsan |
+| Pompom, *Kilat Pom* | Terbang secepat kilat, paling cepat jalan duluan | **Petir Bulu:** menyetrum semua musuh |
+
+Pertarungannya bergiliran. Tiap giliran pilih **Serang**, **Jurus** (memakai semangat, titik oranye), **Bertahan**, atau **Panggil**. Setiap bantuan hanya bisa dipanggil sekali per tahap:
+- Gonggongan Bervy membuat musuh gemetar.
+- Seruduk Oklat menyeruduk semua musuh, tapi kadang dia malah kabur.
+- Omelan Mama adalah jurus pamungkas.
+
+Musuh punya kelemahan. Contohnya, drone dan Kurir Oren Kilat lemah terhadap petir.
+
+**Tahap 1: Kompleks Perumahan** berisi tiga misi penyelamatan:
+1. Bang Muel dikeroyok kotak paket. Setelah diselamatkan, es tehnya memulihkan semua pahlawan.
+2. Bang Josh diserang drone paket. Setelah diselamatkan, sorakannya menambah semangat.
+3. Bos Kurir Oren Kilat menyandera Ka Uti dan kameranya. Setelah menang, Ka Uti memotret para pahlawan.
+
+Setelah menang pertama kali, baju hero dan jubahnya terbuka di tab Baju dan bisa dipakai di dunia mana saja. Kemajuan disimpan di HP atau laptop masing-masing. Untuk mencoba baju tanpa bertarung, pakai `?hero-terbuka`. Tahap berikutnya (Selokan, Atap dan Pagar, Kamar Mandi, Komplek Sebelah, Menara Benang) menyusul.
+
 ## Acara dan hari raya
 
 Saat sebuah acara berlangsung, di Rumah ada pintu dengan papan ajakan. Pintu itu menuju dunia acaranya, dan semua tokoh langsung memakai baju acara. Setelah itu bajunya bebas diganti. Di luar tanggal acara, pintunya menuju Taman.
@@ -233,6 +258,7 @@ Tabel ini hanya memuat yang utama. Tiap dunia acara punya 26 sampai 30 kejutan, 
 | `js/games.js` | Petak umpet, peragaan busana, disko, dan hujan |
 | `js/calendar.js` | Kalender keluarga, stempel tapak, hari istimewa (Hari Ibu, Hari Ayah, Hari Kartini), dan suratnya |
 | `js/weather.js` | Hujan sungguhan di Taman, ikut cuaca Depok |
+| `js/hero/` | Pasukan Tapak: Kota Benang (`city.js`), musuh dan tahap (`enemies.js`), pertarungan (`battle.js`), kemajuan dan baju hero (`progress.js`) |
 | `js/photo.js` | Bingkai Foto keluarga |
 | `js/world/fx.js` | Konfeti, kupu-kupu, kunang-kunang, awan, penanda tokoh |
 | `js/ui.js`, `css/style.css` | Tampilan dan tombol |

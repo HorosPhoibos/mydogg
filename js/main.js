@@ -24,6 +24,9 @@ import { createMusic } from './music.js';
 import { createGuests } from './guests.js';
 import { createGames, GAMES } from './games.js';
 import { createWeather, isRainingNow } from './weather.js';
+import { createBattle } from './hero/battle.js';
+import { createNews } from './hero/news.js';
+import { HERO_LOOKS, clearStage, suitsUnlocked } from './hero/progress.js';
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const stage = document.getElementById('stage');
@@ -154,8 +157,8 @@ function start() {
    * Perpindahan selalu lewat setScreen, dan keluar lewat exitScreen, supaya kamera, tokoh,
    * musik, dan tampilan dari mode sebelumnya pasti dibereskan.
    */
-  const SCREEN = Object.freeze({ FREE: 'free', PET: 'pet', PHOTO: 'photo', PARTY: 'party', GAME: 'game' });
-  const SCREEN_NAME = { pet: 'mode Elus', photo: 'Foto keluarga', party: 'pestanya', game: 'permainannya' };
+  const SCREEN = Object.freeze({ FREE: 'free', PET: 'pet', PHOTO: 'photo', PARTY: 'party', GAME: 'game', HERO: 'hero' });
+  const SCREEN_NAME = { pet: 'mode Elus', photo: 'Foto keluarga', party: 'pestanya', game: 'permainannya', hero: 'pertarungannya' };
   let screen = SCREEN.FREE;
 
   function setScreen(next, detail) {
@@ -170,6 +173,7 @@ function start() {
     else if (screen === SCREEN.PHOTO) endPhoto();
     else if (screen === SCREEN.PARTY) endParty();
     else if (screen === SCREEN.GAME) games.stop();
+    else if (screen === SCREEN.HERO) battle.stop();
   }
 
   /** Mode Elus boleh ditinggal kapan saja; foto dan pesta harus selesai dulu, dan pengguna diberi tahu. */
@@ -246,6 +250,7 @@ function start() {
   /** Pindah dunia sekarang juga, lengkap dengan baju acara dan petunjuknya. */
   function visit(id) {
     setTheme(id);
+    scheduleTvAlert();
     if (event && id === event.theme) collect(event.id);
     if (event && id === event.theme && !dressedForEvent) {
       dressedForEvent = true;
@@ -259,6 +264,7 @@ function start() {
       night: 'Selamat datang di bulan! Di sini gravitasinya rendah, coba Lompat putar.',
     };
     if (id === 'garden' && weather.raining) tips.garden = 'Di Depok sedang hujan, jadi di Taman juga hujan. Ada kodok yang ikut berteduh, coba ketuk!';
+    tips.hero = 'Selamat datang di Kota Benang! Profesor Meong mengurai kota ini. Ketuk papan merah TAHAP 1 untuk bertarung.';
     if (id === 'room' && worldData.visitors) tips.room = 'Bang Josh, Bang Muel, Ka Uti, Bervy, dan Oklat lagi main ke rumah!';
     if (tips[id]) ui.say(tips[id], 5500);
   }
@@ -268,7 +274,9 @@ function start() {
     trip = null;
     exitScreen();
     clearTreat();
+    setTvAlert(false);
     ui.syncTheme(id);
+    if (themeId === 'hero' && id !== 'hero') takeOffHeroSuits();
     themeId = id;
     world = THEMES[id].world;
     const { light } = THEMES[id];
@@ -290,6 +298,7 @@ function start() {
     pickEnvironment();
     setFuzz(light.fuzz);
     weather.setTheme(id, worldData);
+    if (id === 'hero') putOnHeroSuits();
     setShadowArea(world.roomy ? 7 : 3.4);
     controls.maxDistance = world.roomy ? 34 : 24;
     document.documentElement.dataset.theme = id;
@@ -322,6 +331,18 @@ function start() {
       goalTarget.copy(cinema.target);
       goalDistance = cinemaDistance;
       zooming = true;
+    }
+    if (screen === SCREEN.HERO) {
+      // Pertarungan: kamera tetap menghadap arena, mundur secukupnya supaya semua petarung masuk layar.
+      const { target, height, span } = battle.view;
+      goalTarget.set(...target);
+      const d = span / (0.231 * Math.min(camera.aspect, 1.8));
+      tmp.set(target[0], target[1] + height * (d / 9), target[2] + d);
+      const k = 1 - Math.exp(-2.6 * dt);
+      controls.target.lerp(goalTarget, k);
+      camera.position.lerp(tmp, k);
+      controls.update();
+      return;
     }
     const lineup = shot ?? party;
     if (lineup) {
@@ -715,6 +736,8 @@ function start() {
     // Pintunya sempat terbuka dulu sebelum layar berganti.
     travel: (id) => travel(id, 450),
     alarm: () => guests.alarm(),
+    heroStage: (stage) => startHero(stage),
+    heroNews: () => openNews(),
     talk: (actor, text, hold) => bubbles.say(actor, text, hold),
     celebrate: (seconds) => fx.celebrate(seconds),
     carol: () => sounds.sleighBells(8),
@@ -993,6 +1016,101 @@ function start() {
   }
 
   /** Stempel tapak di kalender. Kalau semuanya sudah terkumpul, seisi rumah ikut merayakan. */
+  // ---------- Pasukan Tapak ----------
+  // Di Kota Benang anjing-anjing otomatis memakai baju hero; baju sebelumnya dikembalikan saat pulang.
+  let heroWardrobe = null;
+  function putOnHeroSuits() {
+    if (heroWardrobe) return;
+    heroWardrobe = new Map();
+    squad.dogs.forEach((dog) => {
+      const look = HERO_LOOKS[dog.id];
+      if (!look) return;
+      heroWardrobe.set(dog, { ...dog.wardrobe.state });
+      dog.wardrobe.apply(look);
+    });
+    ui.showActor(active);
+  }
+  function takeOffHeroSuits() {
+    heroWardrobe?.forEach((look, dog) => dog.wardrobe.apply(look));
+    heroWardrobe = null;
+    ui.showActor(active);
+  }
+
+  // Siaran darurat: beberapa detik setelah masuk Rumah, TV menyala merah dan tanda seru melompat di atasnya.
+  // Mengetuk TV membuka narasi pembuka; pilih Berangkat untuk masuk ke Kota Benang lewat layar TV.
+  let tvAlertTimer = 0;
+  let tvAlertTold = false;
+  // Tombol merah berkedip di atas layar: TV-nya di dinding kiri dan sering tidak terlihat di HP.
+  const tvButton = document.createElement('button');
+  tvButton.type = 'button';
+  tvButton.className = 'tv-alert';
+  tvButton.hidden = true;
+  tvButton.innerHTML = '<span aria-hidden="true">!</span> Siaran darurat di TV';
+  tvButton.addEventListener('click', () => openNews());
+  document.body.appendChild(tvButton);
+  function setTvAlert(on) {
+    worldData?.tvAlert?.(on);
+    tvButton.hidden = !on;
+  }
+  function scheduleTvAlert() {
+    clearTimeout(tvAlertTimer);
+    if (themeId !== 'room') return;
+    tvAlertTimer = setTimeout(function ring() {
+      if (themeId !== 'room') return;
+      // Tunggu sampai pesta, foto, atau permainan selesai.
+      if (screen !== SCREEN.FREE || trip) {
+        tvAlertTimer = setTimeout(ring, 4000);
+        return;
+      }
+      setTvAlert(true);
+      sounds.bell?.(2);
+      if (!tvAlertTold) {
+        tvAlertTold = true;
+        ui.say('Ada siaran darurat di TV! Ketuk TV-nya.', 6000);
+      }
+    }, new URLSearchParams(location.search).has('siaran') ? 1500 : 9000);
+  }
+  const news = createNews({
+    sounds,
+    onGo: () => {
+      setTvAlert(false);
+      ui.say('Wuuush! Pasukan Tapak masuk lewat layar TV!', 2400);
+      travel('hero', 500);
+    },
+    onLater: () => {
+      setTvAlert(false);
+      ui.say('Baik. Siaran daruratnya muncul lagi lain kali di TV.', 3000);
+    },
+  });
+  function openNews() {
+    if (!canStart()) return;
+    tvButton.hidden = true;
+    discover('heroTv');
+    // Anjing-anjing menoleh ke TV.
+    squad.dogs.forEach((dog) => dog.express('tilt'));
+    news.open();
+  }
+
+  function startHero(stageId) {
+    if (themeId !== 'hero' || !canStart()) return;
+    setScreen(SCREEN.HERO);
+    battle.start(stageId);
+  }
+
+  function endHero({ won, quit }) {
+    squad.release();
+    setScreen(SCREEN.FREE);
+    if (!won) {
+      if (!quit) ui.say('Tidak apa-apa, istirahat dulu. Ketuk papan TAHAP 1 untuk mencoba lagi.', 4000);
+      return;
+    }
+    const first = clearStage('tahap1');
+    ui.showActor(active);
+    setTimeout(() => ui.say(first
+      ? 'Hadiah: baju hero Pasukan Tapak terbuka! Bisa dipakai di mana saja lewat tab Baju.'
+      : 'Kota Benang aman lagi. Tahap berikutnya segera hadir!', 6000), 600);
+  }
+
   function collect(id) {
     if (!stamp(id)) return;
     worldData?.refreshCalendar?.();
@@ -1204,6 +1322,13 @@ function start() {
     },
   });
 
+  const battle = createBattle({
+    squad, sounds, bubbles, scene,
+    fx: { celebrate: (seconds) => fx.celebrate(seconds) },
+    say: (text, hold) => ui.say(text, hold),
+    onEnd: (result) => endHero(result),
+  });
+
   function play(id, who) {
     if (id === 'party') {
       startParty(who);
@@ -1222,6 +1347,11 @@ function start() {
   let chorusUntil = 0;
   const app = {
     squad,
+    heroSuits: suitsUnlocked,
+    hero: (stage = 1) => startHero(stage),
+    tvAlert: () => scheduleTvAlert(),
+    news: () => openNews(),
+    battle,
     games: GAMES,
     play,
     stopGame: () => games.stop(),
@@ -1284,6 +1414,7 @@ function start() {
         squad.command(person, 'wave');
         person.brain.timer = 5;
       });
+      scheduleTvAlert();
       setTimeout(() => {
         bubbles.say(squad.byId('mama'), 'Halo, sini masuk!', 3);
         if (special) {
@@ -1301,7 +1432,7 @@ function start() {
       }, 1900);
     },
     event,
-    themes: Object.fromEntries(Object.entries(THEMES).filter(([id, theme]) => !theme.event || id === event?.theme)),
+    themes: Object.fromEntries(Object.entries(THEMES).filter(([id, theme]) => !theme.hidden && (!theme.event || id === event?.theme))),
     get active() {
       return active;
     },
@@ -1498,6 +1629,7 @@ function start() {
     if (screen === SCREEN.PHOTO && shot) updateShot(dt);
     if (screen === SCREEN.PARTY) updateParty(dt);
     games.update(dt);
+    battle.update(dt);
     lookPoint.lerp(lookGoal, 1 - Math.exp(-6 * dt));
     updateSteer();
     guests.update(dt);
@@ -1526,7 +1658,7 @@ function start() {
     renderer.render(scene, camera);
     // Jepret menunggu sampai layar benar-benar tampil (misalnya setelah kembali dari aplikasi lain).
     if (captureNow && renderer.domElement.width && renderer.domElement.height) capture();
-    bubbles.update(dt, screen === SCREEN.FREE ? speakers : squad.crowd);
+    bubbles.update(dt, screen === SCREEN.FREE ? speakers : screen === SCREEN.HERO ? [...squad.crowd, ...battle.speakers] : squad.crowd);
   }
 
   // Satu error tidak boleh menghentikan putaran animasi, karena situs akan membeku selamanya.
