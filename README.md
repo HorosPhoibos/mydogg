@@ -96,6 +96,7 @@ Judul, deskripsi, dan gambar pratinjau diatur di bagian `<head>` pada `index.htm
 - **Main di ruangan:** ketuk selimut untuk melempar bola benang, lalu anjing terdekat akan mengejarnya.
 - **Tingkah dan baju:** semua tokoh punya lemari sendiri: baju, kalung, topi, dan kacamata. Anjing juga bisa memakai jubah, sayap, atau ransel.
 - **Bicara:** tekan **Bicara**, lalu ucapkan sesuatu. Anjing mengulanginya dengan nada lebih tinggi. Rekaman hanya diproses di browser dan tidak dikirim ke mana pun.
+- **Kerah renda baru:** baju sehari-hari keempat anjing sejak akhir 2026, ditiru dari kerah rajut asli mereka: tepi putih bergelombang dan tali berpita di depan. Kitty pink dan Jenges biru sesuai foto, Gemoy hijau dan Pompom ungu (dengan loncengnya) sebagai pasangan. Semua warna ada di tab Baju, bagian Leher.
 - **Foto asli:** lihat foto anjing dan pakai baju yang sama seperti di foto. Foto Mama, Bapak, Bang Josh, Bang Muel, Ka Uti, Bervy, dan Oklat tidak ikut terunggah, yang tampil hanya boneka rajutnya.
 
 ## Tamu di luar rumah
@@ -249,6 +250,7 @@ Tabel ini hanya memuat yang utama. Tiap dunia acara punya 26 sampai 30 kejutan, 
 | `js/guests.js`, `js/story.js` | Mengatur kapan tamu hadir, dan penjalan naskah kegiatannya |
 | `js/dog/wardrobe.js` | Baju dan aksesori anjing |
 | `js/dog/accessories.js` | Topi, kacamata, dan kalung yang dipakai bersama |
+| `js/dog/crochet-collar.js` | Kerah renda bertali: bentuk lembaran, warna, dan pitanya |
 | `js/world/house.js` | Rumah: sofa, TV, mainan, dinding |
 | `js/world/park.js` | Taman |
 | `js/world/moon.js` | Bulan |

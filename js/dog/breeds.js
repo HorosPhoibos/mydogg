@@ -197,7 +197,16 @@ export const GUARDS = [
 ];
 
 // Baju per anjing sesuai foto. "foto2" punya keempatnya, "foto1" hanya tiga (Gemoy tidak ikut di foto itu).
+// "kerah" adalah kerah rajut baru dari akhir 2026 dan jadi baju sehari-hari: Kitty dan Jenges sesuai foto,
+// Gemoy dan Pompom dibuatkan pasangannya.
 export const PHOTO_LOOKS = {
+  kerah: {
+    label: 'Kerah renda baru',
+    kitty: { outfit: 'none', neck: 'kerahPink', head: 'none' },
+    jenges: { outfit: 'none', neck: 'kerahBiru', head: 'none' },
+    gemoy: { outfit: 'none', neck: 'kerahHijau', head: 'none' },
+    pompom: { outfit: 'none', neck: 'kerahUngu', head: 'none' },
+  },
   foto2: {
     label: 'Foto kaus warna-warni',
     kitty: { outfit: 'jersey', neck: 'none', head: 'none' },

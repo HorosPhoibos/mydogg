@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Loft, coreMesh, knit, knitBall } from '../yarn/loft.js';
 import { HEADWEAR, EYEWEAR, piece, buildHat, buildGlasses, beadRing } from './accessories.js';
+import { COLLARS, COLLAR_NECKWEAR, buildCollar } from './crochet-collar.js';
 import { EVENT_OUTFITS, EVENT_STYLES, EVENT_NECKWEAR, EVENT_NECK, EVENT_BACKWEAR, EVENT_BACK } from './event-wear.js';
 
 export const OUTFITS = [
@@ -34,6 +35,7 @@ export const OUTFITS = [
 
 export const NECKWEAR = [
   { id: 'none', label: 'Tanpa kalung' },
+  ...COLLAR_NECKWEAR,
   { id: 'charm', label: 'Lonceng ungu' },
   { id: 'koala', label: 'Pita koala' },
   { id: 'bow', label: 'Dasi kupu-kupu' },
@@ -301,6 +303,15 @@ export class Wardrobe {
         group, quality: q, front: ring(collarAt),
         collar: (width, extra = 0) => this.#ringLoft(collarAt, maneExtra + extra, width),
         piece: (parent, loft, paint, extra) => this.#piece(parent, loft, typeof paint === 'function' ? paint : () => paint, extra),
+      });
+    } else if (COLLARS[id]) {
+      buildCollar({
+        id, group, quality: q, neckTip,
+        radius: this.breed.size.neckR * 1.04 + this.gap * 0.7 + maneExtra * 2.6,
+        at: this.breed.mane ? 0.92 : 0.5,
+        puff: this.breed.mane ? 1 : 0,
+        length: this.breed.size.chest[0] * 0.86 + maneExtra * 2,
+        piece: (parent, loft, paint, extra) => this.#piece(parent, loft, paint, extra),
       });
     } else if (id === 'charm') {
       this.#piece(group, this.#ringLoft(collarAt, maneExtra, 0.016), () => 0x201c22, { stitch: 'bar', w: 0.024, h: 0.016, depth: 0.018 });

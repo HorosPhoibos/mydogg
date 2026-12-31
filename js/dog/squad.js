@@ -86,7 +86,7 @@ export class Squad {
     this.crowd = this.actors;
     /** Mama, Bapak, dan tamu manusia. */
     this.folks = this.people;
-    this.dogs.forEach((dog) => dog.wardrobe.apply(PHOTO_LOOKS.foto2[dog.id]));
+    this.dogs.forEach((dog) => dog.wardrobe.apply(PHOTO_LOOKS.kerah[dog.id]));
 
     this.chase = { active: false, timer: 0 };
     this.focus = null;
@@ -180,7 +180,7 @@ export class Squad {
       return;
     }
     if (key === 'harian') {
-      this.dogs.forEach((dog) => dog.wardrobe.apply(PHOTO_LOOKS.foto2[dog.id]));
+      this.dogs.forEach((dog) => dog.wardrobe.apply(PHOTO_LOOKS.kerah[dog.id]));
       this.people.forEach((person) => person.wardrobe.apply({ outfit: person.everyday }));
       return;
     }
